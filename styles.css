@@ -578,7 +578,6 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .review-more { justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .review-meta { margin: 0; font-size: 14px; color: var(--muted); }
 .field .optional { font-weight: 400; color: var(--muted); }
-<<<<<<< HEAD
 
 /* 홈: 생각의 숲 소개 띠 */
 .home-forest {
@@ -596,8 +595,6 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
   .brand-name { font-size: 15px; }
 }
 @media (max-width: 370px) { .brand-name { display: none; } }
-=======
 .season-cover { width: 120px; height: auto; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.35); background: #22305a; }
 .season-note { margin-top: 20px; font-size: 14px; color: var(--on-dark-muted); }
 @media (max-width: 860px) { .season-cover { width: 88px; } }
->>>>>>> origin/main
