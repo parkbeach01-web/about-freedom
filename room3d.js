@@ -1050,7 +1050,7 @@ function shootingStar(big) {
   const el0 = (world.star ? 0.2 : 0.22) + Math.random() * 0.06, el1 = el0 - 0.16;
   const dir = (a, e) => new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(220);
   const from = dir(az - side * 0.35, el0), to = dir(az + side * 0.35, el1);
-  const N = 30, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  const N = 45, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
@@ -1064,12 +1064,12 @@ function updateShots(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i];
     s.t += dt;
-    const p = Math.min(1, s.t / 1.5), e = 1 - Math.pow(1 - p, 2);
+    const p = Math.min(1, s.t / 2.4), e = 1 - Math.pow(1 - p, 2);
     const cur = s.from.clone().lerp(s.to, e);
     s.head.position.copy(cur);
     if (p < 1) s.hist.unshift(cur); else s.hist.pop();
     if (s.hist.length > s.N) s.hist.length = s.N;
-    const fade = p < 1 ? 1 : Math.max(0, 1 - (s.t - 1.5) / 0.6);
+    const fade = p < 1 ? 1 : Math.max(0, 1 - (s.t - 2.4) / 0.8);
     s.head.material.opacity = fade;
     for (let k = 0; k < s.N; k++) {
       const h = s.hist[Math.min(k, s.hist.length - 1)] || cur, a = (1 - k / s.N) * fade;
