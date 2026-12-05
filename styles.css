@@ -100,7 +100,8 @@ p { margin: 0; }
 .header-nav .nav-cta { color: #fff; background: var(--ink); padding: 9px 16px; border-radius: 999px; font-weight: 600; }
 .header-nav .nav-cta:hover { color: #fff; background: var(--accent); }
 @media (max-width: 640px) {
-  .header-nav a:not(.nav-cta) { display: none; }
+  .header-nav a:not(.nav-cta):not(.nav-keep) { display: none; }
+  .header-nav { gap: 18px; }
   .brand-sub { display: none; }
 }
 

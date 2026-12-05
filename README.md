@@ -6,3 +6,9 @@
 - `apps-script/` 신청서를 구글 시트에 기록하는 Apps Script 코드와 연결 방법
 
 배포: main 브랜치에 push하면 Cloudflare Pages가 자동 배포합니다.
+
+## 글 올리기
+
+1. `posts/`에 마크다운 파일을 추가합니다. 맨 위 머리말에 title, date(YYYY-MM-DD), slug(영문 주소), summary를 적습니다. `draft: true`면 올리지 않습니다.
+2. `pip install markdown` 후 `python3 tools/build_writing.py`를 실행하면 `writing/` 폴더(목록과 글 페이지)가 새로 만들어집니다.
+3. `posts/`와 `writing/`을 함께 커밋하고 push합니다. 주소는 `/writing/`, 글은 `/writing/<slug>/`입니다.
