@@ -119,11 +119,35 @@ function flatness(x, z) { // 0 = 평평하게, 1 = 자연 그대로
   for (const g of groups) f = Math.min(f, Math.max(0, (Math.hypot(x - g.x, z - g.z) - 9) / 7));
   return f;
 }
+// ---------- 장소마다 다른 땅: 자유의 언덕은 진짜 언덕, 책임의 강가엔 강, 나의 호숫가엔 작은 못 ----------
+const place = {};
+for (const g of groups) {
+  const ux = g.x / 50, uz = g.z / 50;
+  place[g.id] = { g, ux, uz, tx: -uz, tz: ux };
+}
+const sstep = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+const HILL = place.freedom && { x: place.freedom.g.x + place.freedom.ux * 5, z: place.freedom.g.z + place.freedom.uz * 5, h: 9, r: 34 };
+const RIVER = place.responsibility && { ...place.responsibility, off: 17, half: 4.6, len: 80, depth: 2.4 };
+function riverCoord(x, z) { // 강 중심선 기준 좌표 { s: 물길 따라, d: 중심에서 떨어진 거리 }
+  const P = RIVER, dx = x - P.g.x, dz = z - P.g.z, s = dx * P.tx + dz * P.tz;
+  return { s, d: Math.abs(dx * P.ux + dz * P.uz - P.off - Math.sin(s * 0.055) * 4.5) };
+}
+function riverCenter(s) { const P = RIVER, o = P.off + Math.sin(s * 0.055) * 4.5; return [P.g.x + P.ux * o + P.tx * s, P.g.z + P.uz * o + P.tz * s]; }
+const POND = place.self && { x: place.self.g.x + place.self.ux * 15 + place.self.tx * 4, z: place.self.g.z + place.self.uz * 15 + place.self.tz * 4, r: 6.5 };
+function inRiver(x, z, pad = 0) { if (!RIVER) return false; const c = riverCoord(x, z); return Math.abs(c.s) < RIVER.len && c.d < RIVER.half + pad; }
+function inPond(x, z, pad = 0) { return POND && Math.hypot(x - POND.x, z - POND.z) < POND.r + pad; }
+function features(x, z) {
+  let h = 0;
+  if (HILL) h += HILL.h * sstep(1 - Math.hypot(x - HILL.x, z - HILL.z) / HILL.r);
+  if (RIVER) { const c = riverCoord(x, z); h -= RIVER.depth * sstep(1 - c.d / (RIVER.half + 3)) * sstep((RIVER.len + 6 - Math.abs(c.s)) / 12); }
+  if (POND) h -= 1.6 * sstep(1 - Math.hypot(x - POND.x, z - POND.z) / (POND.r + 3));
+  return h;
+}
 function heightAt(x, z) {
   const r = Math.hypot(x, z);
   let h = (noise(x * 0.05, z * 0.05) - 0.5) * 3.2 + (noise(x * 0.13 + 9, z * 0.13) - 0.5) * 0.9;
   h += Math.max(0, r - 105) * 0.18 * (0.6 + noise(x * 0.03, z * 0.03)); // 바깥은 언덕
-  return h * flatness(x, z) * Math.min(1, Math.hypot(x - 0, z - 57) / 7) - basin(x, z);
+  return h * flatness(x, z) * Math.min(1, Math.hypot(x - 0, z - 57) / 7) - basin(x, z) + features(x, z);
 }
 function groundAt(x, z, star = world.star) { // 소원의 별 위에서는 살짝 둥근 평평한 섬
   if (!star) return onDock(x, z) ? Math.max(heightAt(x, z), DOCK.y) : heightAt(x, z);
@@ -149,10 +173,15 @@ groundGeo.rotateX(-Math.PI / 2);
 {
   const pos = groundGeo.attributes.position, col = [];
   const grass = new THREE.Color(0x2f4a35), grass2 = new THREE.Color(0x3d5a3a), dirt = new THREE.Color(0x5a4a38), tmp = new THREE.Color();
+  const wheat = new THREE.Color(0x8a7a3e), pebbleCol = new THREE.Color(0x6e6a62);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     pos.setY(i, heightAt(x, z));
-    tmp.copy(grass).lerp(grass2, noise(x * 0.08, z * 0.08)).lerp(dirt, pathAmount(x, z) * 0.85);
+    tmp.copy(grass).lerp(grass2, noise(x * 0.08, z * 0.08));
+    if (place.work) tmp.lerp(wheat, 0.55 * sstep(1 - Math.hypot(x - place.work.g.x, z - place.work.g.z) / 40));
+    if (RIVER && inRiver(x, z, 2.2)) tmp.lerp(pebbleCol, 0.7);
+    if (POND && inPond(x, z, 1.8)) tmp.lerp(pebbleCol, 0.6);
+    tmp.lerp(dirt, pathAmount(x, z) * 0.85);
     col.push(tmp.r, tmp.g, tmp.b);
   }
   groundGeo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -428,6 +457,9 @@ const obstacles = []; // { x, z, r }
 function freeSpot(x, z, clear) {
   if (Math.hypot(x, z) < 22) return false;
   if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || (Math.abs(x) < 4.5 && z > 0 && z < 60)) return false;
+  if (inRiver(x, z, 2.5) || inPond(x, z, 2.5)) return false;
+  if (HILL && Math.hypot(x - HILL.x, z - HILL.z) < HILL.r * 0.9 && hash2(x * 3.1, z * 1.7) < 0.8) return false; // 언덕은 탁 트이게
+  if (place.work && Math.hypot(x - place.work.g.x, z - place.work.g.z) < 34) return false; // 일의 들판: 나무 없는 넓은 들
   for (const g of groups) {
     if (Math.hypot(x - g.x, z - g.z) < clear) return false;
     const t = Math.max(0, Math.min(1, (x * g.x + z * g.z) / (g.x * g.x + g.z * g.z)));
@@ -441,7 +473,16 @@ function freeSpot(x, z, clear) {
   for (let i = 0; i < 4000 && spots.length < (coarse ? 560 : 950); i++) {
     const a = r() * Math.PI * 2, d = 10 + Math.pow(r(), 0.8) * 185;
     const x = Math.sin(a) * d, z = Math.cos(a) * d;
-    if (freeSpot(x, z, 12.5)) spots.push([x, z, 0.7 + r() * 0.9, r()]);
+    if (freeSpot(x, z, 12.5)) {
+      let kind = r();
+      if (place.rest && Math.hypot(x - place.rest.g.x, z - place.rest.g.z) < 36) kind = 0.66 + kind * 0.34; // 쉼의 숲: 둥근 나무만
+      spots.push([x, z, 0.7 + r() * 0.9, kind]);
+    }
+  }
+  if (place.love) for (let i = 0, n = 0; i < 2000 && n < (coarse ? 110 : 200); i++) { // 사랑의 숲: 더 크고 빽빽하게
+    const a = r() * Math.PI * 2, d = 12.5 + Math.pow(r(), 0.7) * 26, x = place.love.g.x + Math.sin(a) * d, z = place.love.g.z + Math.cos(a) * d;
+    if (!freeSpot(x, z, 12.5) || spots.some(p => Math.abs(p[0] - x) < 1.6 && Math.abs(p[1] - z) < 1.6)) continue;
+    spots.push([x, z, 1.0 + r() * 1.0, r()]); n++;
   }
   const trunkGeo = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); trunkGeo.translate(0, 0.5, 0);
   const pineGeo = new THREE.ConeGeometry(1, 1, 7); pineGeo.translate(0, 0.5, 0);
@@ -490,11 +531,13 @@ function freeSpot(x, z, clear) {
   let gi = 0;
   for (let i = 0; i < N * 3 && gi < N; i++) {
     const a = r() * Math.PI * 2, d = 4 + r() * 100, x = Math.sin(a) * d, z = Math.cos(a) * d;
-    if (pathAmount(x, z) > 0.4 || (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 && heightAt(x, z) < WATER_Y + 0.15)) continue;
-    const s = 0.5 + r() * 0.8;
+    if (pathAmount(x, z) > 0.4 || (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 && heightAt(x, z) < WATER_Y + 0.15) || inRiver(x, z, 0.3) || inPond(x, z, 0.3)) continue;
+    const field = place.work ? sstep(1 - Math.hypot(x - place.work.g.x, z - place.work.g.z) / 38) : 0;
+    const hill = HILL ? sstep(1 - Math.hypot(x - HILL.x, z - HILL.z) / HILL.r) : 0;
+    const s = (0.5 + r() * 0.8) * (1 + field * 0.9 + hill * 0.5);
     dummy.position.set(x, heightAt(x, z), z); dummy.rotation.set((r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5);
     dummy.scale.set(s, s, s); dummy.updateMatrix(); grass.setMatrixAt(gi, dummy.matrix);
-    grass.setColorAt(gi++, tint.setHSL(0.26 + r() * 0.06, 0.35, 0.22 + r() * 0.12));
+    grass.setColorAt(gi++, tint.setHSL(0.26 + r() * 0.06 - field * 0.13, 0.35 + field * 0.2, 0.22 + r() * 0.12 + field * 0.12));
   }
   grass.count = gi; grass.receiveShadow = true; scene.add(grass);
   addWind(grass.material, 1.2, 0);
@@ -736,6 +779,46 @@ const lampReflections = [];
   waterGlints = new THREE.Points(gg, new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(waterGlints);
   scene.add(lakeWater);
+}
+// 책임의 강가: 언덕 사이로 흐르는 강 (물결이 한쪽으로 흘러감)
+let riverTex = null;
+if (RIVER) {
+  riverTex = canvasTex(256, 64, (g, w, h) => {
+    g.fillStyle = "#28507e"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      const y = Math.random() * h, x = Math.random() * w, L = 20 + Math.random() * 60;
+      g.strokeStyle = `rgba(190,220,255,${0.08 + Math.random() * 0.2})`; g.lineWidth = 1 + Math.random() * 1.5;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + L, y + (Math.random() - 0.5) * 3); g.stroke();
+    }
+  });
+  riverTex.wrapS = riverTex.wrapT = THREE.RepeatWrapping;
+  const steps = 90, W = RIVER.half + 0.8, posA = [], uvA = [], idx = [];
+  for (let i = 0; i <= steps; i++) {
+    const sv = -RIVER.len - 4 + (i / steps) * (RIVER.len + 4) * 2;
+    const [cx, cz] = riverCenter(sv), [nx2, nz2] = riverCenter(sv + 0.5);
+    let dx = nx2 - cx, dz = nz2 - cz; const L = Math.hypot(dx, dz); dx /= L; dz /= L;
+    const fade = sstep((RIVER.len + 6 - Math.abs(sv)) / 12);
+    const y = heightAt(cx, cz) + 1.15 * fade - 0.3 * (1 - fade);
+    for (const side of [-1, 1]) { posA.push(cx - dz * W * side, y, cz + dx * W * side); uvA.push(sv / 10, side > 0 ? 1 : 0); }
+    if (i < steps) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute("position", new THREE.Float32BufferAttribute(posA, 3));
+  rg.setAttribute("uv", new THREE.Float32BufferAttribute(uvA, 2));
+  rg.setIndex(idx); rg.computeVertexNormals();
+  const river = new THREE.Mesh(rg, new THREE.MeshPhongMaterial({ map: riverTex, color: 0x9fb8d8, specular: 0x8aa6d0, shininess: 80, transparent: true, opacity: 0.88, side: THREE.DoubleSide }));
+  river.receiveShadow = true;
+  scene.add(river);
+}
+// 나의 호숫가: 마음을 비춰 보는 작은 못
+if (POND) {
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(POND.r + 0.6, 40), new THREE.MeshPhongMaterial({ color: 0x1e3a5c, specular: 0x9ab0d8, shininess: 90, transparent: true, opacity: 0.9 }));
+  pond.rotation.x = -Math.PI / 2;
+  pond.position.set(POND.x, heightAt(POND.x, POND.z) + 0.75, POND.z);
+  scene.add(pond);
+}
+{
+  const wood = mat(0x7a5a3c, { roughness: 0.8 }), dark = mat(0x4a3424, { roughness: 0.9 });
   // 선착장 널빤지
   const len = DOCK.z1 - DOCK.z0, planks = Math.round(len / 0.42);
   const plankGeo = new THREE.BoxGeometry(DOCK.x1 - DOCK.x0, 0.1, 0.36);
@@ -2075,6 +2158,7 @@ renderer.setAnimationLoop(() => {
     lampReflections.forEach((m, i) => { m.scale.x = 1 + Math.sin(t * 2.3 + i) * 0.25; m.material.opacity = (0.45 + Math.sin(t * 3.1 + i * 2) * 0.1) * (1 - dayK * 0.7); });
   }
   if (!reduce) wishStar.material.rotation = Math.sin(t * 0.3) * 0.1;
+  if (riverTex && !reduce) riverTex.offset.x -= dt * 0.12;
   if (world.star) for (const pl of planets) { pl.mesh.rotation.y += dt * pl.spin; if (pl.mesh.userData.clouds) pl.mesh.userData.clouds.rotation.y += dt * pl.spin * 1.4; }
   if (!world.star) {
     boat.position.y = WATER_Y + 0.25 + Math.sin(t * 1.1) * 0.025;
@@ -2097,7 +2181,9 @@ renderer.setAnimationLoop(() => {
     ambT = 0.25;
     let fireNear = 0;
     for (const f of fires) fireNear = Math.max(fireNear, 1 - Math.hypot(f.x - state.x, f.z - state.z) / 12);
-    const lakeD = Math.hypot(state.x - LAKE.x, state.z - LAKE.z) - LAKE.r;
+    let lakeD = Math.hypot(state.x - LAKE.x, state.z - LAKE.z) - LAKE.r;
+    if (RIVER) { const c = riverCoord(state.x, state.z); if (Math.abs(c.s) < RIVER.len) lakeD = Math.min(lakeD, c.d - RIVER.half + 4); }
+    if (POND) lakeD = Math.min(lakeD, Math.hypot(state.x - POND.x, state.z - POND.z) - POND.r + 10);
     music.env({ water: world.star ? 0 : Math.max(0, Math.min(1, 1 - lakeD / 26)), fire: world.star ? 0 : Math.max(0, fireNear), bugs: world.star ? 0 : (1 - dayK) * 0.9 + 0.1, birds: world.star ? 0 : dayK, star: world.star });
   }
   updateShots(dt);
