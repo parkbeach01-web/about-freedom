@@ -12,6 +12,7 @@ date: 2026-12-05
 slug: first-post          # 주소에 쓰일 영문 이름 (writing/first-post/)
 summary: 목록에 보일 한두 줄 소개
 draft: false              # true면 사이트에 올리지 않음
+linebreaks: true          # 원문 줄바꿈을 그대로 살릴 때 (선택)
 ---
 """
 import html
@@ -47,7 +48,10 @@ def parse(path):
             raise SystemExit(f"{path.name}: 머리말에 {key}가 없습니다")
     if not re.fullmatch(r"[a-z0-9-]+", meta["slug"]):
         raise SystemExit(f"{path.name}: slug는 영문 소문자, 숫자, 하이픈만 씁니다")
-    meta["body"] = markdown.markdown(m.group(2), extensions=["extra", "sane_lists"])
+    exts = ["extra", "sane_lists"]
+    if meta.get("linebreaks", "false").lower() == "true":
+        exts.append("nl2br")  # 블로그식 줄바꿈 유지: 한 줄 바꿈 = 줄바꿈, 빈 줄 = 문단
+    meta["body"] = markdown.markdown(m.group(2), extensions=exts)
     return meta
 
 
