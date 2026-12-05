@@ -406,10 +406,19 @@ for (const m of MODELS) {
 
 // ---------- 입력 ----------
 const keys = new Set();
+// 한글 입력 상태(ㅈㅁㄴㅇ)에서도 되도록 글자 대신 키 위치(e.code)로 읽음
+function keyName(e) {
+  const c = e.code || "";
+  if (c.startsWith("Key")) return c.slice(3).toLowerCase();
+  if (c === "Space") return " ";
+  if (c.startsWith("Shift")) return "shift";
+  if (c.startsWith("Arrow")) return c.toLowerCase();
+  return (e.key || "").toLowerCase();
+}
 const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || board.open;
 addEventListener("keydown", e => {
   if (typing(e)) return;
-  const k = e.key.toLowerCase();
+  const k = keyName(e);
   if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift", " ", "c"].includes(k)) {
     keys.add(k);
     if (k.startsWith("arrow")) e.preventDefault();
@@ -420,7 +429,7 @@ addEventListener("keydown", e => {
   const act = { r: "rest", f: "glow", g: "wave" }[k];
   if (act && !e.repeat) { e.preventDefault(); doAction(act); }
 });
-addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+addEventListener("keyup", e => keys.delete(keyName(e)));
 addEventListener("blur", () => keys.clear());
 
 let drag = null;
@@ -540,7 +549,7 @@ function doAction(a) {
   else if (a === "fly") {
     action.resting = false;
     action.flying = !action.flying;
-    action.altTarget = action.flying ? 7 : 0;
+    action.altTarget = action.flying ? Math.max(action.alt, 3) : 0;
   } else {
     action.resting = false;
     if (a === "glow") action.glow = 0;
@@ -561,11 +570,13 @@ function updateActions(dt) {
   let lift = 0, spin = 0, light = 1;
   // 날기: Space(또는 ▲)를 누르고 있으면 오르고, C(또는 ▼)로 내림. 땅에 닿으면 내려앉음
   if (action.flying) {
-    const up = (keys.has(" ") ? 1 : 0) - (keys.has("c") ? 1 : 0) + action.climb;
-    action.altTarget = Math.max(0, Math.min(45, action.altTarget + up * dt * 9));
-    if (action.altTarget <= 0.05 && action.alt < 1.2) doAction("fly");
+    // Space(▲)를 누르는 동안만 오르고, 손을 떼면 천천히 내려옴. C(▼)는 빨리 내려옴
+    const rising = keys.has(" ") || action.climb > 0, diving = keys.has("c") || action.climb < 0;
+    const v = rising ? 8 : diving ? -9 : -1.6;
+    action.altTarget = Math.max(0, Math.min(45, action.altTarget + v * dt));
+    if (action.altTarget <= 0.05 && action.alt < 0.6) doAction("fly");
   }
-  action.alt += (action.altTarget - action.alt) * Math.min(1, dt * 2.2);
+  action.alt += (action.altTarget - action.alt) * Math.min(1, dt * 4);
   lift = action.alt;
   action.rest += ((action.resting ? 1 : 0) - action.rest) * Math.min(1, dt * 2.5);
   light *= 1 - action.rest * 0.6;
