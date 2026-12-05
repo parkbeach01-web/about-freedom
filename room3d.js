@@ -602,7 +602,7 @@ function hideHint() {
   hinted = true;
   setTimeout(() => { document.getElementById("room3d-hint").style.opacity = 0; }, 3000);
 }
-if (coarse) document.getElementById("room3d-hint").textContent = "왼쪽 아래 동그라미로 걷고, 화면을 끌어서 둘러보세요. 돌탑을 누르면 정의를 읽을 수 있어요.";
+if (coarse) document.getElementById("room3d-hint").textContent = "왼쪽 아래 동그라미를 위아래로 밀면 걷고, 좌우로 밀면 방향이 돌아가요. 돌탑을 누르면 정의를 읽을 수 있어요.";
 
 // ---------- 돌탑 열기, 이동 ----------
 let near = null;
@@ -1254,6 +1254,12 @@ renderer.setAnimationLoop(() => {
     if (keys.has("a") || keys.has("arrowleft")) s -= 1;
     if (keys.has("d") || keys.has("arrowright")) s += 1;
     f -= stick.y; s += stick.x;
+  }
+  // 좌우(A·D, ←·→, 조이스틱 좌우)는 옆걸음 대신 시선과 영혼이 함께 방향을 돌림
+  if (Math.abs(s) > 0.05) {
+    cam.yaw -= s * 1.9 * dt;
+    if (Math.abs(f) < 0.05) { let d = cam.yaw - state.heading; d = Math.atan2(Math.sin(d), Math.cos(d)); state.heading += d * Math.min(1, dt * 8); }
+    s = 0;
   }
   const mag = Math.min(1, Math.hypot(f, s));
   if (mag > 0.2 && action.resting) doAction("rest");
