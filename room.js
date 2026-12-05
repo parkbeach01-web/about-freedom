@@ -1,0 +1,176 @@
+// 생각의 방: 개념 카드 → 내 생각 먼저 쓰기 → 다른 사람들의 포스트잇 보기
+// 저장은 app.js의 ENDPOINT(구글 Apps Script)를 함께 씀. 시트: '포스트잇', '주제 제안'
+// 미리보기용 예시 포스트잇은 주소 끝에 ?demo 를 붙였을 때만 보임 (시트로 보내지 않음)
+document.addEventListener("DOMContentLoaded", function () {
+  const DEMO = new URLSearchParams(location.search).has("demo");
+  const PAPERS = ["#FFF1B8", "#FFD9C9", "#D9F0D5", "#D6E6FA", "#EADCF7", "#FBE3EE"];
+  const BAD = [
+    [/(https?:\/\/|www\.|\.(com|net|kr|io|me|ly|co)\b)/i, "링크는 붙일 수 없어요."],
+    [/\d{2,4}[\s.-]?\d{3,4}[\s.-]?\d{4}/, "전화번호처럼 보이는 숫자는 붙일 수 없어요."],
+    [/[\w.+-]+@[\w-]+\.[\w.]+/, "이메일 주소는 붙일 수 없어요."],
+    [/(카톡|카카오톡|오픈채팅|텔레그램|인스타)\s*(아이디|id|:)/i, "연락처는 붙일 수 없어요."]
+  ];
+
+  const $ = id => document.getElementById(id);
+  const room = document.querySelector(".room");
+  // 한 번 들어온 사람은 다음부터 바로 방 안으로
+  try { if (sessionStorage.getItem("room-in")) room.classList.add("is-in"); } catch (e) {}
+  $("enter").addEventListener("click", () => {
+    room.classList.add("is-in");
+    try { sessionStorage.setItem("room-in", "1"); } catch (e) {}
+  });
+  const board = $("board"), form = $("note-form"), area = $("notes-area"), list = $("notes");
+  const text = $("n-text"), nameInput = $("n-name"), status = $("n-status");
+  let notes = [];          // { id, c, text, name, t }
+  let current = null;      // 지금 열린 개념 버튼
+
+  const store = {
+    get: k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } },
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const mine = () => store.get("room-mine");
+  const reported = () => store.get("room-reported");
+
+  function post(params) {
+    if (DEMO || typeof ENDPOINT === "undefined") return Promise.resolve();
+    const data = new URLSearchParams(params);
+    data.append("page", location.href);
+    return fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: data });
+  }
+
+  function hash(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
+
+  function visible(c) {
+    const hidden = reported();
+    const all = notes.concat(mine().filter(m => !notes.some(n => n.id === m.id)));
+    return all.filter(n => n.c === c && !hidden.includes(n.id)).sort((a, b) => b.t - a.t);
+  }
+
+  function updateCounts() {
+    document.querySelectorAll(".concept").forEach(btn => {
+      const n = visible(btn.dataset.id).length;
+      let tag = btn.querySelector(".concept-count");
+      if (!tag) { tag = document.createElement("span"); tag.className = "concept-count"; btn.append(tag); }
+      tag.textContent = n ? "포스트잇 " + n + "장" : "";
+    });
+  }
+
+  function noteEl(n, i) {
+    const li = document.createElement("li");
+    const h = hash(n.id);
+    li.className = "note" + (mine().some(m => m.id === n.id) ? " is-mine" : "");
+    li.style.setProperty("--paper", PAPERS[h % PAPERS.length]);
+    li.style.setProperty("--tilt", ((h % 7) - 3) * 0.7 + "deg");
+    li.style.setProperty("--delay", Math.min(i, 12) * 0.04 + "s");
+    li.textContent = n.text;
+    const by = document.createElement("span");
+    by.className = "note-by";
+    by.textContent = n.name || "익명";
+    li.append(by);
+    if (!li.classList.contains("is-mine")) {
+      const rep = document.createElement("button");
+      rep.type = "button"; rep.className = "note-report"; rep.textContent = "신고";
+      rep.addEventListener("click", () => {
+        if (!confirmReport(rep)) return;
+        store.set("room-reported", reported().concat(n.id));
+        post({ kind: "report", id: n.id });
+        li.remove();
+        updateCounts();
+      });
+      li.append(rep);
+    }
+    return li;
+  }
+
+  // 브라우저 확인창 대신 두 번 누르기로 확인
+  let armed = null;
+  function confirmReport(btn) {
+    if (armed === btn) { armed = null; return true; }
+    if (armed) armed.textContent = "신고";
+    armed = btn; btn.textContent = "한 번 더 누르면 신고돼요";
+    return false;
+  }
+
+  function showNotes(afterWriting) {
+    const shown = visible(current.dataset.id);
+    list.replaceChildren(...shown.map(noteEl));
+    const others = shown.filter(n => !mine().some(m => m.id === n.id)).length;
+    $("notes-lead").textContent = others
+      ? (afterWriting ? "다른 사람들은 이렇게 생각했어요. 나와 비슷한 생각도, 전혀 다른 생각도 있을 거예요." : "다른 사람들은 이렇게 생각했어요.")
+      : "아직 다른 사람의 포스트잇이 없어요. " + (afterWriting ? "첫 번째로 붙여 주셔서 고마워요." : "첫 번째가 되어 주세요.");
+    form.hidden = true;
+    area.hidden = false;
+    $("again").hidden = !afterWriting && !shown.some(n => mine().some(m => m.id === n.id));
+  }
+
+  function openBoard(btn) {
+    current = btn;
+    $("board-word").textContent = btn.firstChild.textContent.trim();
+    $("board-q").textContent = btn.dataset.q;
+    form.reset(); $("n-count").textContent = "0 / 140";
+    status.textContent = ""; status.className = "room-status";
+    form.hidden = false; area.hidden = true;
+    board.showModal();
+    text.focus();
+  }
+
+  document.querySelectorAll(".concept").forEach(btn => btn.addEventListener("click", () => openBoard(btn)));
+  board.querySelector(".board-close").addEventListener("click", () => board.close());
+  board.addEventListener("click", e => { if (e.target === board) board.close(); });
+  $("just-look").addEventListener("click", () => showNotes(false));
+  $("again").addEventListener("click", () => {
+    form.reset(); $("n-count").textContent = "0 / 140";
+    form.hidden = false; area.hidden = true; text.focus();
+  });
+  text.addEventListener("input", () => { $("n-count").textContent = text.value.length + " / 140"; });
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const t = text.value.trim(), nm = nameInput.value.trim();
+    const say = (m, type) => { status.textContent = m; status.className = "room-status is-" + type; };
+    if (form.website.value) return;
+    if (t.length < 2) return say("한 줄만 적어 주세요.", "error");
+    for (const [re, msg] of BAD) if (re.test(t) || re.test(nm)) return say(msg, "error");
+    const n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), c: current.dataset.id, text: t, name: nm, t: Date.now() };
+    store.set("room-mine", mine().concat(n).slice(-50));
+    post({ kind: "note", id: n.id, concept: n.c, text: t, name: nm });
+    updateCounts();
+    showNotes(true);
+  });
+
+  // 단어 제안
+  const sf = $("suggest-form");
+  sf.addEventListener("submit", e => {
+    e.preventDefault();
+    const st = sf.querySelector(".room-status");
+    if (sf.website.value) return;
+    const w = sf.word.value.trim();
+    if (!w) { st.textContent = "단어를 적어 주세요."; st.className = "room-status is-error"; return; }
+    post({ kind: "suggest", word: w, why: sf.why.value.trim() });
+    sf.reset();
+    st.textContent = "제안을 받았어요. 고마워요. 골라서 벽에 붙여 둘게요.";
+    st.className = "room-status is-ok";
+  });
+
+  // 포스트잇 불러오기
+  if (DEMO) {
+    const sample = {
+      freedom: ["눈치 안 보고 '아니요'라고 말할 수 있는 것", "아침에 알람 없이 일어나는 날", "선택지가 많은 것보다, 내가 고른 걸 믿을 수 있는 것", "책임질 수 있을 만큼만 자유롭고 싶다"],
+      boundary: ["퇴근 후 업무 연락에 바로 답하지 않기", "싫다는 말을 미안해하지 않는 연습 중", "가까운 사람일수록 경계가 흐려지는 것 같아요"],
+      fear: ["지금 그만두면 다시는 기회가 없을 것 같은 마음", "남들이 다 아는 걸 나만 모를까 봐"],
+      work: ["나를 증명하는 곳이었는데, 요즘은 그냥 생활", "좋아하는 사람들과 함께 무언가를 만드는 것"],
+      relationship: ["말하지 않아도 편한 사이", "서로의 다름을 고치려 하지 않는 관계"],
+      myself: ["혼자 있을 때의 나와 사람들 앞의 내가 크게 다르지 않을 때"]
+    };
+    let k = 0;
+    for (const [c, arr] of Object.entries(sample))
+      arr.forEach((txt, i) => notes.push({ id: "demo" + k++, c, text: txt, name: i % 2 ? "" : ["봄", "J", "산책하는 사람", "하루"][k % 4], t: Date.now() - k * 6e6 }));
+    updateCounts();
+  } else if (typeof ENDPOINT !== "undefined") {
+    fetch(ENDPOINT + "?action=notes")
+      .then(r => r.json())
+      .then(data => { if (Array.isArray(data)) { notes = data; updateCounts(); } })
+      .catch(() => {});
+  }
+  updateCounts();
+});

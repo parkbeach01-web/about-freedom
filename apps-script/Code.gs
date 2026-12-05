@@ -17,6 +17,9 @@ function doPost(e) {
     const p = e.parameter || {};
     if (p.website) return ok_(); // 스팸 방지
     if (p.kind === "review") return saveReview_(p);
+    if (p.kind === "note") return saveNote_(p);
+    if (p.kind === "report") return reportNote_(p);
+    if (p.kind === "suggest") return saveSuggest_(p);
 
     const sheet = getSheet_();
     const row = [
@@ -99,6 +102,7 @@ function getReviewSheet_() {
 // 사이트가 게재된 후기를 읽어 가는 주소: ENDPOINT?action=reviews
 // 공개되는 것은 표기 이름(실명 선택 시에만 이름), 작성 월, 회차, 후기 내용뿐입니다.
 function doGet(e) {
+  if ((e.parameter || {}).action === "notes") return notesJson_();
   if ((e.parameter || {}).action !== "reviews") return ok_();
   const cache = CacheService.getScriptCache();
   let json = cache.get("reviews");
@@ -131,5 +135,100 @@ function unclean_(v) {
 function setup() {
   getSheet_();
   getReviewSheet_();
+  getNoteSheet_();
+  getSuggestSheet_();
   MailApp.getRemainingDailyQuota();
+}
+
+// ---------- 생각의 방 (/room/) ----------
+// 포스트잇은 바로 사이트에 보입니다. 신고가 들어오면 메일이 오고, 3번 쌓이면 자동으로 숨겨집니다.
+// 직접 내리려면 '숨김'을 체크, 다시 올리려면 체크를 풉니다. (1분 안에 반영)
+
+const NOTE_SHEET = "포스트잇";
+const NOTE_HEADERS = ["접수 시각", "ID", "개념", "내용", "이름", "신고 수", "숨김", "메모"];
+const NOTE_HIDE_COL = 7; // '숨김' 체크박스 열 (G)
+const REPORT_LIMIT = 3;
+const BLOCK = [/(https?:\/\/|www\.|\.(com|net|kr|io|me|ly|co)\b)/i, /\d{2,4}[\s.-]?\d{3,4}[\s.-]?\d{4}/, /[\w.+-]+@[\w-]+\.[\w.]+/];
+
+const SUGGEST_SHEET = "주제 제안";
+const SUGGEST_HEADERS = ["접수 시각", "단어", "이유", "메모"];
+
+function saveNote_(p) {
+  const text = String(p.text || "").trim().slice(0, 140);
+  const name = String(p.name || "").trim().slice(0, 12);
+  const id = String(p.id || "").replace(/[^a-z0-9]/g, "").slice(0, 20);
+  const concept = String(p.concept || "").replace(/[^a-z0-9-]/g, "").slice(0, 30);
+  if (text.length < 2 || !id || !concept) return ok_();
+  if (BLOCK.some(re => re.test(text) || re.test(name))) return ok_();
+  const sheet = getNoteSheet_();
+  sheet.appendRow([new Date(), id, concept, clean_(text), clean_(name), 0, false, ""]);
+  sheet.getRange(sheet.getLastRow(), NOTE_HIDE_COL).insertCheckboxes();
+  CacheService.getScriptCache().remove("notes");
+  return ok_();
+}
+
+function reportNote_(p) {
+  const id = String(p.id || "").replace(/[^a-z0-9]/g, "");
+  if (!id) return ok_();
+  const sheet = getNoteSheet_();
+  const found = sheet.getRange("B:B").createTextFinder(id).matchEntireCell(true).findNext();
+  if (!found) return ok_();
+  const r = found.getRow();
+  const count = Number(sheet.getRange(r, 6).getValue() || 0) + 1;
+  sheet.getRange(r, 6).setValue(count);
+  if (count >= REPORT_LIMIT) sheet.getRange(r, NOTE_HIDE_COL).setValue(true);
+  CacheService.getScriptCache().remove("notes");
+  if (NOTIFY && (count === 1 || count === REPORT_LIMIT)) {
+    const to = Session.getEffectiveUser().getEmail();
+    const v = sheet.getRange(r, 1, 1, 5).getValues()[0];
+    MailApp.sendEmail(to, "[어바웃 프리덤] 포스트잇 신고 " + count + "회" + (count >= REPORT_LIMIT ? " (자동 숨김)" : ""),
+      "개념: " + v[2] + "\n내용: " + unclean_(v[3]) + "\n이름: " + unclean_(v[4]) +
+      "\n\n내리려면 '포스트잇' 시트 " + r + "행의 '숨김'을 체크하세요. 문제없으면 체크를 풀고 신고 수를 0으로 고치면 됩니다.\n" +
+      SpreadsheetApp.getActive().getUrl());
+  }
+  return ok_();
+}
+
+function saveSuggest_(p) {
+  const word = String(p.word || "").trim().slice(0, 20);
+  if (!word) return ok_();
+  getSuggestSheet_().appendRow([new Date(), clean_(word), clean_(String(p.why || "").slice(0, 120)), ""]);
+  if (NOTIFY) {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃 프리덤] 생각의 방 단어 제안: " + word,
+      "이유: " + (p.why || "(없음)") + "\n\n벽에 붙이려면 src/pages/room.html 목록에 한 줄 추가하면 됩니다.");
+  }
+  return ok_();
+}
+
+// 사이트가 읽어 가는 주소: ENDPOINT?action=notes  (숨기지 않은 포스트잇의 ID·개념·내용·이름·시각만 공개)
+function notesJson_() {
+  const cache = CacheService.getScriptCache();
+  let json = cache.get("notes");
+  if (!json) {
+    const sheet = getNoteSheet_();
+    const rows = sheet.getLastRow() > 1
+      ? sheet.getRange(2, 1, sheet.getLastRow() - 1, NOTE_HEADERS.length).getValues() : [];
+    const list = rows
+      .filter(r => r[NOTE_HIDE_COL - 1] !== true && r[1])
+      .map(r => ({ id: String(r[1]), c: String(r[2]), text: unclean_(r[3]), name: unclean_(r[4]), t: new Date(r[0]).getTime() }));
+    json = JSON.stringify(list.slice(-1000));
+    cache.put("notes", json, 60);
+  }
+  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getNoteSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sheet = ss.getSheetByName(NOTE_SHEET);
+  if (!sheet) sheet = ss.insertSheet(NOTE_SHEET);
+  if (sheet.getLastRow() === 0) { sheet.appendRow(NOTE_HEADERS); sheet.setFrozenRows(1); }
+  return sheet;
+}
+
+function getSuggestSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sheet = ss.getSheetByName(SUGGEST_SHEET);
+  if (!sheet) sheet = ss.insertSheet(SUGGEST_SHEET);
+  if (sheet.getLastRow() === 0) { sheet.appendRow(SUGGEST_HEADERS); sheet.setFrozenRows(1); }
+  return sheet;
 }

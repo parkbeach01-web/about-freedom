@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생각의 방 | About Freedom</title>
+<meta name="description" content="하나의 개념을 두고 사람들은 저마다 다르게, 또 비슷하게 생각합니다. 포스트잇 한 장으로 내 생각을 남기고 다른 사람의 생각을 둘러보세요.">
+<!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
+<meta name="robots" content="noindex">
+<meta property="og:title" content="생각의 방 | About Freedom">
+<meta property="og:description" content="하나의 개념을 두고 사람들은 저마다 다르게, 또 비슷하게 생각합니다. 포스트잇 한 장으로 내 생각을 남기고 다른 사람의 생각을 둘러보세요.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/><path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg><span class="brand-name">About Freedom</span>
+      <span class="brand-sub">어바웃 프리덤</span>
+    </a>
+    <nav class="header-nav" aria-label="주요 메뉴">
+      <a href="/about/">소개</a>
+      <a href="/writing/">글</a>
+      <a href="/programs/">프로그램</a>
+      <a class="nav-cta" href="/programs/">신청하기</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<link rel="stylesheet" href="/room.css">
+  <section class="room" aria-labelledby="room-title">
+    <div class="room-sky" aria-hidden="true"></div>
+    <div class="room-window" aria-hidden="true"><span></span></div>
+    <div class="room-lamp" aria-hidden="true"></div>
+
+    <div class="room-door" id="room-door">
+      <p class="room-door-line">조용한 방이 하나 있어요.<br>여기선 서두르지 않아도 됩니다.</p>
+      <button class="btn btn-ghost" type="button" id="enter">문 열고 들어가기</button>
+    </div>
+
+    <div class="wrap room-inner">
+      <header class="room-head">
+        <p class="eyebrow">생각의 방</p>
+        <h1 id="room-title">같은 말,<br>다른 생각</h1>
+        <p class="room-lead">벽에 붙은 단어 하나를 골라 보세요. 사람들은 같은 말을 두고 저마다 다르게, 그러면서도 어딘가 비슷하게 생각합니다. 그러니 나도 내 마음대로 생각해도 되고, 원한다면 생각을 바꿔도 됩니다.</p>
+      </header>
+
+      <ul class="room-wall" id="room-wall">
+        <!-- 벽에 붙일 개념: data-id(영문), 단어, 질문. 새 개념은 이 목록에 한 줄 추가 -->
+        <li><button class="concept" type="button" data-id="freedom" data-q="나에게 자유란 무엇인가요?">자유</button></li>
+        <li><button class="concept" type="button" data-id="boundary" data-q="나의 경계는 어디까지인가요? 어떨 때 넘어왔다고 느끼나요?">경계</button></li>
+        <li><button class="concept" type="button" data-id="fear" data-q="요즘 나를 머뭇거리게 하는 두려움은 무엇인가요?">두려움</button></li>
+        <li><button class="concept" type="button" data-id="work" data-q="나에게 일은 어떤 의미인가요?">일</button></li>
+        <li><button class="concept" type="button" data-id="relationship" data-q="좋은 관계란 어떤 관계라고 생각하나요?">관계</button></li>
+        <li><button class="concept" type="button" data-id="myself" data-q="'나답다'는 건 어떤 모습인가요?">나다움</button></li>
+      </ul>
+
+      <details class="room-suggest">
+        <summary>벽에 붙었으면 하는 단어가 있나요?</summary>
+        <form id="suggest-form" class="room-suggest-form" novalidate>
+          <label for="s-word">단어</label>
+          <input id="s-word" name="word" maxlength="20" required placeholder="예: 외로움">
+          <label for="s-why">왜 궁금한지 (선택)</label>
+          <input id="s-why" name="why" maxlength="120">
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn btn-star" type="submit">제안하기</button>
+          <p class="room-status" role="status"></p>
+        </form>
+      </details>
+    </div>
+    <div class="room-floor" aria-hidden="true"></div>
+  </section>
+
+  <dialog class="board" id="board" aria-labelledby="board-word">
+    <div class="board-inner">
+      <button class="board-close" type="button" aria-label="닫기">×</button>
+      <p class="eyebrow">생각의 방</p>
+      <h2 id="board-word"></h2>
+      <p class="board-q" id="board-q"></p>
+
+      <form class="note-form" id="note-form" novalidate>
+        <label class="sr" for="n-text">내 생각</label>
+        <textarea id="n-text" name="text" maxlength="140" rows="4" placeholder="떠오르는 대로 한두 줄이면 충분해요"></textarea>
+        <div class="note-form-row">
+          <label class="sr" for="n-name">이름</label>
+          <input id="n-name" name="name" maxlength="12" placeholder="이름 또는 별명 (비워 두면 익명)">
+          <span class="note-count" id="n-count">0 / 140</span>
+        </div>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="note-hint">포스트잇은 바로 벽에 붙고 누구나 볼 수 있어요. 연락처나 링크는 붙일 수 없어요.</p>
+        <p class="room-status" role="status" id="n-status"></p>
+        <div class="note-actions">
+          <button class="btn btn-star" type="submit">붙이기</button>
+          <button class="text-btn" type="button" id="just-look">먼저 둘러볼래요</button>
+        </div>
+      </form>
+
+      <div class="notes-area" id="notes-area" hidden>
+        <p class="notes-lead" id="notes-lead"></p>
+        <ul class="notes" id="notes"></ul>
+        <button class="text-btn" type="button" id="again">생각이 바뀌었나요? 한 장 더 붙이기</button>
+      </div>
+    </div>
+  </dialog>
+<script src="/room.js" defer></script>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/><path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>About Freedom</p>
+      <p>자유롭게 살아가는 것에 대하여</p>
+    </div>
+    <div class="footer-info">
+      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 136-13-71653</p>
+      <p>이메일 <a href="mailto:parkbeach01@gmail.com">parkbeach01@gmail.com</a></p>
+      <!-- TODO: 전화번호, 통신판매업 신고번호, 공정위 사업자정보 확인 링크 추가 (주소는 보류) -->
+      <!-- TODO: 블로그, 유튜브 주소가 생기면 링크 추가 -->
+      <p>호스팅 서비스 제공자 Cloudflare, Inc.</p>
+      <p><a href="/terms.html">이용약관</a> &nbsp; <a href="/privacy.html">개인정보처리방침</a></p>
+    </div>
+  </div>
+</footer>
+
+<script src="/app.js" defer></script>
+</body>
+</html>
