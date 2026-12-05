@@ -13,7 +13,7 @@ date: 2026-12-05
 category: essay           # essay(에세이, 남을 위한 글) 또는 diary(일기, 나를 위한 글)
 slug: first-post          # 주소에 쓰일 영문 이름 (writing/first-post/)
 summary: 목록에 보일 한두 줄 소개
-linebreaks: true          # 원문 줄바꿈을 그대로 살릴 때 (선택)
+linebreaks: true          # 블로그 원문처럼 문장마다 줄을 바꾼 글: 문단으로 이어 붙이고 인용만 줄바꿈 유지 (선택)
 draft: false              # true면 사이트에 올리지 않음
 ---
 
@@ -168,7 +168,14 @@ def parse_post(path):
         raise SystemExit(f"{path.name}: slug는 영문 소문자, 숫자, 하이픈만 쓰고 essay/diary는 쓸 수 없습니다")
     exts = ["extra", "sane_lists"]
     if meta.get("linebreaks", "false").lower() == "true":
-        exts.append("nl2br")  # 블로그식 줄바꿈 유지: 한 줄 바꿈 = 줄바꿈, 빈 줄 = 문단
+        # 블로그 원문은 문장마다 줄을 바꿔 두었는데, 화면 폭보다 긴 줄이 다시 꺾이면서
+        # 짧은 꼬리 줄이 생깁니다. 그래서 본문은 빈 줄 기준 문단으로만 나누고 줄 안은 이어 붙입니다.
+        # 인용(> 로 시작하는 줄, 노랫말 등)만 원문 줄바꿈을 그대로 살립니다.
+        lines = body.split("\n")
+        for i, line in enumerate(lines[:-1]):
+            if line.startswith(">") and lines[i + 1].startswith(">") and lines[i + 1].strip() != ">":
+                lines[i] = line.rstrip() + "  "
+        body = "\n".join(lines)
     meta["body"] = markdown.markdown(body, extensions=exts)
     return meta
 
