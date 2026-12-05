@@ -288,7 +288,7 @@ def room_words():
 # ---------- 서재 ----------
 
 LIB_FIELDS = {"종류": "kind", "만든 이": "by", "주제": "topics", "이럴 때": "moments",
-              "함께": "links", "한 줄": "line", "추천": "for"}
+              "함께": "links", "한 줄": "line", "추천": "for", "이미지": "img"}
 LIB_KINDS = ["책", "영화", "드라마", "웹툰", "영상", "강연", "음악", "인물"]
 
 
@@ -378,9 +378,21 @@ def library_html():
         tags = "".join(f'<button type="button" class="lib-tag is-topic" data-tag="{html.escape(t)}">#{html.escape(t)}</button>' for t in it["topics"])
         tags += "".join(f'<button type="button" class="lib-tag is-moment" data-tag="{html.escape(t)}">{html.escape(t)}</button>' for t in it["moments"])
         rel = "".join(f'<a href="#{by_title[t]["id"]}" data-goto="{by_title[t]["id"]}">{html.escape(t)}</a>' for t in it["related"])
+        img = it.get("img", "")
+        if img and not img.startswith(("http://", "https://", "/")):
+            if not (ROOT / "images" / "library" / img).exists():
+                raise SystemExit(f"src/library.md '{it['title']}': images/library/{img} 파일이 없습니다")
+            img = f"/images/library/{img}"
+        thumb = (f'<img src="{html.escape(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">' if img
+                 else f'<span>{html.escape(it["kind"][:1] or "✦")}</span>')
         cards.append(f"""      <li class="lib-card" id="{it['id']}" data-kind="{html.escape(it['kind'])}" data-tags="{html.escape('|'.join(it['topics'] + it['moments']))}">
-        <p class="lib-kind">{html.escape(it['kind'])}{f' · {html.escape(it["by"])}' if it.get('by') else ''}</p>
-        <h3>{html.escape(it['title'])}</h3>
+        <div class="lib-head">
+          <div class="lib-thumb{'' if img else ' is-empty'}" aria-hidden="true">{thumb}</div>
+          <div>
+            <p class="lib-kind">{html.escape(it['kind'])}{f' · {html.escape(it["by"])}' if it.get('by') else ''}</p>
+            <h3>{html.escape(it['title'])}</h3>
+          </div>
+        </div>
         {f'<p class="lib-line">{html.escape(it["line"])}</p>' if it.get('line') else ''}
         {f'<p class="lib-for"><span>이런 분께</span>{html.escape(it["for"])}</p>' if it.get('for') else ''}
         {f'<div class="lib-tags">{tags}</div>' if tags else ''}
