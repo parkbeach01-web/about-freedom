@@ -17,7 +17,7 @@ og_image: /images/vision-pier.jpg
       <header class="room3d-head">
         <p class="eyebrow">생각의 숲</p>
         <h1 id="room-title">같은 말, 다른 정의</h1>
-        <p class="room3d-hint" id="room3d-hint"><span class="hint-key">WASD·방향키</span>로 걷고 <span class="hint-key">Shift</span>로 달려요. 끌어서 둘러보고, 돌탑 가까이에서 <span class="hint-key">E</span>를 누르세요. 오른쪽 아래 버튼이나 <span class="hint-key">Space</span><span class="hint-key">R</span><span class="hint-key">F</span><span class="hint-key">G</span>로 영혼이 움직여요.</p>
+        <p class="room3d-hint" id="room3d-hint"><span class="hint-key">WASD·방향키</span>로 걷고 <span class="hint-key">Shift</span>로 달려요. 끌어서 둘러보고, 돌탑 가까이에서 <span class="hint-key">E</span>를 누르세요. 오른쪽 아래 버튼이나 <span class="hint-key">Space</span>(날기·오르기) <span class="hint-key">C</span>(내리기) <span class="hint-key">R</span><span class="hint-key">F</span><span class="hint-key">G</span>로 영혼이 움직여요.</p>
       </header>
 
       <button class="forest-prompt btn btn-star" type="button" id="forest-prompt" hidden></button>
@@ -49,10 +49,14 @@ og_image: /images/vision-pier.jpg
 
     <div class="joy" id="joy" aria-hidden="true"><span class="joy-knob"></span></div>
     <div class="soul-actions" id="soul-actions" aria-label="영혼 행동">
-      <button type="button" data-act="jump" title="뛰어오르기 (Space)"><span>↑</span>뛰기<kbd>Space</kbd></button>
+      <button type="button" data-act="fly" title="날기 (Space 누르고 있으면 오르기, C 내리기)"><span>☁</span>날기<kbd>Space</kbd></button>
       <button type="button" data-act="rest" title="쉬기 (R)"><span>☾</span>쉬기<kbd>R</kbd></button>
       <button type="button" data-act="glow" title="빛 퍼뜨리기 (F)"><span>✦</span>빛<kbd>F</kbd></button>
       <button type="button" data-act="wave" title="인사 (G)"><span>✧</span>인사<kbd>G</kbd></button>
+    </div>
+    <div class="soul-updown" id="soul-updown" hidden>
+      <button type="button" data-dir="1" aria-label="위로">▲</button>
+      <button type="button" data-dir="-1" aria-label="아래로">▼</button>
     </div>
     <p class="room3d-fallback" id="room3d-fallback" hidden>이 기기에서는 3D 숲을 열 수 없어요. <a href="/room/">2D로 보기</a></p>
   </section>

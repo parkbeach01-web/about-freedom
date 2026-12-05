@@ -280,3 +280,7 @@
   .soul-actions button kbd { display: none; }
   .forest .room3d-foot { align-self: center; }
 }
+.soul-updown { position: absolute; z-index: 4; right: clamp(16px, 3vw, 32px); bottom: 110px; display: grid; gap: 8px; }
+.soul-updown[hidden] { display: none; }
+.soul-updown button { width: 52px; height: 52px; font-size: 18px; color: var(--star); background: rgba(10,16,34,.6); border: 1px solid rgba(235,200,119,.35); border-radius: 50%; cursor: pointer; touch-action: none; }
+@media (pointer: coarse) { .soul-updown { right: 76px; bottom: 80px; } }

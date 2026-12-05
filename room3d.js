@@ -410,13 +410,14 @@ const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || board.open
 addEventListener("keydown", e => {
   if (typing(e)) return;
   const k = e.key.toLowerCase();
-  if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift"].includes(k)) {
+  if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift", " ", "c"].includes(k)) {
     keys.add(k);
     if (k.startsWith("arrow")) e.preventDefault();
     hideHint();
   }
   if (k === "e" && near) openCairn(near);
-  const act = { " ": "jump", r: "rest", f: "glow", g: "wave" }[k];
+  if (k === " ") { e.preventDefault(); if (!action.flying) doAction("fly"); }
+  const act = { r: "rest", f: "glow", g: "wave" }[k];
   if (act && !e.repeat) { e.preventDefault(); doAction(act); }
 });
 addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
@@ -518,7 +519,14 @@ document.addEventListener("room:note", e => { // 방금 올린 돌은 위에서 
 });
 
 // ---------- 영혼 행동: 뛰기, 쉬기, 빛 퍼뜨리기, 인사 ----------
-const action = { jump: -1, glow: -1, wave: -1, resting: false, rest: 0 };
+const action = { flying: false, alt: 0, altTarget: 0, climb: 0, glow: -1, wave: -1, resting: false, rest: 0 };
+const updown = document.getElementById("soul-updown");
+updown.querySelectorAll("button").forEach(b => {
+  const d = Number(b.dataset.dir);
+  b.addEventListener("pointerdown", e => { e.preventDefault(); action.climb = d; b.setPointerCapture(e.pointerId); });
+  const stop = () => { action.climb = 0; };
+  b.addEventListener("pointerup", stop); b.addEventListener("pointercancel", stop);
+});
 const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe6b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
 scene.add(ring);
 const SPARK = 40, sparkPos = new Float32Array(SPARK * 3), sparkVel = [], sparkGeo = new THREE.BufferGeometry();
@@ -528,10 +536,13 @@ scene.add(sparks);
 const actButtons = [...document.querySelectorAll("#soul-actions button")];
 function doAction(a) {
   hideHint();
-  if (a === "rest") action.resting = !action.resting;
-  else {
+  if (a === "rest") { action.resting = !action.resting; if (action.resting) action.flying = false; }
+  else if (a === "fly") {
     action.resting = false;
-    if (a === "jump" && action.jump < 0) action.jump = 0;
+    action.flying = !action.flying;
+    action.altTarget = action.flying ? 7 : 0;
+  } else {
+    action.resting = false;
     if (a === "glow") action.glow = 0;
     if (a === "wave") {
       action.wave = 0;
@@ -542,17 +553,20 @@ function doAction(a) {
       }
     }
   }
-  actButtons.forEach(b => b.classList.toggle("is-on", b.dataset.act === "rest" && action.resting));
+  actButtons.forEach(b => b.classList.toggle("is-on", (b.dataset.act === "rest" && action.resting) || (b.dataset.act === "fly" && action.flying)));
+  updown.hidden = !action.flying;
 }
 actButtons.forEach(b => b.addEventListener("click", () => { doAction(b.dataset.act); b.blur(); }));
 function updateActions(dt) {
   let lift = 0, spin = 0, light = 1;
-  if (action.jump >= 0) {
-    action.jump += dt;
-    const p = action.jump / 1.1;
-    lift = p < 1 ? Math.sin(Math.PI * Math.pow(p, 0.8)) * 2.2 : 0;
-    if (p >= 1) action.jump = -1;
+  // 날기: Space(또는 ▲)를 누르고 있으면 오르고, C(또는 ▼)로 내림. 땅에 닿으면 내려앉음
+  if (action.flying) {
+    const up = (keys.has(" ") ? 1 : 0) - (keys.has("c") ? 1 : 0) + action.climb;
+    action.altTarget = Math.max(0, Math.min(45, action.altTarget + up * dt * 9));
+    if (action.altTarget <= 0.05 && action.alt < 1.2) doAction("fly");
   }
+  action.alt += (action.altTarget - action.alt) * Math.min(1, dt * 2.2);
+  lift = action.alt;
   action.rest += ((action.resting ? 1 : 0) - action.rest) * Math.min(1, dt * 2.5);
   light *= 1 - action.rest * 0.6;
   if (action.glow >= 0) {
@@ -610,7 +624,8 @@ renderer.setAnimationLoop(() => {
   const mag = Math.min(1, Math.hypot(f, s));
   if (mag > 0.2 && action.resting) doAction("rest");
   const act = updateActions(dt);
-  const speed = (keys.has("shift") ? 11 : 5.5) * mag;
+  const flyK = Math.min(1, action.alt / 4);
+  const speed = (keys.has("shift") ? 11 + flyK * 9 : 5.5 + flyK * 4) * mag;
   let tx = 0, tz = 0;
   if (mag > 0.05) {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
@@ -622,7 +637,7 @@ renderer.setAnimationLoop(() => {
   state.vx += (tx - state.vx) * Math.min(1, dt * 6);
   state.vz += (tz - state.vz) * Math.min(1, dt * 6);
   state.x += state.vx * dt; state.z += state.vz * dt;
-  for (const o of obstacles) {
+  if (action.alt < 6) for (const o of obstacles) { // 나무 위로 날 때는 부딪히지 않음
     const dx = state.x - o.x, dz = state.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.35;
     if (d < min && d > 0.0001) { state.x = o.x + (dx / d) * min; state.z = o.z + (dz / d) * min; }
   }
@@ -634,8 +649,8 @@ renderer.setAnimationLoop(() => {
   const bob = reduce ? 0 : Math.sin(t * 2.2) * 0.12;
   soul.position.set(state.x, gy + 1.05 - action.rest * 0.7 + bob * (1 - action.rest * 0.7) + act.lift, state.z);
   body.rotation.y = state.heading + act.spin;
-  body.rotation.x = -Math.min(0.35, moving * 0.035);
-  tail.scale.z = 1 + Math.min(0.6, moving * 0.06) + (reduce ? 0 : Math.sin(t * 3) * 0.05);
+  body.rotation.x = -Math.min(0.35 + flyK * 0.25, moving * (0.035 + flyK * 0.03));
+  tail.scale.z = 1 + Math.min(0.6 + flyK * 0.6, moving * 0.06) + (reduce ? 0 : Math.sin(t * 3) * 0.05);
   halo.material.opacity = (0.75 + (reduce ? 0 : Math.sin(t * 1.7) * 0.15)) * (0.5 + 0.5 * act.light);
   halo.scale.setScalar(2.4 * (0.7 + 0.3 * act.light));
   soulLight.intensity = (10 + (reduce ? 0 : Math.sin(t * 1.7) * 1.5)) * act.light;
@@ -649,14 +664,14 @@ renderer.setAnimationLoop(() => {
   for (let i = 0; i < TRAIL; i++) trailPos[i * 3 + 1] += dt * 0.25;
   trailGeo.attributes.position.needsUpdate = true;
 
-  const pitch = cam.pitch * (1 - action.rest) + 0.02 * action.rest, dist = cam.dist * (1 - action.rest * 0.35);
+  const pitch = cam.pitch * (1 - action.rest) + 0.02 * action.rest, dist = cam.dist * (1 - action.rest * 0.35) * (1 + flyK * 0.4);
   const ch = Math.cos(pitch) * dist, cy = Math.sin(pitch) * dist;
   camPos.set(state.x + Math.sin(cam.yaw) * ch, soul.position.y + cy + 0.6, state.z + Math.cos(cam.yaw) * ch);
   // 카메라와 영혼 사이에 나무가 있으면 카메라를 앞으로 당김
   {
     const ax = state.x, az = state.z, bx = camPos.x - ax, bz = camPos.z - az, L2 = bx * bx + bz * bz;
     let k = 1;
-    for (const o of obstacles) {
+    if (action.alt < 6) for (const o of obstacles) {
       const ox = o.x - ax, oz = o.z - az;
       if (Math.abs(ox) > cam.dist + 2 || Math.abs(oz) > cam.dist + 2) continue;
       const u = Math.max(0, Math.min(1, (ox * bx + oz * bz) / L2));
