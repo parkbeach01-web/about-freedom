@@ -146,7 +146,7 @@ function inRiver(x, z, pad = 0) { if (!RIVER) return false; const c = riverCoord
 function inPond(x, z, pad = 0) { return POND && Math.hypot(x - POND.x, z - POND.z) < POND.r + pad; }
 // 나루터 남쪽은 바다: 물가를 지나면 땅이 물 아래로 내려감. 바다 끝(SEA_END)에 나의 북극성
 const SHORE = x => 66 + Math.sin(x * 0.045) * 5 + Math.abs(x) * 0.06;
-const SEA_END = 470;
+const SEA_END = 165; // 나루터에서 배로 10초 남짓 (소원의 별에 닿는 정도)
 const seaK = (x, z) => sstep((z - SHORE(x)) / 16);
 function features(x, z) {
   let h = 0;
@@ -1882,12 +1882,12 @@ function updateSail(dt) {
   if (!sail.reached && state.z > SEA_END - 12) { sail.reached = true; if (!visionDone()) setTimeout(openVision, 1400); }
 }
 function updateSea(dt, t) {
-  const k = sstep((state.z - 70) / 300) * (world.star ? 0 : 1);
+  const k = sstep((state.z - 70) / (SEA_END - 80)) * (world.star ? 0 : 1);
   polar.material.opacity = k * (1 - dayK * 0.7);
   polar.scale.setScalar(26 + k * 34 + (reduce ? 0 : Math.sin(t * 1.3) * 2 * k));
   for (const v of visionStars) {
     if (v.bump) v.bump = Math.max(0, v.bump - dt * 0.7);
-    v.sprite.material.opacity = sstep((state.z - 200) / 200) * (world.star ? 0 : 1) * (0.7 + 0.3 * Math.sin(t * 1.7 + v.p));
+    v.sprite.material.opacity = sstep((state.z - 95) / (SEA_END - 110)) * (world.star ? 0 : 1) * (0.7 + 0.3 * Math.sin(t * 1.7 + v.p));
     v.sprite.scale.setScalar(v.base * (1 + (v.bump || 0)));
   }
   const S = sail.sparkle, near = state.z > 50;
@@ -2282,6 +2282,10 @@ renderer.setAnimationLoop(() => {
   const px = state.x, pz = state.z;
   state.x += state.vx * dt; state.z += state.vz * dt;
   const wet = (x, z) => !world.star && !sail.on && action.alt < 1 && !onDock(x, z) && (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || seaK(x, z) > 0) && heightAt(x, z) < WATER_Y + 0.25;
+  const offshore = (x, z) => z > DOCK.z1 + 2 && seaK(x, z) > 0.02; // 선착장 끝 너머 바다
+  if (!sail.on && !world.star && offshore(state.x, state.z)) { // 배 없이는 바다로 나갈 수 없음 (날아도)
+    if (!offshore(state.x, pz)) { state.z = pz; state.vz *= 0.3; } else if (!offshore(px, state.z)) { state.x = px; state.vx *= 0.3; } else { state.x = px; state.z = pz; state.vx *= 0.2; state.vz *= 0.2; }
+  }
   if (sail.on) { // 배는 물 위에서만: 물가에 닿으면 미끄러지듯 비껴감
     const dry = (x, z) => heightAt(x, z) > WATER_Y - 0.45 && !onDock(x, z);
     if (dry(state.x, state.z)) { if (!dry(state.x, pz)) { state.z = pz; state.vz *= 0.4; } else if (!dry(px, state.z)) { state.x = px; state.vx *= 0.4; } else { state.x = px; state.z = pz; state.vx *= 0.2; state.vz *= 0.2; } }
