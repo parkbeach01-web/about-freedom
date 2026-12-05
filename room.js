@@ -1,6 +1,12 @@
 // 생각의 방: 개념 카드 → 내 생각 먼저 쓰기 → 다른 사람들의 포스트잇 보기
-// 저장은 app.js의 ENDPOINT(구글 Apps Script)를 함께 씀. 시트: '포스트잇', '주제 제안'
+// 저장: SUPABASE에 주소와 공개 키(anon)가 있으면 Supabase, 없으면 app.js의 ENDPOINT(구글 Apps Script)
+// Supabase 테이블과 보안 규칙은 supabase/schema.sql
 // 미리보기용 예시 포스트잇은 주소 끝에 ?demo 를 붙였을 때만 보임 (시트로 보내지 않음)
+const SUPABASE = {
+  url: "",  // 예: https://xxxx.supabase.co
+  key: ""   // Project Settings > API Keys의 공개 키(anon/publishable). 공개돼도 되는 키입니다
+};
+
 document.addEventListener("DOMContentLoaded", function () {
   const DEMO = new URLSearchParams(location.search).has("demo");
   const PAPERS = ["#FFF1B8", "#FFD9C9", "#D9F0D5", "#D6E6FA", "#EADCF7", "#FBE3EE"];
@@ -31,8 +37,24 @@ document.addEventListener("DOMContentLoaded", function () {
   const mine = () => store.get("room-mine");
   const reported = () => store.get("room-reported");
 
+  const SB = SUPABASE.url && SUPABASE.key;
+  function sb(path, body) {
+    return fetch(SUPABASE.url + "/rest/v1/" + path, {
+      method: body ? "POST" : "GET",
+      headers: Object.assign({ apikey: SUPABASE.key, Authorization: "Bearer " + SUPABASE.key },
+        body ? { "Content-Type": "application/json", Prefer: "return=minimal" } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(r => { if (!r.ok) throw new Error(r.status); return r.status === 204 || body ? null : r.json(); });
+  }
+
   function post(params) {
-    if (DEMO || typeof ENDPOINT === "undefined") return Promise.resolve();
+    if (DEMO) return Promise.resolve();
+    if (SB) {
+      if (params.kind === "note") return sb("notes", { id: params.id, concept: params.concept, body: params.text, name: params.name || "" });
+      if (params.kind === "report") return sb("rpc/report_note", { note_id: params.id });
+      if (params.kind === "suggest") return sb("suggestions", { word: params.word, why: params.why || "" });
+    }
+    if (typeof ENDPOINT === "undefined") return Promise.resolve();
     const data = new URLSearchParams(params);
     data.append("page", location.href);
     return fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: data });
@@ -133,7 +155,11 @@ document.addEventListener("DOMContentLoaded", function () {
     for (const [re, msg] of BAD) if (re.test(t) || re.test(nm)) return say(msg, "error");
     const n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), c: current.dataset.id, text: t, name: nm, t: Date.now() };
     store.set("room-mine", mine().concat(n).slice(-50));
-    post({ kind: "note", id: n.id, concept: n.c, text: t, name: nm });
+    post({ kind: "note", id: n.id, concept: n.c, text: t, name: nm }).catch(() => {
+      store.set("room-mine", mine().filter(m => m.id !== n.id));
+      updateCounts();
+      if (current && current.dataset.id === n.c && board.open) showNotes(true);
+    });
     updateCounts();
     showNotes(true);
   });
@@ -166,6 +192,14 @@ document.addEventListener("DOMContentLoaded", function () {
     for (const [c, arr] of Object.entries(sample))
       arr.forEach((txt, i) => notes.push({ id: "demo" + k++, c, text: txt, name: i % 2 ? "" : ["봄", "J", "산책하는 사람", "하루"][k % 4], t: Date.now() - k * 6e6 }));
     updateCounts();
+  } else if (SB) {
+    sb("notes?select=id,concept,body,name,created_at&order=created_at.desc&limit=1000")
+      .then(rows => {
+        notes = rows.map(r => ({ id: r.id, c: r.concept, text: r.body, name: r.name, t: Date.parse(r.created_at) }));
+        // 서버에 이미 있는 내 포스트잇은 로컬 목록에서 정리
+        updateCounts();
+      })
+      .catch(() => {});
   } else if (typeof ENDPOINT !== "undefined") {
     fetch(ENDPOINT + "?action=notes")
       .then(r => r.json())
