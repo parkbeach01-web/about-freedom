@@ -89,7 +89,7 @@ p { margin: 0; }
   border-bottom: 1px solid var(--line);
 }
 .header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.brand { display: flex; flex-shrink: 0; white-space: nowrap; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .brand-mark { width: 30px; height: 30px; color: var(--accent); flex: 0 0 auto; }
 .brand-mark path:first-child { fill: var(--star-deep); }
 .brand-name { font-weight: 700; font-size: 18px; letter-spacing: -0.03em; }
@@ -124,7 +124,7 @@ p { margin: 0; }
 /* 코치 소개 */
 .letter { padding: var(--section) 0; border-top: 1px solid var(--line); }
 .letter-grid { display: grid; grid-template-columns: 4fr 7fr; gap: clamp(32px, 6vw, 96px); align-items: start; }
-.letter-photo { margin: 0; position: sticky; top: 96px; }
+.letter-photo { margin: 0; }
 .letter-photo img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 20%; border-radius: var(--r-lg); background: var(--surface); }
 .letter-photo figcaption { display: grid; margin-top: 20px; }
 .letter-photo figcaption span { font-size: 15px; font-weight: 600; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -525,7 +525,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .notify { padding: var(--section) 0; background: var(--surface); }
 
 /* 소개 */
-.brand { padding: clamp(40px, 6vw, 72px) 0 var(--section); }
+.brand-intro { padding: clamp(40px, 6vw, 72px) 0 var(--section); }
 .brand-grid { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(28px, 6vw, 96px); }
 .brand-body p { font-size: 17px; line-height: 1.85; color: #34332F; }
 .brand-body p + p { margin-top: 16px; }
