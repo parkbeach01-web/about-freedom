@@ -48,8 +48,8 @@ PROGRAMS = [
     {
         "id": "bookclub", "name": "독서모임", "status": "soon", "label": "준비 중",
         "desc": "자기 이해와 자유에 관한 책을 함께 읽고, 각자의 삶에 비추어 이야기 나눕니다.",
-        "meta": "소규모 · 오프라인",
-        "href": "/programs/#notify", "cta": "열리면 알림 받기",
+        "meta": "4~6명 · 4회 시즌제 · 서울 오프라인 / 온라인",
+        "href": "/programs/bookclub/", "cta": "자세히 보기",
     },
 ]
 

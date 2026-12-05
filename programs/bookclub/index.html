@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>독서모임 | 박규진, About Freedom</title>
+<meta name="description" content="책을 재료로 나를 돌아보는 소규모 독서모임. 시즌마다 한 가지 주제로 네 번 만납니다.">
+<!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
+<meta name="robots" content="noindex">
+<meta property="og:title" content="독서모임 | 박규진, About Freedom">
+<meta property="og:description" content="책을 재료로 나를 돌아보는 소규모 독서모임. 시즌마다 한 가지 주제로 네 번 만납니다.">
+<meta property="og:image" content="/images/workshop1.jpg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/><path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg><span class="brand-name">About Freedom</span>
+      <span class="brand-sub">어바웃 프리덤</span>
+    </a>
+    <nav class="header-nav" aria-label="주요 메뉴">
+      <a href="/about/">소개</a>
+      <a href="/writing/">글</a>
+      <a href="/programs/" aria-current="page">프로그램</a>
+      <a class="nav-cta" href="/programs/">신청하기</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!--
+    프로그램 상세페이지 틀 (독서모임이 첫 예시, 워크숍도 같은 순서로 복사해서 씁니다)
+    1 첫 화면  2 이런 분께  3 이 모임은  4 이번 시즌  5 한 번의 모임
+    6 운영 안내  7 진행자  8 진행 절차  9 FAQ  10 신청(준비 중이면 알림 신청)
+    모집 상태를 바꿀 때: 첫 화면 배지(prog-badge), 운영 안내 날짜, 맨 아래 폼, build.py PROGRAMS
+  -->
+
+  <!-- 1 첫 화면 -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <p class="hero-kicker">독서모임</p>
+        <h1>책을 펼치고,<br>나를 들여다보는 시간</h1>
+        <p class="hero-lead">시즌마다 한 가지 주제로 책을 함께 읽고, 각자의 삶에 비추어 이야기 나누는 소규모 독서모임입니다.</p>
+        <div class="hero-actions">
+          <span class="prog-badge">첫 시즌 준비 중</span>
+          <a class="btn" href="#apply">열리면 알림 받기</a>
+        </div>
+      </div>
+      <figure class="hero-figure bc-cover" aria-hidden="true">
+        <svg viewBox="0 0 400 320" role="presentation">
+          <rect width="400" height="320" rx="16" fill="#1C2B4F"/>
+          <path d="M296 54Q296 78 318 78Q296 78 296 102Q296 78 274 78Q296 78 296 54Z" fill="#EBC877"/>
+          <path d="M80 70Q80 80 89 80Q80 80 80 90Q80 80 71 80Q80 80 80 70Z" fill="#EBC877" opacity=".6"/>
+          <g transform="translate(92 150)">
+            <path d="M108 30C80 14 40 10 0 18v118c40-8 80-4 108 12z" fill="#F3F4F8"/>
+            <path d="M108 30c28-16 68-20 108-12v118c-40-8-80-4-108 12z" fill="#E3E2DD"/>
+            <path d="M108 30v118" stroke="#1C2B4F" stroke-width="2" opacity=".35"/>
+            <g stroke="#A9B3C9" stroke-width="3" stroke-linecap="round">
+              <path d="M20 46c26-4 52-2 72 6M20 66c26-4 52-2 72 6M20 86c26-4 52-2 72 6M20 106c26-4 40-2 56 4"/>
+              <path d="M124 52c20-8 46-10 72-6M124 72c20-8 46-10 72-6M124 92c20-8 46-10 72-6"/>
+            </g>
+          </g>
+          <path d="M60 282q14-12 28 0t28 0t28 0t28 0t28 0t28 0t28 0t28 0t28 0t28 0" stroke="#A9B3C9" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/>
+        </svg>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 2 이런 분께 -->
+  <section class="concerns" aria-labelledby="for-title">
+    <div class="wrap concerns-grid">
+      <div class="concerns-head">
+        <p class="eyebrow">이런 분께</p>
+        <h2 id="for-title">책은 읽는데,<br>내 삶은 그대로라면</h2>
+        <p>혼자 읽고 덮어 두던 책을, 나에 대한 질문으로 바꿔 보고 싶은 분들을 위한 자리입니다.</p>
+      </div>
+      <div>
+        <ul class="concern-list">
+          <li>좋은 책을 읽어도 며칠 지나면 무엇이 남았는지 잘 모르겠어요.</li>
+          <li>나에 대해 생각해 보고 싶은데, 혼자서는 어디서부터 시작할지 막막해요.</li>
+          <li>회사 밖에서 깊은 이야기를 나눌 사람이 별로 없어요.</li>
+          <li>코칭까지는 부담스럽지만, 나를 돌아보는 시간은 꾸준히 갖고 싶어요.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 이 모임은 -->
+  <section class="bc-features" aria-labelledby="feat-title">
+    <div class="wrap">
+      <p class="eyebrow">이 모임은</p>
+      <h2 id="feat-title">책 내용보다,<br>책을 읽은 나에게 집중합니다</h2>
+      <ul class="feature-cards">
+        <li>
+          <strong>책은 재료, 주인공은 나</strong>
+          <p>줄거리 요약이나 감상 발표 대신, 책이 던진 질문에 내 경험으로 답해 봅니다.</p>
+        </li>
+        <li>
+          <strong>주제가 있는 시즌제</strong>
+          <p>한 시즌은 한 가지 주제로 네 번 만납니다. 책이 바뀌어도 질문은 이어집니다.</p>
+        </li>
+        <li>
+          <strong>작고 안전한 자리</strong>
+          <p>4~6명이 모입니다. 누구의 이야기도 평가하지 않고, 모임에서 나온 이야기는 밖으로 꺼내지 않습니다.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 4 이번 시즌 -->
+  <section class="contents bc-season" id="season" aria-labelledby="season-title">
+    <div class="wrap">
+      <div class="contents-head">
+        <div><p class="eyebrow">첫 시즌</p>
+        <h2 id="season-title">나는 누구인가,<br>네 번의 질문</h2></div>
+        <p>첫 시즌의 주제는 '자기 이해'입니다. 함께 읽을 책은 정해지는 대로 안내드립니다.</p>
+      </div>
+      <ol class="season-list">
+        <li>
+          <span class="season-num">1회</span>
+          <div><strong>나는 무엇을 원하는가</strong><span class="season-book">함께 읽을 책 · 선정 중</span></div>
+          <p>남이 아니라 내가 원하는 것은 무엇이고, 그것을 어떻게 알아볼 수 있을까요?</p>
+        </li>
+        <li>
+          <span class="season-num">2회</span>
+          <div><strong>나를 만든 이야기</strong><span class="season-book">함께 읽을 책 · 선정 중</span></div>
+          <p>지금의 나를 만든 경험과 선택에는 어떤 기준이 숨어 있을까요?</p>
+        </li>
+        <li>
+          <span class="season-num">3회</span>
+          <div><strong>관계 속의 나</strong><span class="season-book">함께 읽을 책 · 선정 중</span></div>
+          <p>사람들 사이에서 나는 어떻게 달라지고, 어디까지가 나일까요?</p>
+        </li>
+        <li>
+          <span class="season-num">4회</span>
+          <div><strong>자유롭게 산다는 것</strong><span class="season-book">함께 읽을 책 · 선정 중</span></div>
+          <p>나를 알게 된 만큼, 무엇을 다르게 선택할 수 있을까요?</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 5 한 번의 모임 -->
+  <section class="process" aria-labelledby="session-title">
+    <div class="wrap">
+      <p class="eyebrow">한 번의 모임</p>
+      <h2 id="session-title">두 시간은 이렇게 흘러갑니다</h2>
+      <ol class="flow">
+        <li><span class="flow-num">1</span><strong>근황 나누기 · 15분</strong><span class="flow-desc">지난 2주를 한두 문장으로 나누며 자리를 엽니다.</span></li>
+        <li><span class="flow-num">2</span><strong>책 이야기 · 40분</strong><span class="flow-desc">밑줄 그은 문장과 그 이유를 돌아가며 이야기합니다.</span></li>
+        <li><span class="flow-num">3</span><strong>내 삶에 비추기 · 50분</strong><span class="flow-desc">진행자의 질문을 따라 각자의 경험과 고민으로 깊이 들어갑니다.</span></li>
+        <li><span class="flow-num">4</span><strong>한 줄 남기기 · 15분</strong><span class="flow-desc">오늘 알게 된 나에 대해 한 줄로 적고 마무리합니다.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 6 운영 안내 -->
+  <section class="program" id="program" aria-labelledby="program-title">
+    <div class="wrap">
+      <p class="eyebrow">운영 안내</p>
+      <h2 id="program-title">한 시즌, 네 번 만납니다</h2>
+      <div class="price-banner">
+        <p class="price-main">시즌 <strong>미정</strong></p>
+        <p class="price-sub">4회, 책값 별도. 첫 시즌 일정과 함께 안내드립니다.</p>
+      </div>
+      <dl class="program-facts">
+        <div><dt>일정</dt><dd>2주 간격 4회, 회당 2시간. 요일과 시간은 알림 신청하신 분들께 먼저 여쭙니다.</dd></div>
+        <div><dt>장소</dt><dd>서울 내 작은 공간. 온라인 시즌도 따로 엽니다.</dd></div>
+        <div><dt>인원</dt><dd>4~6명. 3명 미만이면 열지 않고 전액 돌려드립니다.</dd></div>
+      </dl>
+      <div class="program-cta"><a class="btn" href="#apply">열리면 알림 받기</a></div>
+    </div>
+  </section>
+
+  <!-- 7 진행자 -->
+  <section class="letter coach-brief" id="host" aria-labelledby="host-title">
+    <div class="wrap letter-grid">
+      <figure class="letter-photo">
+        <img src="/images/profile.jpg" alt="박규진 프로필 사진" width="1200" height="1800" loading="lazy">
+      </figure>
+      <div class="letter-body">
+        <p class="eyebrow">진행자</p>
+        <h2 id="host-title">함께 읽는 사람, 박규진입니다</h2>
+        <p>2020년부터 사람의 성장과 가능성을 고민하며 교육을 만들어 왔고, 최근에는 1:1 코칭으로 청년들의 고민을 듣고 있습니다.</p>
+        <p>모임에서는 답을 알려 주는 사람이 아니라, 좋은 질문을 함께 찾는 사람으로 앉아 있겠습니다.</p>
+        <p><a class="text-link" href="/about/">소개 더 보기 →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 진행 절차 -->
+  <section class="process" aria-labelledby="steps-title">
+    <div class="wrap">
+      <p class="eyebrow">진행 절차</p>
+      <h2 id="steps-title">알림 신청부터 첫 모임까지</h2>
+      <ol class="flow">
+        <li><span class="flow-num">1</span><strong>알림 신청</strong><span class="flow-desc">아래 폼에 이름과 연락처를 남겨 주세요.</span></li>
+        <li><span class="flow-num">2</span><strong>일정 안내</strong><span class="flow-desc">첫 시즌 일정과 책이 정해지면 문자로 먼저 알려 드립니다.</span></li>
+        <li><span class="flow-num">3</span><strong>참가 확정</strong><span class="flow-desc">결제 링크를 받고 결제하시면 자리가 확정됩니다.</span></li>
+        <li><span class="flow-num">4</span><strong>첫 모임</strong><span class="flow-desc">첫 책을 읽고 편한 마음으로 오시면 됩니다.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 9 FAQ -->
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq-wrap">
+      <div><p class="eyebrow">FAQ</p>
+      <h2 id="faq-title">자주 묻는 질문</h2></div>
+      <div class="faq-list">
+        <details>
+          <summary>책을 다 못 읽으면 참여하기 어렵나요?</summary>
+          <p>괜찮습니다. 읽은 만큼, 밑줄 그은 한 문장만 있어도 충분히 이야기 나눌 수 있습니다.</p>
+        </details>
+        <details>
+          <summary>말을 잘 못해도 괜찮을까요?</summary>
+          <p>네. 말하고 싶지 않은 질문은 넘어가셔도 되고, 듣는 것만으로도 충분한 시간이 되도록 진행합니다.</p>
+        </details>
+        <details>
+          <summary>네 번 중 한 번만 참여할 수도 있나요?</summary>
+          <p>시즌은 네 번이 이어지는 흐름이라 전체 참여를 기준으로 모집합니다. 일정이 어려운 회차는 미리 말씀해 주세요.</p>
+        </details>
+        <details>
+          <summary>코칭과는 어떻게 다른가요?</summary>
+          <p>코칭은 나의 고민 하나를 1:1로 깊게 다루고, 독서모임은 책과 다른 사람의 이야기를 통해 나를 넓게 비춰 봅니다. 모임 중에 더 깊이 다루고 싶은 고민이 생기면 코칭으로 이어 가실 수 있습니다.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 신청 (준비 중: 알림 신청 폼) -->
+  <section class="apply" id="apply" aria-labelledby="apply-title">
+    <div class="wrap apply-grid">
+      <div class="apply-intro">
+        <p class="eyebrow">알림 신청</p>
+        <h2 id="apply-title">첫 시즌이 열리면<br>먼저 알려 드릴게요</h2>
+        <p>일정과 책이 정해지면 적어주신 번호로 문자를 드립니다. 원하시는 요일과 시간대를 적어 주시면 일정을 정할 때 참고하겠습니다.</p>
+      </div>
+      <form class="apply-form" id="notify-form" data-kind="notify" novalidate>
+        <input type="hidden" name="interest" value="독서모임">
+        <div class="field-row">
+          <div class="field">
+            <label for="n-name">이름</label>
+            <input id="n-name" name="name" type="text" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="n-phone">연락처</label>
+            <input id="n-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="010-0000-0000" required>
+          </div>
+        </div>
+        <fieldset class="field">
+          <legend>희망 방식</legend>
+          <div class="choices">
+            <label><input type="radio" name="mode" value="오프라인"> 서울 오프라인</label>
+            <label><input type="radio" name="mode" value="온라인"> 온라인</label>
+            <label><input type="radio" name="mode" value="상관없음"> 상관없음</label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="n-time">편한 요일과 시간대 (선택)</label>
+          <input id="n-time" name="callTime" type="text" placeholder="예: 평일 저녁, 토요일 오전">
+        </div>
+        <label class="consent">
+          <input type="checkbox" name="consent" value="동의" required>
+          <span>프로그램 안내 연락을 위해 개인정보(이름, 연락처, 희망 방식과 시간대)를 수집하고 이용하는 데 동의합니다. 수집한 정보는 신청일로부터 1년간 보관합니다. <a href="/privacy.html">개인정보처리방침</a></span>
+        </label>
+        <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn-block" type="submit">알림 신청하기</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/><path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>About Freedom</p>
+      <p>자유롭게 살아가는 것에 대하여</p>
+    </div>
+    <div class="footer-info">
+      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 136-13-71653</p>
+      <p>이메일 <a href="mailto:parkbeach01@gmail.com">parkbeach01@gmail.com</a></p>
+      <!-- TODO: 전화번호, 통신판매업 신고번호, 공정위 사업자정보 확인 링크 추가 (주소는 보류) -->
+      <!-- TODO: 블로그, 유튜브 주소가 생기면 링크 추가 -->
+      <p>호스팅 서비스 제공자 Cloudflare, Inc.</p>
+      <p><a href="/terms.html">이용약관</a> &nbsp; <a href="/privacy.html">개인정보처리방침</a></p>
+    </div>
+  </div>
+</footer>
+
+<script src="/app.js" defer></script>
+</body>
+</html>
