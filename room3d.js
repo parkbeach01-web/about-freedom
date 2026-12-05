@@ -296,6 +296,7 @@ for (const g of groups) {
   const gl = label(g.name, { size: 2.2, color: "#" + g.color.getHexString() });
   gl.position.set(g.x, heightAt(g.x, g.z) + 7.5, g.z);
   scene.add(gl);
+  g.label = gl;
   const glow = new THREE.PointLight(g.color, 14, 22, 1.6);
   glow.position.set(g.x, heightAt(g.x, g.z) + 3.5, g.z);
   scene.add(glow);
@@ -415,6 +416,8 @@ addEventListener("keydown", e => {
     hideHint();
   }
   if (k === "e" && near) openCairn(near);
+  const act = { " ": "jump", r: "rest", f: "glow", g: "wave" }[k];
+  if (act && !e.repeat) { e.preventDefault(); doAction(act); }
 });
 addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
 addEventListener("blur", () => keys.clear());
@@ -514,6 +517,69 @@ document.addEventListener("room:note", e => { // 방금 올린 돌은 위에서 
   }, 350);
 });
 
+// ---------- 영혼 행동: 뛰기, 쉬기, 빛 퍼뜨리기, 인사 ----------
+const action = { jump: -1, glow: -1, wave: -1, resting: false, rest: 0 };
+const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe6b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(ring);
+const SPARK = 40, sparkPos = new Float32Array(SPARK * 3), sparkVel = [], sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
+const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ map: glowTex, color: 0xfff0c0, size: 0.28, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(sparks);
+const actButtons = [...document.querySelectorAll("#soul-actions button")];
+function doAction(a) {
+  hideHint();
+  if (a === "rest") action.resting = !action.resting;
+  else {
+    action.resting = false;
+    if (a === "jump" && action.jump < 0) action.jump = 0;
+    if (a === "glow") action.glow = 0;
+    if (a === "wave") {
+      action.wave = 0;
+      for (let i = 0; i < SPARK; i++) {
+        const th = Math.random() * Math.PI * 2, up = 0.5 + Math.random() * 1.6, sp = 1 + Math.random() * 2;
+        sparkVel[i] = [Math.cos(th) * sp, up, Math.sin(th) * sp];
+        sparkPos.set([soul.position.x, soul.position.y, soul.position.z], i * 3);
+      }
+    }
+  }
+  actButtons.forEach(b => b.classList.toggle("is-on", b.dataset.act === "rest" && action.resting));
+}
+actButtons.forEach(b => b.addEventListener("click", () => { doAction(b.dataset.act); b.blur(); }));
+function updateActions(dt) {
+  let lift = 0, spin = 0, light = 1;
+  if (action.jump >= 0) {
+    action.jump += dt;
+    const p = action.jump / 1.1;
+    lift = p < 1 ? Math.sin(Math.PI * Math.pow(p, 0.8)) * 2.2 : 0;
+    if (p >= 1) action.jump = -1;
+  }
+  action.rest += ((action.resting ? 1 : 0) - action.rest) * Math.min(1, dt * 2.5);
+  light *= 1 - action.rest * 0.6;
+  if (action.glow >= 0) {
+    action.glow += dt;
+    const p = action.glow / 1.8;
+    ring.position.copy(soul.position);
+    ring.scale.setScalar(1 + p * 22);
+    ring.material.opacity = Math.max(0, 0.7 * (1 - p));
+    light *= 1 + Math.max(0, 1.6 * (1 - p * 1.4));
+    if (action.glow > 5) action.glow = -1; // 반딧불은 5초간 모여 있음
+  }
+  if (action.wave >= 0) {
+    action.wave += dt;
+    const p = Math.min(1, action.wave / 0.9);
+    spin = (1 - Math.pow(1 - p, 3)) * Math.PI * 2;
+    for (let i = 0; i < SPARK; i++) {
+      const v = sparkVel[i];
+      sparkPos[i * 3] += v[0] * dt; sparkPos[i * 3 + 1] += v[1] * dt; sparkPos[i * 3 + 2] += v[2] * dt;
+      v[1] -= dt * 1.2;
+    }
+    sparkGeo.attributes.position.needsUpdate = true;
+    sparks.material.opacity = Math.max(0, 1 - action.wave / 1.6);
+    if (action.wave > 1.6) action.wave = -1;
+  }
+  return { lift, spin, light };
+}
+
 // ---------- 화면 크기 ----------
 function resize() {
   const w = section.clientWidth, h = section.clientHeight;
@@ -542,6 +608,8 @@ renderer.setAnimationLoop(() => {
     f -= stick.y; s += stick.x;
   }
   const mag = Math.min(1, Math.hypot(f, s));
+  if (mag > 0.2 && action.resting) doAction("rest");
+  const act = updateActions(dt);
   const speed = (keys.has("shift") ? 11 : 5.5) * mag;
   let tx = 0, tz = 0;
   if (mag > 0.05) {
@@ -564,12 +632,13 @@ renderer.setAnimationLoop(() => {
   const moving = Math.hypot(state.vx, state.vz);
   const gy = heightAt(state.x, state.z);
   const bob = reduce ? 0 : Math.sin(t * 2.2) * 0.12;
-  soul.position.set(state.x, gy + 1.05 + bob, state.z);
-  body.rotation.y = state.heading;
+  soul.position.set(state.x, gy + 1.05 - action.rest * 0.7 + bob * (1 - action.rest * 0.7) + act.lift, state.z);
+  body.rotation.y = state.heading + act.spin;
   body.rotation.x = -Math.min(0.35, moving * 0.035);
   tail.scale.z = 1 + Math.min(0.6, moving * 0.06) + (reduce ? 0 : Math.sin(t * 3) * 0.05);
-  halo.material.opacity = 0.75 + (reduce ? 0 : Math.sin(t * 1.7) * 0.15);
-  soulLight.intensity = 10 + (reduce ? 0 : Math.sin(t * 1.7) * 1.5);
+  halo.material.opacity = (0.75 + (reduce ? 0 : Math.sin(t * 1.7) * 0.15)) * (0.5 + 0.5 * act.light);
+  halo.scale.setScalar(2.4 * (0.7 + 0.3 * act.light));
+  soulLight.intensity = (10 + (reduce ? 0 : Math.sin(t * 1.7) * 1.5)) * act.light;
 
   trailT += dt;
   if (trailT > 0.05) {
@@ -580,7 +649,8 @@ renderer.setAnimationLoop(() => {
   for (let i = 0; i < TRAIL; i++) trailPos[i * 3 + 1] += dt * 0.25;
   trailGeo.attributes.position.needsUpdate = true;
 
-  const ch = Math.cos(cam.pitch) * cam.dist, cy = Math.sin(cam.pitch) * cam.dist;
+  const pitch = cam.pitch * (1 - action.rest) + 0.02 * action.rest, dist = cam.dist * (1 - action.rest * 0.35);
+  const ch = Math.cos(pitch) * dist, cy = Math.sin(pitch) * dist;
   camPos.set(state.x + Math.sin(cam.yaw) * ch, soul.position.y + cy + 0.6, state.z + Math.cos(cam.yaw) * ch);
   // 카메라와 영혼 사이에 나무가 있으면 카메라를 앞으로 당김
   {
@@ -596,7 +666,7 @@ renderer.setAnimationLoop(() => {
   }
   camPos.y = Math.max(camPos.y, heightAt(camPos.x, camPos.z) + 0.8);
   camera.position.lerp(camPos, Math.min(1, dt * 6));
-  lookAt.set(state.x, soul.position.y + 0.8, state.z);
+  lookAt.set(state.x - Math.sin(cam.yaw) * action.rest * 6, soul.position.y + 0.8 + action.rest * 7, state.z - Math.cos(cam.yaw) * action.rest * 6);
   camera.lookAt(lookAt);
   moonLight.position.set(state.x - 30, 60, state.z - 50);
   moonLight.target.position.set(state.x, 0, state.z);
@@ -622,11 +692,20 @@ renderer.setAnimationLoop(() => {
   if (!reduce) {
     for (let i = 0; i < FLIES; i++) {
       const p = flySeed[i];
-      flyPos[i * 3] = p.x + Math.sin(t * 0.4 + p.p) * 1.5;
-      flyPos[i * 3 + 1] = heightAt(p.x, p.z) + p.y + Math.sin(t * 0.9 + p.p * 2) * 0.4;
-      flyPos[i * 3 + 2] = p.z + Math.cos(t * 0.35 + p.p) * 1.5;
+      let fx = p.x + Math.sin(t * 0.4 + p.p) * 1.5;
+      let fy = heightAt(p.x, p.z) + p.y + Math.sin(t * 0.9 + p.p * 2) * 0.4;
+      let fz = p.z + Math.cos(t * 0.35 + p.p) * 1.5;
+      if (action.glow >= 0 && Math.hypot(p.x - state.x, p.z - state.z) < 22) { // 빛 퍼뜨리기: 반딧불이 모여듦
+        const k = Math.min(1, action.glow / 1.5) * Math.max(0, Math.min(1, (5 - action.glow) / 1.2));
+        const a = t * 0.8 + p.p * 6, rr = 1.2 + (p.p % 1) * 1.6;
+        fx += (soul.position.x + Math.cos(a) * rr - fx) * k;
+        fy += (soul.position.y + Math.sin(a * 1.3) * 0.8 - fy) * k;
+        fz += (soul.position.z + Math.sin(a) * rr - fz) * k;
+      }
+      flyPos[i * 3] = fx; flyPos[i * 3 + 1] = fy; flyPos[i * 3 + 2] = fz;
     }
     flyGeo.attributes.position.needsUpdate = true;
+    for (const g of groups) g.label.material.opacity = Math.max(0.15, Math.min(1, (Math.hypot(g.x - state.x, g.z - state.z) - 6) / 10));
     for (const g of groups) g.glow.intensity = 14 + Math.sin(t * 0.7 + g.angle * 3) * 2;
   }
 
