@@ -227,3 +227,42 @@
   .room3d-words { gap: 6px; }
   .room3d .concept { padding: 6px 11px; font-size: 14px; }
 }
+
+/* ---------- 생각의 숲 (/forest/) ---------- */
+.forest .room3d-head { max-width: 460px; }
+.hint-key { display: inline-block; padding: 0 6px; margin: 0 1px; border: 1px solid rgba(243,244,248,.3); border-radius: 5px; font-size: 12px; color: var(--on-dark); }
+.forest-prompt { position: absolute; left: 50%; bottom: clamp(90px, 14vh, 130px); transform: translateX(-50%); box-shadow: 0 8px 30px rgba(0,0,0,.4); white-space: nowrap; }
+.forest-map { max-width: min(560px, 100%); }
+.forest-map > summary {
+  display: inline-flex; cursor: pointer; list-style: none; padding: 9px 16px; border-radius: 999px; font-size: 15px; font-weight: 600;
+  background: rgba(10,16,34,.6); backdrop-filter: blur(6px); border: 1px solid rgba(235,200,119,.35);
+}
+.forest-map > summary::-webkit-details-marker { display: none; }
+.forest-map-body { margin-top: 10px; padding: 16px; border-radius: var(--r-md); background: rgba(10,16,34,.85); backdrop-filter: blur(8px); max-height: 52vh; overflow: auto; }
+.forest-map-lead { font-size: 13px; color: var(--on-dark-muted); margin-bottom: 10px; }
+.word-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.word-house-name { display: block; font-size: 13px; color: var(--star); margin-bottom: 6px; }
+.word-house ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.joy { display: none; }
+@media (pointer: coarse) {
+  .joy { display: block; position: absolute; z-index: 4; left: 22px; bottom: 90px; width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); touch-action: none; }
+  .joy-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%;
+    background: rgba(235,200,119,.55); box-shadow: 0 0 20px rgba(235,200,119,.5); }
+  .forest .room3d-foot { align-self: flex-end; }
+  .hint-desktop { display: none; }
+}
+.stones .note { border-radius: 40% 46% 38% 44% / 44% 40% 48% 42%; padding: 26px 24px 42px; background: var(--paper); color: #24221d; }
+.stones .note-by { left: 24px; }
+
+/* 2D 방: 빈터별 묶음 */
+.room-wall.word-groups { display: grid; grid-template-columns: 1fr; gap: 36px; max-width: 900px; }
+.room-wall .word-house ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px; }
+.room-wall .word-house-name { font-size: 15px; margin-bottom: 14px; }
+.room-wall .word-house ul li:nth-child(2n) .concept { --tilt: 1.8deg; background: #EFE6F2; }
+.room-wall .word-house ul li:nth-child(3n) .concept { --tilt: -2.4deg; background: #E4EEF0; }
+.room-wall .word-house ul li:nth-child(4n) .concept { --tilt: 2.2deg; background: #F3E3D6; }
+.room-3d-link { margin-top: 28px; }
+.room-3d-link a { color: var(--star); }
+@media (max-width: 640px) { .room-wall .word-house ul { grid-template-columns: repeat(2, 1fr); } }
+.forest-prompt[hidden] { display: none !important; }

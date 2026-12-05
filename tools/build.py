@@ -253,11 +253,28 @@ def program_cards():
     return f'      <ul class="prog-cards">\n{cards}\n      </ul>'
 
 
+def room_words():
+    """src/room-words.json → 생각의 숲 단어 버튼 목록 (빈터별로 묶음)"""
+    import json
+    src = ROOT / "src" / "room-words.json"
+    if not src.exists():
+        return ""
+    data = json.loads(src.read_text(encoding="utf-8"))
+    out = []
+    for h in data["groups"]:
+        items = "".join(
+            f'<li><button class="concept" type="button" data-id="{w["id"]}" data-house="{h["id"]}" data-q="{html.escape(w["q"])}">{html.escape(w["word"])}</button></li>'
+            for w in h["words"])
+        out.append(f'        <li class="word-house" data-house="{h["id"]}" data-name="{html.escape(h["name"])}" data-color="{h["color"]}">'
+                   f'<span class="word-house-name">{html.escape(h["name"])}</span><ul>{items}</ul></li>')
+    return "\n".join(out)
+
+
 def build_pages(posts):
     recent = post_items(posts[:3]).replace("    <", "      <", 1)
     for src in sorted(PAGES.glob("*.html")):
         meta, body = front_matter(src.read_text(encoding="utf-8"), src.name)
-        body = body.replace("{{RECENT_POSTS}}", recent).replace("{{PROGRAM_CARDS}}", program_cards())
+        body = body.replace("{{RECENT_POSTS}}", recent).replace("{{PROGRAM_CARDS}}", program_cards()).replace("{{ROOM_WORDS}}", room_words())
         out = ROOT / meta.get("path", "").strip("/")
         out.mkdir(parents=True, exist_ok=True)
         (out / "index.html").write_text(

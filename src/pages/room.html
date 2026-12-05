@@ -21,15 +21,10 @@ path: room
         <p class="room-lead">벽에 붙은 단어 하나를 골라 보세요. 사람들은 같은 말을 두고 저마다 다르게, 그러면서도 어딘가 비슷하게 생각합니다. 그러니 나도 내 마음대로 생각해도 되고, 원한다면 생각을 바꿔도 됩니다.</p>
       </header>
 
-      <ul class="room-wall" id="room-wall">
-        <!-- 벽에 붙일 개념: data-id(영문), 단어, 질문. 새 개념은 이 목록에 한 줄 추가 -->
-        <li><button class="concept" type="button" data-id="freedom" data-q="나에게 자유란 무엇인가요?">자유</button></li>
-        <li><button class="concept" type="button" data-id="boundary" data-q="나의 경계는 어디까지인가요? 어떨 때 넘어왔다고 느끼나요?">경계</button></li>
-        <li><button class="concept" type="button" data-id="fear" data-q="요즘 나를 머뭇거리게 하는 두려움은 무엇인가요?">두려움</button></li>
-        <li><button class="concept" type="button" data-id="work" data-q="나에게 일은 어떤 의미인가요?">일</button></li>
-        <li><button class="concept" type="button" data-id="relationship" data-q="좋은 관계란 어떤 관계라고 생각하나요?">관계</button></li>
-        <li><button class="concept" type="button" data-id="myself" data-q="'나답다'는 건 어떤 모습인가요?">나다움</button></li>
+      <ul class="room-wall word-groups" id="room-wall">
+{{ROOM_WORDS}}
       </ul>
+      <p class="room-3d-link"><a href="/forest/">숲을 걸으며 보기 (3D) →</a></p>
 
       <details class="room-suggest">
         <summary>벽에 붙었으면 하는 단어가 있나요?</summary>

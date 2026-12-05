@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생각의 숲 | About Freedom</title>
+<meta name="description" content="가치마다 돌탑이 하나씩 서 있는 숲. 돌 하나는 한 사람의 정의입니다. 걸어 다니며 다른 사람의 정의를 읽고, 나의 돌을 올려 보세요.">
+<!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
+<meta name="robots" content="noindex">
+<meta property="og:title" content="생각의 숲 | About Freedom">
+<meta property="og:description" content="가치마다 돌탑이 하나씩 서 있는 숲. 돌 하나는 한 사람의 정의입니다. 걸어 다니며 다른 사람의 정의를 읽고, 나의 돌을 올려 보세요.">
+<meta property="og:image" content="/images/vision-pier.jpg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/><path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg><span class="brand-name">About Freedom</span>
+      <span class="brand-sub">어바웃 프리덤</span>
+    </a>
+    <nav class="header-nav" aria-label="주요 메뉴">
+      <a href="/about/">소개</a>
+      <a href="/writing/">글</a>
+      <a href="/programs/">프로그램</a>
+      <a class="nav-cta" href="/programs/">신청하기</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<link rel="stylesheet" href="/room.css">
+  <section class="room room3d forest" aria-labelledby="room-title">
+    <canvas class="room3d-canvas" id="room3d-canvas" aria-hidden="true"></canvas>
+
+    <div class="room-door" id="room-door">
+      <p class="room-door-line">가치마다 돌탑이 하나씩 서 있는 숲이에요.<br>돌 하나는 누군가가 내린 정의예요.<br>천천히 걸으며 읽어 보고, 원하면 내 돌도 올려 주세요.</p>
+      <button class="btn btn-ghost" type="button" id="enter">숲으로 들어가기</button>
+    </div>
+
+    <div class="room3d-ui room-inner">
+      <header class="room3d-head">
+        <p class="eyebrow">생각의 숲</p>
+        <h1 id="room-title">같은 말, 다른 정의</h1>
+        <p class="room3d-hint" id="room3d-hint"><span class="hint-key">WASD·방향키</span>로 걷고 <span class="hint-key">Shift</span>로 달려요. 끌어서 둘러보고, 돌탑 가까이에서 <span class="hint-key">E</span>를 누르세요.</p>
+      </header>
+
+      <button class="forest-prompt btn btn-star" type="button" id="forest-prompt" hidden></button>
+
+      <div class="room3d-foot">
+        <details class="forest-map" id="forest-map">
+          <summary>돌탑 목록</summary>
+          <div class="forest-map-body">
+            <p class="forest-map-lead">단어를 누르면 그 돌탑 앞으로 가요.</p>
+            <ul class="word-groups" id="room-wall">
+        <li class="word-house" data-house="freedom" data-name="자유의 언덕" data-color="#C99A3B"><span class="word-house-name">자유의 언덕</span><ul><li><button class="concept" type="button" data-id="freedom" data-house="freedom" data-q="나에게 자유란 무엇인가요?">자유</button></li><li><button class="concept" type="button" data-id="choice" data-house="freedom" data-q="최근에 내가 내린 선택 중, 온전히 내 것이었던 건 무엇인가요?">선택</button></li><li><button class="concept" type="button" data-id="courage" data-house="freedom" data-q="용기가 있다면 지금 해 보고 싶은 일은 무엇인가요?">용기</button></li><li><button class="concept" type="button" data-id="fear" data-house="freedom" data-q="요즘 나를 머뭇거리게 하는 두려움은 무엇인가요?">두려움</button></li></ul></li>
+        <li class="word-house" data-house="love" data-name="사랑의 숲" data-color="#C9776B"><span class="word-house-name">사랑의 숲</span><ul><li><button class="concept" type="button" data-id="love" data-house="love" data-q="사랑받고 있다고 느끼는 순간은 언제인가요?">사랑</button></li><li><button class="concept" type="button" data-id="relationship" data-house="love" data-q="좋은 관계란 어떤 관계라고 생각하나요?">관계</button></li><li><button class="concept" type="button" data-id="family" data-house="love" data-q="나에게 가족은 어떤 존재인가요?">가족</button></li><li><button class="concept" type="button" data-id="loneliness" data-house="love" data-q="외로울 때 나는 무엇을 하나요?">외로움</button></li></ul></li>
+        <li class="word-house" data-house="responsibility" data-name="책임의 강가" data-color="#6B8CC9"><span class="word-house-name">책임의 강가</span><ul><li><button class="concept" type="button" data-id="responsibility" data-house="responsibility" data-q="내가 기꺼이 지고 싶은 책임은 무엇인가요?">책임</button></li><li><button class="concept" type="button" data-id="boundary" data-house="responsibility" data-q="나의 경계는 어디까지인가요? 어떨 때 넘어왔다고 느끼나요?">경계</button></li><li><button class="concept" type="button" data-id="promise" data-house="responsibility" data-q="나 자신과 한 약속 중 지키고 싶은 것은 무엇인가요?">약속</button></li><li><button class="concept" type="button" data-id="time" data-house="responsibility" data-q="내 시간은 지금 어디에 가장 많이 쓰이고 있나요?">시간</button></li></ul></li>
+        <li class="word-house" data-house="work" data-name="일의 들판" data-color="#7FA36B"><span class="word-house-name">일의 들판</span><ul><li><button class="concept" type="button" data-id="money" data-house="work" data-q="나에게 돈은 무엇을 위한 것인가요? 얼마면 충분할까요?">돈</button></li><li><button class="concept" type="button" data-id="work" data-house="work" data-q="나에게 일은 어떤 의미인가요?">일</button></li><li><button class="concept" type="button" data-id="success" data-house="work" data-q="남의 기준 말고, 내 기준의 성공은 어떤 모습인가요?">성공</button></li><li><button class="concept" type="button" data-id="failure" data-house="work" data-q="실패에서 배운 것 중 가장 소중한 건 무엇인가요?">실패</button></li></ul></li>
+        <li class="word-house" data-house="self" data-name="나의 호숫가" data-color="#9A7BC0"><span class="word-house-name">나의 호숫가</span><ul><li><button class="concept" type="button" data-id="myself" data-house="self" data-q="&#x27;나답다&#x27;는 건 어떤 모습인가요?">나다움</button></li><li><button class="concept" type="button" data-id="dream" data-house="self" data-q="아무도 비웃지 않는다면 꾸고 싶은 꿈은 무엇인가요?">꿈</button></li><li><button class="concept" type="button" data-id="anxiety" data-house="self" data-q="불안이 나에게 하려는 말은 무엇일까요?">불안</button></li><li><button class="concept" type="button" data-id="body" data-house="self" data-q="요즘 내 몸은 나에게 어떤 신호를 보내고 있나요?">몸</button></li></ul></li>
+        <li class="word-house" data-house="rest" data-name="쉼의 숲" data-color="#5FA3A0"><span class="word-house-name">쉼의 숲</span><ul><li><button class="concept" type="button" data-id="rest" data-house="rest" data-q="나를 진짜로 쉬게 하는 것은 무엇인가요?">쉼</button></li><li><button class="concept" type="button" data-id="happiness" data-house="rest" data-q="최근에 작게라도 행복했던 순간은 언제였나요?">행복</button></li><li><button class="concept" type="button" data-id="growth" data-house="rest" data-q="1년 전의 나와 비교해 자란 부분은 어디인가요?">성장</button></li><li><button class="concept" type="button" data-id="meaning" data-house="rest" data-q="내 삶을 의미 있게 만드는 것은 무엇인가요?">의미</button></li></ul></li>
+            </ul>
+            <details class="room-suggest">
+              <summary>새로 세웠으면 하는 돌탑이 있나요?</summary>
+              <form id="suggest-form" class="room-suggest-form" novalidate>
+                <label for="s-word">단어</label>
+                <input id="s-word" name="word" maxlength="20" required placeholder="예: 우정">
+                <label for="s-why">왜 궁금한지 (선택)</label>
+                <input id="s-why" name="why" maxlength="120">
+                <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <button class="btn btn-star" type="submit">제안하기</button>
+                <p class="room-status" role="status"></p>
+              </form>
+            </details>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="joy" id="joy" aria-hidden="true"><span class="joy-knob"></span></div>
+    <p class="room3d-fallback" id="room3d-fallback" hidden>이 기기에서는 3D 숲을 열 수 없어요. <a href="/room/">2D로 보기</a></p>
+  </section>
+
+  <dialog class="board" id="board" aria-labelledby="board-word">
+    <div class="board-inner">
+      <button class="board-close" type="button" aria-label="닫기">×</button>
+      <p class="eyebrow" id="board-group">생각의 숲</p>
+      <h2 id="board-word"></h2>
+      <p class="board-q" id="board-q"></p>
+
+      <form class="note-form" id="note-form" novalidate>
+        <label class="sr" for="n-text">나의 정의</label>
+        <textarea id="n-text" name="text" maxlength="140" rows="4" placeholder="나에게 이 단어는... 한두 줄이면 충분해요"></textarea>
+        <div class="note-form-row">
+          <label class="sr" for="n-name">이름</label>
+          <input id="n-name" name="name" maxlength="12" placeholder="이름 또는 별명 (비워 두면 익명)">
+          <span class="note-count" id="n-count">0 / 140</span>
+        </div>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="note-hint">올린 돌은 바로 돌탑에 쌓이고 누구나 읽을 수 있어요. 연락처나 링크는 적을 수 없어요.</p>
+        <p class="room-status" role="status" id="n-status"></p>
+        <div class="note-actions">
+          <button class="btn btn-star" type="submit">돌 올리기</button>
+          <button class="text-btn" type="button" id="just-look">먼저 다른 돌 읽어 볼래요</button>
+        </div>
+      </form>
+
+      <div class="notes-area" id="notes-area" hidden>
+        <p class="notes-lead" id="notes-lead"></p>
+        <ul class="notes stones" id="notes"></ul>
+        <button class="text-btn" type="button" id="again">생각이 바뀌었나요? 돌 하나 더 올리기</button>
+      </div>
+    </div>
+  </dialog>
+<script src="/room.js" defer></script>
+<script type="module" src="/room3d.js"></script>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/><path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>About Freedom</p>
+      <p>자유롭게 살아가는 것에 대하여</p>
+    </div>
+    <div class="footer-info">
+      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 136-13-71653</p>
+      <p>이메일 <a href="mailto:parkbeach01@gmail.com">parkbeach01@gmail.com</a></p>
+      <!-- TODO: 전화번호, 통신판매업 신고번호, 공정위 사업자정보 확인 링크 추가 (주소는 보류) -->
+      <!-- TODO: 블로그, 유튜브 주소가 생기면 링크 추가 -->
+      <p>호스팅 서비스 제공자 Cloudflare, Inc.</p>
+      <p><a href="/terms.html">이용약관</a> &nbsp; <a href="/privacy.html">개인정보처리방침</a></p>
+    </div>
+  </div>
+</footer>
+
+<script src="/app.js" defer></script>
+</body>
+</html>

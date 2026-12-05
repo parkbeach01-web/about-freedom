@@ -3,13 +3,16 @@
 // Supabase 테이블과 보안 규칙은 supabase/schema.sql
 // 미리보기용 예시 포스트잇은 주소 끝에 ?demo 를 붙였을 때만 보임 (시트로 보내지 않음)
 const SUPABASE = {
-  url: "",  // 예: https://xxxx.supabase.co
-  key: ""   // Project Settings > API Keys의 공개 키(anon/publishable). 공개돼도 되는 키입니다
+  url: "https://xkoffuobejuugrmzcuaa.supabase.co",
+  key: "sb_publishable_AhbJovGNYyx87VYwtAQO7w_rW4M0eQ-"  // 공개 키(publishable). 사이트에 공개돼도 되는 키이고, 할 수 있는 일은 supabase/schema.sql 규칙으로 제한됩니다
 };
+window.ROOM_SB = SUPABASE;
 
 document.addEventListener("DOMContentLoaded", function () {
   const DEMO = new URLSearchParams(location.search).has("demo");
-  const PAPERS = ["#FFF1B8", "#FFD9C9", "#D9F0D5", "#D6E6FA", "#EADCF7", "#FBE3EE"];
+  const PAPERS = document.querySelector(".forest")
+    ? ["#D8D4CC", "#C9C3B8", "#E2DDD3", "#CFCAC0", "#DAD2C4", "#C4C8C6"]   // 돌 색
+    : ["#FFF1B8", "#FFD9C9", "#D9F0D5", "#D6E6FA", "#EADCF7", "#FBE3EE"]; // 포스트잇 색
   const BAD = [
     [/(https?:\/\/|www\.|\.(com|net|kr|io|me|ly|co)\b)/i, "링크는 붙일 수 없어요."],
     [/\d{2,4}[\s.-]?\d{3,4}[\s.-]?\d{4}/, "전화번호처럼 보이는 숫자는 붙일 수 없어요."],
@@ -41,7 +44,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function sb(path, body) {
     return fetch(SUPABASE.url + "/rest/v1/" + path, {
       method: body ? "POST" : "GET",
-      headers: Object.assign({ apikey: SUPABASE.key, Authorization: "Bearer " + SUPABASE.key },
+      headers: Object.assign({ apikey: SUPABASE.key }, SUPABASE.key.startsWith("sb_") ? {} : { Authorization: "Bearer " + SUPABASE.key },
         body ? { "Content-Type": "application/json", Prefer: "return=minimal" } : {}),
       body: body ? JSON.stringify(body) : undefined
     }).then(r => { if (!r.ok) throw new Error(r.status); return r.status === 204 || body ? null : r.json(); });
@@ -69,6 +72,9 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function updateCounts() {
+    const counts = {};
+    document.querySelectorAll(".concept").forEach(btn => { counts[btn.dataset.id] = visible(btn.dataset.id).length; });
+    document.dispatchEvent(new CustomEvent("room:counts", { detail: counts }));
     document.querySelectorAll(".concept").forEach(btn => {
       const n = visible(btn.dataset.id).length;
       let tag = btn.querySelector(".concept-count");
@@ -118,8 +124,8 @@ document.addEventListener("DOMContentLoaded", function () {
     list.replaceChildren(...shown.map(noteEl));
     const others = shown.filter(n => !mine().some(m => m.id === n.id)).length;
     $("notes-lead").textContent = others
-      ? (afterWriting ? "다른 사람들은 이렇게 생각했어요. 나와 비슷한 생각도, 전혀 다른 생각도 있을 거예요." : "다른 사람들은 이렇게 생각했어요.")
-      : "아직 다른 사람의 포스트잇이 없어요. " + (afterWriting ? "첫 번째로 붙여 주셔서 고마워요." : "첫 번째가 되어 주세요.");
+      ? (afterWriting ? (document.querySelector(".forest") ? "이 돌탑에 쌓인 정의들이에요. 나와 비슷한 것도, 전혀 다른 것도 있을 거예요." : "다른 사람들은 이렇게 생각했어요. 나와 비슷한 생각도, 전혀 다른 생각도 있을 거예요.") : "다른 사람들은 이렇게 생각했어요.")
+      : (document.querySelector(".forest") ? "아직 이 돌탑엔 다른 사람의 돌이 없어요. " : "아직 다른 사람의 포스트잇이 없어요. ") + (afterWriting ? "첫 번째로 붙여 주셔서 고마워요." : "첫 번째가 되어 주세요.");
     form.hidden = true;
     area.hidden = false;
     $("again").hidden = !afterWriting && !shown.some(n => mine().some(m => m.id === n.id));
@@ -129,6 +135,8 @@ document.addEventListener("DOMContentLoaded", function () {
     current = btn;
     $("board-word").textContent = btn.firstChild.textContent.trim();
     $("board-q").textContent = btn.dataset.q;
+    const grp = btn.closest(".word-house");
+    if ($("board-group") && grp) $("board-group").textContent = grp.dataset.name;
     form.reset(); $("n-count").textContent = "0 / 140";
     status.textContent = ""; status.className = "room-status";
     form.hidden = false; area.hidden = true;
@@ -155,6 +163,7 @@ document.addEventListener("DOMContentLoaded", function () {
     for (const [re, msg] of BAD) if (re.test(t) || re.test(nm)) return say(msg, "error");
     const n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), c: current.dataset.id, text: t, name: nm, t: Date.now() };
     store.set("room-mine", mine().concat(n).slice(-50));
+    document.dispatchEvent(new CustomEvent("room:note", { detail: { concept: n.c, house: current.dataset.house } }));
     post({ kind: "note", id: n.id, concept: n.c, text: t, name: nm }).catch(() => {
       store.set("room-mine", mine().filter(m => m.id !== n.id));
       updateCounts();
