@@ -12,18 +12,20 @@
 # - 함께: 이 목록 안의 다른 제목(주로 인물)과 직접 잇고 싶을 때, 쉼표로 여러 개
 # - 한 줄: 규진의 한 줄 평
 # - 추천: 추천 대상
+# - 링크: 더 알아볼 곳 주소(알라딘·웹툰·유튜브 등). 카드에 '보러 가기' 버튼으로 나옵니다
 # - 이미지: 섬네일. 인터넷 이미지 주소(https://...)나, images/library/ 폴더에 올린 파일 이름(예: boxer.jpg)
 #           비워 두면 종류 표시가 들어간 기본 섬네일이 나옵니다
 #
 # [Claude 메모] 주제·이럴 때 태그는 초안입니다. 한 줄·추천은 규진이 채울 칸이라 비워 두었습니다.
 
-## 그때는 맞고 지금은 틀리다
+## 지금은맞고그때는틀리다
 - 종류: 영화
 - 만든 이: 홍상수
 - 주제: 관계, 선택
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://pedia.watcha.com/ko/contents/mOl4nEg
 
 ## 참을 수 없는 존재의 가벼움
 - 종류: 책
@@ -32,6 +34,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=6103061
 - 이미지: https://image.aladin.co.kr/product/610/30/cover500/s772137205_1.jpg
 
 ## 지두 크리슈나무르티
@@ -40,6 +43,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://www.youtube.com/@KFoundation
 
 ## 피터 랄스턴
 - 종류: 인물
@@ -47,6 +51,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://www.youtube.com/@PeterRalston
 
 ## 사드구루
 - 종류: 인물
@@ -54,6 +59,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://www.youtube.com/@sadhguru
 
 ## 알렉스 룽구
 - 종류: 인물
@@ -61,6 +67,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=268053219
 
 ## 레오 구라
 - 종류: 인물
@@ -68,6 +75,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://www.youtube.com/@ActualizedOrg
 
 ## 더 복서
 - 종류: 웹툰
@@ -76,13 +84,16 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://comic.naver.com/webtoon/list?titleId=736989
 
 ## 버닝이펙트 (시리즈 전체)
 - 종류: 웹툰
+- 만든 이: 박태현
 - 주제: 선과 악
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://comic.naver.com/webtoon/list?titleId=829011
 
 ## 다크 나이트
 - 종류: 영화
@@ -91,6 +102,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://pedia.watcha.com/ko/contents/mJOVXR5
 
 ## 오디세이
 - 종류: 영화
@@ -99,6 +111,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://pedia.watcha.com/ko/contents/m5X2zwA
 
 ## 싯다르타
 - 종류: 책
@@ -107,6 +120,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=329596
 - 이미지: https://image.aladin.co.kr/product/32/95/cover500/s062934786_1.jpg
 
 ## 데미안
@@ -116,6 +130,7 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=260084
 - 이미지: https://image.aladin.co.kr/product/26/0/cover500/s452139198_1.jpg
 
 ## 파타
@@ -125,11 +140,5 @@
 - 이럴 때:
 - 한 줄:
 - 추천:
+- 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=334769750
 - 이미지: https://image.aladin.co.kr/product/33476/97/cover500/k072938057_2.jpg
-
-## 육각도
-- 종류: 웹툰
-- 주제:
-- 이럴 때:
-- 한 줄:
-- 추천:

@@ -288,7 +288,7 @@ def room_words():
 # ---------- 서재 ----------
 
 LIB_FIELDS = {"종류": "kind", "만든 이": "by", "주제": "topics", "이럴 때": "moments",
-              "함께": "links", "한 줄": "line", "추천": "for", "이미지": "img"}
+              "함께": "links", "한 줄": "line", "추천": "for", "이미지": "img", "링크": "url"}
 LIB_KINDS = ["책", "영화", "드라마", "웹툰", "영상", "강연", "음악", "인물"]
 
 
@@ -324,6 +324,18 @@ def parse_library():
             if l not in titles:
                 raise SystemExit(f"src/library.md '{it['title']}': 함께에 쓴 '{l}'이 목록에 없습니다")
     return items
+
+
+LINK_SITES = [("youtube.com", "유튜브에서 보기"), ("youtu.be", "유튜브에서 보기"), ("aladin.co.kr", "알라딘에서 보기"),
+              ("comic.naver.com", "네이버웹툰에서 보기"), ("webtoon.kakao.com", "카카오웹툰에서 보기"),
+              ("page.kakao.com", "카카오페이지에서 보기"), ("watcha.com", "왓챠피디아에서 보기")]
+
+
+def link_btn(url):
+    if not url:
+        return ""
+    label = next((l for host, l in LINK_SITES if host in url), "보러 가기")
+    return f'<a class="lib-link" href="{html.escape(url)}" target="_blank" rel="noopener">{label} ↗</a>'
 
 
 def library_html():
@@ -396,6 +408,7 @@ def library_html():
         {f'<p class="lib-line">{html.escape(it["line"])}</p>' if it.get('line') else ''}
         {f'<p class="lib-for"><span>이런 분께</span>{html.escape(it["for"])}</p>' if it.get('for') else ''}
         {f'<div class="lib-tags">{tags}</div>' if tags else ''}
+        {link_btn(it.get("url", ""))}
         {f'<p class="lib-rel"><span>함께 보면 좋은</span>{rel}</p>' if rel else ''}
       </li>""")
     data = json.dumps([{k: it[k] for k in ("id", "title", "kind", "topics", "moments", "links")} for it in items], ensure_ascii=False).replace("</", "<\\/")

@@ -69,3 +69,7 @@
 .lib-thumb.is-empty { display: grid; place-items: center; background: linear-gradient(160deg, var(--accent), var(--accent-dark)); box-shadow: none; }
 .lib-thumb.is-empty span { color: var(--star); font-size: 18px; font-weight: 700; }
 .lib-card[data-kind="인물"] .lib-thumb { flex-basis: 64px; height: 64px; border-radius: 50%; }
+.lib-link { align-self: flex-start; font-size: 14px; font-weight: 600; text-decoration: none; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--accent); }
+.lib-link:hover { border-color: var(--accent); }
+.lib-head > div:last-child { min-width: 0; }
+.lib-card h3 { overflow-wrap: anywhere; }
