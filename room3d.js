@@ -149,7 +149,7 @@ scene.add(moonLight, moonLight.target);
 // ---------- 나무, 바위, 풀 ----------
 const obstacles = []; // { x, z, r }
 function freeSpot(x, z, clear) {
-  if (Math.hypot(x, z) < 12) return false;
+  if (Math.hypot(x, z) < 19) return false;
   for (const g of groups) {
     if (Math.hypot(x - g.x, z - g.z) < clear) return false;
     const t = Math.max(0, Math.min(1, (x * g.x + z * g.z) / (g.x * g.x + g.z * g.z)));
@@ -805,7 +805,7 @@ renderer.setAnimationLoop(() => {
       const ox = o.x - ax, oz = o.z - az;
       if (Math.abs(ox) > cam.dist + 2 || Math.abs(oz) > cam.dist + 2) continue;
       const u = Math.max(0, Math.min(1, (ox * bx + oz * bz) / L2));
-      if (Math.hypot(ox - bx * u, oz - bz * u) < o.r + 0.5 && u > 0.12) k = Math.min(k, Math.max(0.3, u - 0.1));
+      if (Math.hypot(ox - bx * u, oz - bz * u) < o.r + 1.4 && u > 0.12) k = Math.min(k, Math.max(0.3, u - 0.1));
     }
     camPos.x = ax + bx * k; camPos.z = az + bz * k; camPos.y = soul.position.y + (camPos.y - soul.position.y) * (0.6 + 0.4 * k);
   }
