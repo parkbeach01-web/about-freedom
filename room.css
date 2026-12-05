@@ -326,3 +326,4 @@
 .whisper-cheer:hover { background: rgba(235,200,119,.2) !important; }
 .whisper-cheer.is-on { background: rgba(235,200,119,.3) !important; color: #FFF3D0 !important; transform: scale(1.06); }
 .whisper-faint { font-size: 12px !important; opacity: .55; text-decoration: underline; text-underline-offset: 3px; }
+.go-dock { display: inline-block; margin: 0 0 12px; color: var(--star); }

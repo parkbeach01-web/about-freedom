@@ -76,6 +76,14 @@ function noise(x, z) {
   const a = hash2(xi, zi), b = hash2(xi + 1, zi), c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
+// 나루터: 숲 남쪽 호수와 나무 선착장
+const LAKE = { x: 0, z: 80, r: 18 }, WATER_Y = -1.0;
+const DOCK = { x0: -1.25, x1: 1.25, z0: 57.5, z1: 74, y: 0.18 };
+const onDock = (x, z) => x > DOCK.x0 - 0.15 && x < DOCK.x1 + 0.15 && z > DOCK.z0 && z < DOCK.z1 + 0.2;
+function basin(x, z) {
+  const t = Math.max(0, 1 - Math.hypot(x - LAKE.x, (z - LAKE.z) * 1.1) / (LAKE.r + 5));
+  return 3.4 * t * t * (3 - 2 * t);
+}
 function flatness(x, z) { // 0 = 평평하게, 1 = 자연 그대로
   let f = Math.min(1, Math.hypot(x, z) / 14);
   for (const g of groups) f = Math.min(f, Math.max(0, (Math.hypot(x - g.x, z - g.z) - 9) / 7));
@@ -85,10 +93,10 @@ function heightAt(x, z) {
   const r = Math.hypot(x, z);
   let h = (noise(x * 0.05, z * 0.05) - 0.5) * 3.2 + (noise(x * 0.13 + 9, z * 0.13) - 0.5) * 0.9;
   h += Math.max(0, r - 105) * 0.18 * (0.6 + noise(x * 0.03, z * 0.03)); // 바깥은 언덕
-  return h * flatness(x, z);
+  return h * flatness(x, z) * Math.min(1, Math.hypot(x - 0, z - 57) / 7) - basin(x, z);
 }
 function groundAt(x, z, star = world.star) { // 소원의 별 위에서는 살짝 둥근 평평한 섬
-  if (!star) return heightAt(x, z);
+  if (!star) return onDock(x, z) ? Math.max(heightAt(x, z), DOCK.y) : heightAt(x, z);
   const k = Math.min(1, Math.hypot(x, z) / ISLAND_R);
   return STAR_Y + 0.7 * (1 - k * k);
 }
@@ -98,6 +106,10 @@ function pathAmount(x, z) {
     const t = Math.max(0, Math.min(1, (x * g.x + z * g.z) / (g.x * g.x + g.z * g.z)));
     path = Math.max(path, 1 - Math.min(1, Math.hypot(x - g.x * t, z - g.z * t) / 1.8));
     path = Math.max(path, 0.45 * (1 - Math.min(1, Math.hypot(x - g.x, z - g.z) / 8)));
+  }
+  { // 가운데 빈터에서 나루터로 가는 길
+    const t = Math.max(0, Math.min(1, z / 57));
+    if (z > 0) path = Math.max(path, 0.85 * (1 - Math.min(1, Math.hypot(x - Math.sin(t * 3) * 3 * t * (1 - t), z - 57 * t) / 1.6)));
   }
   return Math.max(path, 0.5 * (1 - Math.min(1, Math.hypot(x, z) / 7)));
 }
@@ -282,6 +294,7 @@ let onSky = null;
 const obstacles = []; // { x, z, r }
 function freeSpot(x, z, clear) {
   if (Math.hypot(x, z) < 22) return false;
+  if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || (Math.abs(x) < 4.5 && z > 0 && z < 60)) return false;
   for (const g of groups) {
     if (Math.hypot(x - g.x, z - g.z) < clear) return false;
     const t = Math.max(0, Math.min(1, (x * g.x + z * g.z) / (g.x * g.x + g.z * g.z)));
@@ -343,7 +356,7 @@ function freeSpot(x, z, clear) {
   let gi = 0;
   for (let i = 0; i < N * 3 && gi < N; i++) {
     const a = r() * Math.PI * 2, d = 4 + r() * 100, x = Math.sin(a) * d, z = Math.cos(a) * d;
-    if (pathAmount(x, z) > 0.4) continue;
+    if (pathAmount(x, z) > 0.4 || heightAt(x, z) < WATER_Y + 0.15) continue;
     const s = 0.5 + r() * 0.8;
     dummy.position.set(x, heightAt(x, z), z); dummy.rotation.set((r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5);
     dummy.scale.set(s, s, s); dummy.updateMatrix(); grass.setMatrixAt(gi, dummy.matrix);
@@ -470,6 +483,68 @@ const cairnById = Object.fromEntries(cairns.map(c => [c.id, c]));
   const face = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.3), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
   face.position.set(0, 0, 0.18); sign.add(face);
   obstacles.push({ x: -3.2, z: 1.5, r: 1.4 });
+}
+
+// 나루터
+const dockLights = [];
+let boat = null, lakeWater = null;
+{
+  const wood = mat(0x7a5a3c, { roughness: 0.8 }), dark = mat(0x4a3424, { roughness: 0.9 });
+  // 물
+  const wg = new THREE.CircleGeometry(LAKE.r + 6, 64);
+  wg.rotateX(-Math.PI / 2);
+  lakeWater = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x1b3352, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.9 }));
+  lakeWater.scale.z = 1 / 1.1;
+  lakeWater.position.set(LAKE.x, WATER_Y, LAKE.z);
+  lakeWater.receiveShadow = true;
+  scene.add(lakeWater);
+  // 선착장 널빤지
+  const len = DOCK.z1 - DOCK.z0, planks = Math.round(len / 0.42);
+  const plankGeo = new THREE.BoxGeometry(DOCK.x1 - DOCK.x0, 0.1, 0.36);
+  for (let i = 0; i < planks; i++) {
+    const m = new THREE.Mesh(plankGeo, i % 3 ? wood : dark);
+    m.position.set(0, DOCK.y - 0.05, DOCK.z0 + 0.21 + i * 0.42);
+    m.rotation.y = (hash2(i, 3) - 0.5) * 0.04;
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+  }
+  const postGeo = new THREE.CylinderGeometry(0.11, 0.13, 3.2, 8);
+  for (let z = DOCK.z0 + 1.5; z <= DOCK.z1; z += 3.2) for (const x of [DOCK.x0, DOCK.x1]) {
+    const m = new THREE.Mesh(postGeo, dark);
+    m.position.set(x, DOCK.y - 1.2, z); m.castShadow = true; scene.add(m);
+  }
+  // 끝의 등불 두 개
+  const lampTex = canvasTex(64, 64, (g, w) => { const grd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); grd.addColorStop(0, "rgba(255,230,170,1)"); grd.addColorStop(1, "rgba(255,200,120,0)"); g.fillStyle = grd; g.fillRect(0, 0, w, w); });
+  for (const x of [DOCK.x0, DOCK.x1]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.8, 6), dark);
+    pole.position.set(x, DOCK.y + 0.9, DOCK.z1 - 0.3); scene.add(pole);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.26), new THREE.MeshBasicMaterial({ color: 0xffd98a }));
+    lamp.position.set(x, DOCK.y + 1.9, DOCK.z1 - 0.3); scene.add(lamp);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampTex, color: 0xffd08a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.position.copy(lamp.position); glow.scale.set(1.6, 1.6, 1); scene.add(glow);
+    const light = new THREE.PointLight(0xffc878, 9, 16, 1.5);
+    light.position.copy(lamp.position); scene.add(light);
+    dockLights.push({ glow, light, p: x });
+  }
+  // 작은 나룻배
+  boat = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b4a30, roughness: 0.8, side: THREE.DoubleSide }));
+  hull.scale.set(0.75, 0.42, 1.9); hull.castShadow = true;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 32), dark);
+  rim.rotation.x = Math.PI / 2; rim.scale.set(0.75, 1.9, 1);
+  boat.add(hull, rim);
+  for (const z of [-0.6, 0.5]) { const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.3), wood); seat.position.set(0, -0.1, z); boat.add(seat); }
+  const bl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe2a8 }));
+  bl.position.set(0, 0.35, -1.6); boat.add(bl);
+  boat.position.set(DOCK.x1 + 1.3, WATER_Y + 0.25, DOCK.z1 - 1.5);
+  boat.rotation.y = 0.12;
+  scene.add(boat);
+  // 밧줄
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 4), mat(0xc9b48a));
+  rope.position.set(DOCK.x1 + 0.6, DOCK.y - 0.25, DOCK.z1 - 1.8); rope.rotation.z = 1.25; scene.add(rope);
+  const sign = label("나루터", { size: 1.3, sub: "잠시 물가에 앉아 가요" });
+  sign.position.set(-2.2, 2.6, DOCK.z0 - 0.5);
+  scene.add(sign);
 }
 
 // 반딧불
@@ -720,6 +795,10 @@ function hideWhisper() {
 }
 whisperEl.addEventListener("pointerenter", () => clearTimeout(whisperTimer));
 whisperEl.addEventListener("pointerleave", () => wait(2500));
+document.getElementById("go-dock").addEventListener("click", e => {
+  state.x = 0; state.z = DOCK.z0 - 2; state.vx = state.vz = 0; state.heading = Math.PI; cam.yaw = Math.PI;
+  document.getElementById("forest-map").open = false; e.currentTarget.blur();
+});
 document.addEventListener("room:look", e => { const c = cairnById[e.detail]; if (c) readStone(c, -1); });
 function goToCairn(c) {
   const dx = c.x - c.g.x, dz = c.z - c.g.z, d = Math.hypot(dx, dz) || 1;
@@ -1405,7 +1484,9 @@ renderer.setAnimationLoop(() => {
   }
   state.vx += (tx - state.vx) * Math.min(1, dt * 6);
   state.vz += (tz - state.vz) * Math.min(1, dt * 6);
+  const px = state.x, pz = state.z;
   state.x += state.vx * dt; state.z += state.vz * dt;
+  if (!world.star && action.alt < 1 && !onDock(state.x, state.z) && heightAt(state.x, state.z) < WATER_Y + 0.25) { state.x = px; state.z = pz; state.vx *= 0.3; state.vz *= 0.3; } // 물에는 못 들어감 (선착장은 됨)
   const obs = world.star ? starObstacles : obstacles;
   if (action.alt < 6) for (const o of obs) { // 나무 위로 날 때는 부딪히지 않음
     const dx = state.x - o.x, dz = state.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.35;
@@ -1526,6 +1607,11 @@ renderer.setAnimationLoop(() => {
     for (const g of groups) g.glow.intensity = (14 + Math.sin(t * 0.7 + g.angle * 3) * 2) * (1 - dayK * 0.7);
   }
   if (!reduce) wishStar.material.rotation = Math.sin(t * 0.3) * 0.1;
+  if (!world.star) {
+    boat.position.y = WATER_Y + 0.25 + Math.sin(t * 1.1) * 0.05;
+    boat.rotation.z = Math.sin(t * 0.9) * 0.04; boat.rotation.x = Math.sin(t * 0.7 + 1) * 0.02;
+    for (const d of dockLights) { const f = 1 + Math.sin(t * 7 + d.p * 5) * 0.06 + Math.sin(t * 13 + d.p) * 0.04; d.light.intensity = 9 * f * (1 - dayK * 0.6); d.glow.material.opacity = 0.5 * f * (1 - dayK * 0.5); }
+  }
 
   if (world.star) {
     for (let i = 0; i < DUST; i++) {
