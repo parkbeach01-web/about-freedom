@@ -147,3 +147,44 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.metoo_note(text) from public;
 grant execute on function public.metoo_note(text) to anon;
+
+-- 나의 북극성: 배를 타고 바다 끝까지 나가면 남기는 비전 (사이트는 넣기·읽기만)
+create table if not exists public.visions (
+  id           text primary key check (id ~ '^[a-z0-9]{6,24}$'),
+  body         text not null check (char_length(body) between 2 and 120),
+  name         text not null default '' check (char_length(name) <= 12),
+  created_at   timestamptz not null default now(),
+  report_count int not null default 0,
+  hidden       boolean not null default false,
+  constraint vision_no_contact check (
+    (body || ' ' || name) !~* '(https?://|www\.|\.(com|net|kr|io|me|ly|co)\M)'
+    and (body || ' ' || name) !~ '[0-9]{2,4}[ .-]?[0-9]{3,4}[ .-]?[0-9]{4}'
+    and (body || ' ' || name) !~ '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.'
+  )
+);
+create index if not exists visions_recent_idx on public.visions (created_at desc) where not hidden;
+alter table public.visions enable row level security;
+drop policy if exists "보이는 북극성 읽기" on public.visions;
+create policy "보이는 북극성 읽기" on public.visions for select to anon using (not hidden);
+drop policy if exists "북극성 남기기" on public.visions;
+create policy "북극성 남기기" on public.visions for insert to anon with check (report_count = 0 and not hidden);
+revoke all on public.visions from anon, authenticated;
+grant select (id, body, name, created_at) on public.visions to anon;
+grant insert (id, body, name) on public.visions to anon;
+create or replace function public.visions_rate_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.visions where created_at > now() - interval '1 minute') >= 30 then
+    raise exception 'too many visions, try again later';
+  end if;
+  new.created_at := now(); new.report_count := 0; new.hidden := false;
+  return new;
+end $$;
+drop trigger if exists visions_rate_limit on public.visions;
+create trigger visions_rate_limit before insert on public.visions for each row execute function public.visions_rate_limit();
+create or replace function public.report_vision(vision_id text) returns void
+language sql security definer set search_path = public as $$
+  update public.visions set report_count = report_count + 1, hidden = hidden or report_count + 1 >= 3 where id = vision_id;
+$$;
+revoke all on function public.report_vision(text) from public;
+grant execute on function public.report_vision(text) to anon;

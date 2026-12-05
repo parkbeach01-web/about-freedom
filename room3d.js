@@ -75,7 +75,7 @@ const groups = [...document.querySelectorAll(".word-house")].map((el, gi, all) =
   return {
     id: el.dataset.house, name: el.dataset.name, color: new THREE.Color(el.dataset.color),
     x: Math.sin(a) * R, z: -Math.cos(a) * R, angle: a,
-    words: [...el.querySelectorAll(".concept")].map(b => ({ id: b.dataset.id, word: b.textContent.trim(), btn: b })),
+    words: [...el.querySelectorAll(".concept")].map(b => ({ id: b.dataset.id, word: b.textContent.trim(), q: b.dataset.q || "", btn: b })),
   };
 });
 const cairns = []; // { id, word, btn, x, z, group, stones: [], count, label, g }
@@ -544,6 +544,28 @@ function freeSpot(x, z, clear) {
 }
 
 // ---------- 글자 표지 ----------
+// 돌탑 표지: 단어는 작게, 사람들이 서로 궁금해할 질문은 크게 (두 줄까지)
+function wrapKo(g, text, maxW) {
+  const words = text.split(" "), lines = [];
+  let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines.slice(0, 3);
+}
+function cairnLabel(c) {
+  const tex = canvasTex(768, 300, (g, w, h) => {
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.shadowColor = "rgba(0,0,0,.8)"; g.shadowBlur = 16;
+    g.fillStyle = "#EBC877"; g.font = "600 40px " + FONT; g.fillText(c.word, w / 2, 40);
+    g.fillStyle = "#F7F3EA"; g.font = "700 54px " + FONT;
+    const lines = wrapKo(g, c.q || c.word, w - 60);
+    lines.forEach((ln, i) => g.fillText(ln, w / 2, 112 + i * 66 - (lines.length - 1) * 8));
+    if (c.count) { g.fillStyle = "rgba(235,200,119,.85)"; g.font = "500 30px " + FONT; g.fillText("돌 " + c.count + "개", w / 2, 270); }
+  });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+  sp.scale.set(4.4, 1.72, 1);
+  return sp;
+}
 function label(text, { size = 1, color = "#F3F4F8", sub = "", accent = "#EBC877" } = {}) {
   const tex = canvasTex(512, 160, (g, w, h) => {
     g.textAlign = "center"; g.textBaseline = "middle";
@@ -619,11 +641,11 @@ function popStone(mesh) {
 }
 function placeLabel(c) {
   const top = c.stones[Math.min(c.stones.length, BASE + STACK) - 1];
-  c.label.position.y = top.userData.targetY + 1.3;
+  c.label.position.y = top.userData.targetY + 1.5 + (c.stagger || 0); // 이웃 돌탑 표지와 겹치지 않게 높이를 엇갈림
 }
 function refreshLabel(c) {
   const old = c.label;
-  const sp = label(c.word, { size: 0.9, sub: c.count ? "돌 " + c.count + "개" : "" });
+  const sp = cairnLabel(c);
   sp.position.copy(old.position);
   sp.material.opacity = old.material.opacity;
   c.group.remove(old); old.material.map.dispose(); old.material.dispose();
@@ -653,9 +675,10 @@ for (const g of groups) {
     const grp = new THREE.Group();
     grp.position.set(x, heightAt(x, z), z);
     scene.add(grp);
-    const c = { id: w.id, word: w.word, btn: w.btn, x, z, group: grp, stones: [], count: 0, g };
-    c.label = label(w.word, { size: 0.9 });
-    c.label.position.set(0, 1.6, 0);
+    const c = { id: w.id, word: w.word, q: w.q, btn: w.btn, x, z, group: grp, stones: [], count: 0, g };
+    c.label = cairnLabel(c);
+    c.stagger = (i % 2) * 1.25;
+    c.label.position.set(0, 1.8 + c.stagger, 0);
     grp.add(c.label);
     for (let k = 0; k < BASE; k++) addStone(c, k, false);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 5, 8), new THREE.MeshBasicMaterial({ visible: false }));
@@ -1551,7 +1574,7 @@ const SB = window.ROOM_SB, DEMO = params.has("demo");
 const sbHeaders = () => Object.assign({ apikey: SB.key }, SB.key.startsWith("sb_") ? {} : { Authorization: "Bearer " + SB.key });
 async function loadWishes() {
   if (DEMO) {
-    [["오래 아프지 않고 가족이랑 웃으며 지내기", "별"], ["내가 좋아하는 일을 찾게 해 주세요", ""], ["올해는 나를 조금 더 믿어 보기", "하늘"], ["엄마가 건강하시길", ""], ["불안해도 한 걸음씩", "숲"]]
+    [["할머니가 오래 아프지 않으시길", "별"], ["동생이 원하는 회사에 붙기를", ""], ["친구 마음이 조금 덜 무겁기를", "하늘"], ["엄마가 건강하시길", ""], ["이 소원을 읽는 당신이 오늘 잘 자기를", "숲"]]
       .forEach(([body, name], i) => addWish({ id: "demo" + i, body, name, t: Date.now() - i * 86400000, hearts: (i * 3) % 7, prays: (i * 5) % 4 }));
     return;
   }
@@ -1667,7 +1690,7 @@ wForm.addEventListener("submit", async e => {
     addWish({ id, body, name, t: Date.now() }, true);
     shootingStar(true);
     net.wish();
-    toast("소원이 빛이 되었어요 ✦");
+    toast("누군가를 위한 빛이 떠올랐어요 ✦");
   } catch (err) { fail("소원을 보내지 못했어요. 잠시 뒤 다시 해 주세요."); }
   btn.disabled = false;
 });
@@ -2124,7 +2147,7 @@ renderer.setAnimationLoop(() => {
     nearWell = !nearWish && Math.hypot(state.x, state.z) < 4.5;
     wishLabel(nearWish);
     if (lanternLabel) lanternLabel.position.set(nearWish.sprite.position.x, nearWish.sprite.position.y + 1.3, nearWish.sprite.position.z);
-    setPrompt(nearWish ? "w:" + nearWish.id : nearWell ? "well" : "", nearWish ? "이 소원 듣기" : "소원 빌기");
+    setPrompt(nearWish ? "w:" + nearWish.id : nearWell ? "well" : "", nearWish ? "이 소원 듣기" : "누군가를 위해 빌기");
   }
 
   for (let i = falling.length - 1; i >= 0; i--) {
