@@ -1004,7 +1004,7 @@ function hideHint() {
   hinted = true;
   setTimeout(() => { document.getElementById("room3d-hint").style.opacity = 0; }, 3000);
 }
-if (coarse) document.getElementById("room3d-hint").textContent = "왼쪽 아래 동그라미를 위아래로 밀면 걷고, 좌우로 밀면 방향이 돌아가요. 돌탑을 누르면 정의를 읽을 수 있어요.";
+if (coarse) document.getElementById("room3d-hint").textContent = "동그라미로 걷고 돌기 · 돌을 누르면 읽기";
 
 // ---------- 돌탑 열기, 이동 ----------
 let near = null;
