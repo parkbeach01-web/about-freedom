@@ -28,6 +28,8 @@ linebreaks: true
 그렇게 잘 키우다가 잘 팔아버린다.
 (또 다른 좋은 주인에게)
 
+<figure class="post-figure post-figure-pair"><div><img src="../../images/writing/lizard-1.jpg" alt="잎 위에 앉은 갈색 도마뱀" width="438" height="439" loading="lazy"><img src="../../images/writing/lizard-2.jpg" alt="혀를 내민 연한 색 도마뱀" width="439" height="439" loading="lazy"></div><figcaption>실제로 진성이가 키우고 있는 도마뱀</figcaption></figure>
+
 언젠가 한 번 대학 여름방학 때 둘이 5일 정도 전국 여행을 다닌 적이 있었다.
 원하는 게 많지 않은 진성이도 연애에 있어서는 대체로 솔로보다는 누군가와 함께하는 것을 선호했고
 당시에 혼자였던 나도 마찬가지였다.
