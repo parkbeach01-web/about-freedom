@@ -1,6 +1,6 @@
 ---
 title: 자각몽과 현실의 공통점
-date: 2026-12-05
+date: 2024-01-24
 slug: lucid-dream
 summary: 꿈인 줄 알아차리는 순간 나는 땅으로 내려왔다. 현실에서 나를 묶는 밧줄을 쥔 손도 결국 내 손이었다.
 linebreaks: true

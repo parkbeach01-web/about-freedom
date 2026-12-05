@@ -1,6 +1,6 @@
 ---
 title: 세상을 똑바로 읽고자 하는 마음
-date: 2026-12-05
+date: 2024-01-23
 slug: reading-the-world
 summary: 여섯 살의 나는 HOTEL을 'H우튼'이라 확신하며 읽었다. 서른의 나도 무언가를 그렇게 잘못 읽고 있지는 않을까.
 linebreaks: true

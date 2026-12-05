@@ -1,6 +1,6 @@
 ---
 title: 이게 어떤 감정인지 아는 분이 있다면 알려주세요
-date: 2026-12-05
+date: 2024-01-22
 slug: unnamed-feeling
 summary: 열 살 무렵 노을 지는 수영장 물속에서, 익숙한 하늘이 갑자기 낯설어지던 순간이 있었다.
 linebreaks: true
