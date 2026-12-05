@@ -27,12 +27,15 @@ try {
   document.getElementById("room3d-fallback").hidden = false;
   throw e;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
+const maxRatio = Math.min(devicePixelRatio, coarse ? 1.5 : 1.75);
+let pixelRatio = maxRatio;
+renderer.setPixelRatio(pixelRatio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false; // 그림자는 몇 프레임에 한 번만 다시 그림
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x141c36, 0.018);
@@ -43,7 +46,16 @@ function rng(seed) { // 같은 씨앗이면 같은 숲
   let s = typeof seed === "string" ? [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) : seed;
   return () => { s = (s * 1664525 + 1013904223) | 0; return ((s >>> 0) % 100000) / 100000; };
 }
-const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...o });
+// 가벼운 재질(Lambert): 빛 계산이 Standard보다 훨씬 적음. roughness·metalness는 무시
+const lam = o => { const { roughness, metalness, ...rest } = o; return new THREE.MeshLambertMaterial(rest); };
+const mat = (color, o = {}) => lam({ color, ...o });
+// 점광원은 늘 같은 개수(LIGHTS)만 두고, 영혼과 가까운 불빛(모닥불·등불·우물)으로 옮겨 다님 → 빛이 많아도 무겁지 않음
+const vlights = [];
+function vlight(color, intensity, distance, decay) {
+  const l = { color: new THREE.Color(color), intensity, distance, decay, position: new THREE.Vector3() };
+  vlights.push(l);
+  return l;
+}
 function canvasTex(w, h, draw) {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
@@ -146,7 +158,7 @@ groundGeo.rotateX(-Math.PI / 2);
   groundGeo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   groundGeo.computeVertexNormals();
 }
-const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+const ground = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ vertexColors: true }));
 ground.receiveShadow = true;
 scene.add(ground);
 
@@ -362,7 +374,7 @@ scene.add(hemi);
 const moonLight = new THREE.DirectionalLight(0xaabbff, 1.1);
 moonLight.position.set(-30, 60, -50);
 moonLight.castShadow = true;
-moonLight.shadow.mapSize.set(2048, 2048);
+moonLight.shadow.mapSize.set(coarse ? 1024 : 1536, coarse ? 1024 : 1536);
 Object.assign(moonLight.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 200 });
 moonLight.shadow.bias = -0.0008;
 scene.add(moonLight, moonLight.target);
@@ -537,7 +549,7 @@ function addStone(c, i, drop) {
   const m = new THREE.Mesh(stoneShape, stoneMats[Math.floor(rng(c.id + i)() * stoneMats.length)]);
   m.scale.set(...p.s); m.rotation.y = p.ry;
   m.position.set(p.x, drop ? p.y + 6 : p.y, p.z);
-  m.castShadow = m.receiveShadow = true;
+  m.receiveShadow = true;
   m.userData.cairn = c;
   m.userData.targetY = p.y;
   c.group.add(m);
@@ -571,9 +583,8 @@ for (const g of groups) {
   gl.position.set(g.x, heightAt(g.x, g.z) + 7.5, g.z);
   scene.add(gl);
   g.label = gl;
-  const glow = new THREE.PointLight(g.color, 14, 22, 1.6);
+  const glow = vlight(g.color, 14, 22, 1.6);
   glow.position.set(g.x, heightAt(g.x, g.z) + 3.5, g.z);
-  scene.add(glow);
   g.glow = glow;
   g.words.forEach((w, i) => { // 돌탑 4개: 숲 가운데를 바라보는 반원
     const a = g.angle + Math.PI + (i - 1.5) * 0.62;
@@ -611,7 +622,7 @@ function addFire(x, z, light, seatAngles) {
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2, m = new THREE.Mesh(stoneShape, stoneMats[i % stoneMats.length]);
     m.position.set(Math.cos(a) * 0.75, 0.08, Math.sin(a) * 0.75); m.scale.set(0.2, 0.13, 0.17); m.rotation.y = r() * 6;
-    m.castShadow = true; grp.add(m);
+    grp.add(m);
   }
   const logMat = mat(0x5a3e28, { roughness: 0.95 }), charMat = mat(0x2a1c14, { roughness: 1 });
   for (let i = 0; i < 3; i++) {
@@ -645,8 +656,7 @@ function addFire(x, z, light, seatAngles) {
 }
 for (const g of groups) addFire(g.x, g.z, g.glow, [g.angle - 0.45, g.angle + 0.45]); // 돌탑 반대편(바깥쪽)에 의자
 { // 나루터 앞 물가에도 작은 불
-  const light = new THREE.PointLight(0xff9a4a, 10, 16, 1.6);
-  scene.add(light);
+  const light = vlight(0xff9a4a, 10, 16, 1.6);
   addFire(-4.2, DOCK.z0 - 1.5, light, [-Math.PI / 2 - 0.2, Math.PI - 0.3]);
 }
 function updateFires(dt, t) {
@@ -678,7 +688,7 @@ function updateFires(dt, t) {
     g.fillStyle = "#EDE6DA"; g.font = "500 46px " + FONT;
     ["가치마다 돌탑이 하나씩 있어요.", "돌 하나는 한 사람의 정의예요."].forEach((t, i) => g.fillText(t, w / 2, 290 + i * 80));
   });
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.3), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.3), new THREE.MeshLambertMaterial({ map: tex }));
   face.position.set(0, 0, 0.18); sign.add(face);
   obstacles.push({ x: -3.2, z: 1.5, r: 1.4 });
 }
@@ -692,7 +702,7 @@ const lampReflections = [];
   // 물
   const wg = new THREE.CircleGeometry(LAKE.r + 6, 64);
   wg.rotateX(-Math.PI / 2);
-  lakeWater = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x1b3352, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.9 }));
+  lakeWater = new THREE.Mesh(wg, new THREE.MeshPhongMaterial({ color: 0x1b3352, specular: 0x6a86b0, shininess: 70, transparent: true, opacity: 0.9 }));
   lakeWater.scale.z = 1 / 1.1;
   lakeWater.position.set(LAKE.x, WATER_Y, LAKE.z);
   lakeWater.receiveShadow = true;
@@ -735,8 +745,8 @@ const lampReflections = [];
     lamp.position.set(x, DOCK.y + 1.9, DOCK.z1 - 0.3); scene.add(lamp);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampTex, color: 0xffd08a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
     glow.position.copy(lamp.position); glow.scale.set(1.6, 1.6, 1); scene.add(glow);
-    const light = new THREE.PointLight(0xffc878, 9, 16, 1.5);
-    light.position.copy(lamp.position); scene.add(light);
+    const light = vlight(0xffc878, 9, 16, 1.5);
+    light.position.copy(lamp.position);
     dockLights.push({ glow, light, p: x });
     // 물에 비친 등불: 물결 따라 일렁이는 긴 빛
     const refl = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 4.5), new THREE.MeshBasicMaterial({ map: streakTex, color: 0xffc878, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -747,7 +757,7 @@ const lampReflections = [];
   }
   // 작은 나룻배
   boat = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b4a30, roughness: 0.8, side: THREE.DoubleSide }));
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6b4a30, side: THREE.DoubleSide }));
   hull.scale.set(0.75, 0.42, 1.9); hull.castShadow = true;
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 32), dark);
   rim.rotation.x = Math.PI / 2; rim.scale.set(0.75, 1.9, 1);
@@ -845,7 +855,7 @@ for (let i = 0; i < TRAIL; i++) trailPos.set([state.x, -10, state.z], i * 3);
 const loader = new THREE.GLTFLoader();
 
 // 블렌더로 만든 모델 (assets/room/make_assets.py → *.glb). 못 불러오면 지금의 단순한 모양 그대로
-const vcol = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, ...o });
+const vcol = (o = {}) => lam({ vertexColors: true, ...o });
 function loadGeo(name) {
   return new Promise(res => loader.load("/assets/room/" + name + ".glb", g => {
     const m = g.scene.getObjectByName(name);
@@ -927,7 +937,7 @@ addEventListener("keydown", e => {
     if (k.startsWith("arrow")) e.preventDefault();
     hideHint();
   }
-  if (k === "e") usePrompt();
+  if (k === "e") { e.preventDefault(); if (!e.repeat) usePrompt(); }
   if (k === " ") { e.preventDefault(); if (!action.flying) doAction("fly"); }
   const act = { r: "rest", f: "glow" }[k];
   if (act && !e.repeat) { e.preventDefault(); doAction(act); }
@@ -1348,7 +1358,7 @@ const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
   }
   top.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   top.computeVertexNormals();
-  const topMesh = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: 0x0c0820, emissiveIntensity: 0.5 }));
+  const topMesh = new THREE.Mesh(top, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x0c0820, emissiveIntensity: 0.5 }));
   topMesh.receiveShadow = true;
   starWorld.add(topMesh);
   // 섬 아랫면: 울퉁불퉁한 바위 뿌리
@@ -1379,11 +1389,11 @@ const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
   rim.rotation.x = Math.PI / 2; rim.position.y = 0.95; rim.castShadow = true;
   const water = new THREE.Mesh(new THREE.CircleGeometry(1.45, 40), new THREE.MeshBasicMaterial({ color: 0xffe7a8, transparent: true, opacity: 0.85 }));
   water.rotation.x = -Math.PI / 2; water.position.y = 0.9;
-  const wellLight = new THREE.PointLight(0xffd98a, 26, 22, 1.4);
-  wellLight.position.y = 2.2;
+  const wellLight = vlight(0xffd98a, 26, 22, 1.4);
+  wellLight.position.y = STAR_Y + 2.2;
   const title = label("소원의 별", { size: 2, sub: "빛 하나가 소원 하나예요" });
   title.position.y = 6.2;
-  starWorld.add(rim, water, wellLight, title);
+  starWorld.add(rim, water, title);
 }
 
 // 섬 둘레를 떠다니는 별가루
@@ -1779,7 +1789,33 @@ applySky();
 setInterval(applySky, 60000);
 
 // ---------- 매 프레임 ----------
-let last = performance.now(), t = 0, ambT = 0;
+let last = performance.now(), t = 0, ambT = 0, frame = 0, poolT = 0, fpsT = 0, fpsN = 0;
+const LIGHTS = coarse ? 2 : 4, pool = [];
+for (let i = 0; i < LIGHTS; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.5); scene.add(l); pool.push({ l, src: null }); }
+function updatePool(dt) {
+  poolT -= dt;
+  if (poolT < 0) { // 0.3초마다 가장 가까운 불빛을 고름
+    poolT = 0.3;
+    const p = soul.position;
+    const near = vlights.map(v => [v, v.position.distanceToSquared(p)]).sort((a, b) => a[1] - b[1]).slice(0, LIGHTS);
+    pool.forEach((s, i) => { s.src = near[i] ? near[i][0] : null; });
+  }
+  for (const s of pool) {
+    const v = s.src;
+    if (!v) { s.l.intensity = 0; continue; }
+    s.l.position.copy(v.position); s.l.color.copy(v.color); s.l.distance = v.distance; s.l.decay = v.decay;
+    s.l.intensity += (v.intensity - s.l.intensity) * 0.5;
+  }
+}
+function adaptResolution(dt) { // 버벅이면 화면 해상도를 조금 낮추고, 여유 있으면 다시 올림
+  fpsT += dt; fpsN++;
+  if (fpsT < 2) return;
+  const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
+  let next = pixelRatio;
+  if (fps < 40) next = Math.max(0.75, pixelRatio - 0.25);
+  else if (fps > 57) next = Math.min(maxRatio, pixelRatio + 0.125);
+  if (next !== pixelRatio) { pixelRatio = next; renderer.setPixelRatio(pixelRatio); resize(); }
+}
 const camPos = new THREE.Vector3(), lookAt = new THREE.Vector3();
 camera.position.set(0, 6, 17);
 wisps.reset(new THREE.Vector3(state.x, 1, state.z));
@@ -1972,9 +2008,12 @@ renderer.setAnimationLoop(() => {
   }
   updateShots(dt);
   updateOthers(dt, t);
+  updatePool(dt);
+  adaptResolution(dt);
+  if (++frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   net.tick(now);
   renderer.render(scene, camera);
 });
 
 if (document.fonts) document.fonts.ready.then(() => cairns.forEach(refreshLabel));
-if (DEMO) window.__forest = { warp, state, action, world, shootingStar, toast, cam, readWish, readStone, cairns, lanterns, goToCairn }; // 미리보기(?demo) 시험용
+if (DEMO) window.__forest = { renderer, warp, state, action, world, shootingStar, toast, cam, readWish, readStone, cairns, lanterns, goToCairn }; // 미리보기(?demo) 시험용
