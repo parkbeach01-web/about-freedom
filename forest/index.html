@@ -41,13 +41,19 @@
 
     <div class="room-door" id="room-door">
       <p class="room-door-line">가치마다 돌탑이 하나씩 서 있는 숲이에요.<br>돌 하나는 누군가가 내린 정의예요.<br>천천히 걸으며 읽어 보고, 원하면 내 돌도 올려 주세요.</p>
-      <button class="btn btn-ghost" type="button" id="enter">숲으로 들어가기</button>
+      <form class="door-nick" id="door-nick" novalidate>
+        <label for="nick">숲에서 불릴 이름</label>
+        <input id="nick" name="nick" maxlength="12" autocomplete="nickname" placeholder="별명 (비워 두면 익명)">
+        <p class="room-status" role="status" id="nick-status"></p>
+        <button class="btn btn-ghost" type="submit" id="enter">숲으로 들어가기</button>
+      </form>
     </div>
 
     <div class="room3d-ui room-inner">
       <header class="room3d-head">
         <p class="eyebrow">생각의 숲</p>
         <h1 id="room-title">같은 말, 다른 정의</h1>
+        <button class="nick-chip" type="button" id="nick-chip" hidden></button>
         <p class="room3d-hint" id="room3d-hint"><span class="hint-key">WASD·방향키</span>로 걷고 <span class="hint-key">Shift</span>로 달려요. 끌어서 둘러보고, 돌탑 가까이에서 <span class="hint-key">E</span>를 누르세요. 오른쪽 아래 버튼이나 <span class="hint-key">Space</span>(날기·오르기) <span class="hint-key">C</span>(내리기) <span class="hint-key">R</span><span class="hint-key">F</span><span class="hint-key">G</span>로 영혼이 움직여요.</p>
       </header>
 

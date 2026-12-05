@@ -284,3 +284,15 @@
 .soul-updown[hidden] { display: none; }
 .soul-updown button { width: 52px; height: 52px; font-size: 18px; color: var(--star); background: rgba(10,16,34,.6); border: 1px solid rgba(235,200,119,.35); border-radius: 50%; cursor: pointer; touch-action: none; }
 @media (pointer: coarse) { .soul-updown { right: 76px; bottom: 80px; } }
+.door-nick { display: grid; justify-items: center; gap: 10px; }
+.door-nick label { font-size: 14px; color: var(--on-dark-muted); }
+.door-nick input {
+  width: min(280px, 80vw); font: inherit; text-align: center; padding: 11px 14px; border-radius: 999px;
+  color: var(--on-dark); background: rgba(255,255,255,.07); border: 1px solid rgba(235,200,119,.4);
+}
+.door-nick input:focus { outline: none; border-color: var(--star); }
+.door-nick .btn { margin-top: 6px; }
+.nick-chip {
+  margin-bottom: 6px; padding: 4px 12px; font: inherit; font-size: 13px; color: var(--star);
+  background: rgba(10,16,34,.55); border: 1px solid rgba(235,200,119,.35); border-radius: 999px; cursor: pointer;
+}

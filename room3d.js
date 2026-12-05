@@ -594,6 +594,16 @@ function updateActions(dt) {
   return { lift, spin, light };
 }
 
+// 영혼 위에 닉네임
+let nickSprite = null;
+document.addEventListener("room:nick", e => {
+  if (nickSprite) { soul.remove(nickSprite); nickSprite.material.map.dispose(); nickSprite.material.dispose(); nickSprite = null; }
+  if (!e.detail) return;
+  nickSprite = label(e.detail, { size: 0.55 });
+  nickSprite.position.y = 1.05;
+  soul.add(nickSprite);
+});
+
 // ---------- 화면 크기 ----------
 function resize() {
   const w = section.clientWidth, h = section.clientHeight;

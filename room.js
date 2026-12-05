@@ -14,20 +14,49 @@ document.addEventListener("DOMContentLoaded", function () {
     ? ["#D8D4CC", "#C9C3B8", "#E2DDD3", "#CFCAC0", "#DAD2C4", "#C4C8C6"]   // 돌 색
     : ["#FFF1B8", "#FFD9C9", "#D9F0D5", "#D6E6FA", "#EADCF7", "#FBE3EE"]; // 포스트잇 색
   const BAD = [
-    [/(https?:\/\/|www\.|\.(com|net|kr|io|me|ly|co)\b)/i, "링크는 붙일 수 없어요."],
-    [/\d{2,4}[\s.-]?\d{3,4}[\s.-]?\d{4}/, "전화번호처럼 보이는 숫자는 붙일 수 없어요."],
-    [/[\w.+-]+@[\w-]+\.[\w.]+/, "이메일 주소는 붙일 수 없어요."],
-    [/(카톡|카카오톡|오픈채팅|텔레그램|인스타)\s*(아이디|id|:)/i, "연락처는 붙일 수 없어요."]
+    [/(https?:\/\/|www\.|\.(com|net|kr|io|me|ly|co)\b)/i, "링크는 적을 수 없어요."],
+    [/\d{2,4}[\s.-]?\d{3,4}[\s.-]?\d{4}/, "전화번호처럼 보이는 숫자는 적을 수 없어요."],
+    [/[\w.+-]+@[\w-]+\.[\w.]+/, "이메일 주소는 적을 수 없어요."],
+    [/(카톡|카카오톡|오픈채팅|텔레그램|인스타)\s*(아이디|id|:)/i, "연락처는 적을 수 없어요."]
   ];
 
   const $ = id => document.getElementById(id);
   const room = document.querySelector(".room");
   // 한 번 들어온 사람은 다음부터 바로 방 안으로
   try { if (sessionStorage.getItem("room-in")) room.classList.add("is-in"); } catch (e) {}
-  $("enter").addEventListener("click", () => {
+  // 닉네임: 숲 입구에서 정하고 이 브라우저에 기억 (돌을 올릴 때 이름 칸에 미리 채움)
+  const NICK_KEY = "room-nick";
+  const getNick = () => { try { return localStorage.getItem(NICK_KEY) || ""; } catch (e) { return ""; } };
+  function showNick() {
+    const nick = getNick(), chip = $("nick-chip");
+    if (chip) { chip.hidden = false; chip.textContent = (nick || "익명") + " · 이름 바꾸기"; }
+    document.dispatchEvent(new CustomEvent("room:nick", { detail: nick }));
+  }
+  function enter() {
     room.classList.add("is-in");
     try { sessionStorage.setItem("room-in", "1"); } catch (e) {}
-  });
+    showNick();
+  }
+  const doorForm = $("door-nick");
+  if (doorForm) {
+    $("nick").value = getNick();
+    doorForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const v = $("nick").value.trim().slice(0, 12), st = $("nick-status");
+      for (const [re, msg] of BAD) if (re.test(v)) { st.textContent = msg; st.className = "room-status is-error"; return; }
+      try { localStorage.setItem(NICK_KEY, v); } catch (err) {}
+      st.textContent = "";
+      enter();
+    });
+    $("nick-chip").addEventListener("click", () => {
+      room.classList.remove("is-in");
+      $("nick").value = getNick();
+      setTimeout(() => $("nick").focus(), 50);
+    });
+  } else {
+    $("enter").addEventListener("click", enter);
+  }
+  if (room.classList.contains("is-in")) setTimeout(showNick, 0);
   const board = $("board"), form = $("note-form"), area = $("notes-area"), list = $("notes");
   const text = $("n-text"), nameInput = $("n-name"), status = $("n-status");
   let notes = [];          // { id, c, text, name, t }
@@ -138,6 +167,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const grp = btn.closest(".word-house");
     if ($("board-group") && grp) $("board-group").textContent = grp.dataset.name;
     form.reset(); $("n-count").textContent = "0 / 140";
+    nameInput.value = getNick();
     status.textContent = ""; status.className = "room-status";
     form.hidden = false; area.hidden = true;
     board.showModal();
@@ -149,7 +179,7 @@ document.addEventListener("DOMContentLoaded", function () {
   board.addEventListener("click", e => { if (e.target === board) board.close(); });
   $("just-look").addEventListener("click", () => showNotes(false));
   $("again").addEventListener("click", () => {
-    form.reset(); $("n-count").textContent = "0 / 140";
+    form.reset(); $("n-count").textContent = "0 / 140"; nameInput.value = getNick();
     form.hidden = false; area.hidden = true; text.focus();
   });
   text.addEventListener("input", () => { $("n-count").textContent = text.value.length + " / 140"; });
