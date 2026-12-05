@@ -329,7 +329,7 @@ const planets = [];
     g.add(m);
     if (clouds) { const cl = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.02, 48, 32), new THREE.MeshStandardMaterial({ map: clouds, transparent: true, depthWrite: false, roughness: 1, fog: false })); cl.rotation.z = tilt; g.add(cl); m.userData.clouds = cl; }
     // 대기 테두리(띠)는 사용자 요청으로 뺌
-    if (false && ring) { // 고리도 뺌
+    if (ring) { // 토성 고리는 남김 (사용자 요청)
       const rg = new THREE.RingGeometry(radius * 1.35, radius * 2.3, 96, 1);
       const pos2 = rg.attributes.position, uv = rg.attributes.uv; // 고리 무늬가 반지름 방향으로 가도록 uv 다시
       for (let i = 0; i < pos2.count; i++) uv.setXY(i, (Math.hypot(pos2.getX(i), pos2.getY(i)) - radius * 1.35) / (radius * 0.95), 0.5);
