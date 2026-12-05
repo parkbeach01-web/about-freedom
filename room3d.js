@@ -386,7 +386,7 @@ trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
 scene.add(new THREE.Points(trailGeo, new THREE.PointsMaterial({ map: glowTex, color: 0xffe2a8, size: 0.35, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })));
 let trailI = 0, trailT = 0;
 
-const state = { x: 0, z: 6, heading: 0, vx: 0, vz: 0 };
+const state = { x: (Math.random() - 0.5) * 6, z: 6 + Math.random() * 3, heading: 0, vx: 0, vz: 0 };
 const cam = { yaw: 0, pitch: 0.32, dist: 8.5 };
 for (let i = 0; i < TRAIL; i++) trailPos.set([state.x, -10, state.z], i * 3);
 
@@ -634,6 +634,7 @@ const net = (() => {
     ch = client.channel("forest", { config: { broadcast: { self: false }, presence: { key: myId } } });
     ch.on("broadcast", { event: "pos" }, ({ payload: p }) => p && p.id !== myId && moveOther(p));
     ch.on("broadcast", { event: "act" }, ({ payload: p }) => p && others.has(p.id) && actOther(others.get(p.id), p.a));
+    ch.on("presence", { event: "join" }, () => { lastKey = ""; lastSent = 0; }); // 새로 온 영혼에게 내 위치를 바로 알림
     ch.on("presence", { event: "sync" }, () => {
       const st = ch.presenceState();
       for (const [id, metas] of Object.entries(st)) if (id !== myId && others.has(id)) setOtherNick(others.get(id), (metas[0] || {}).nick || "");
