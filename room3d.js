@@ -68,6 +68,24 @@ const groups = [...document.querySelectorAll(".word-house")].map((el, gi, all) =
 });
 const cairns = []; // { id, word, btn, x, z, group, stones: [], count, label, g }
 
+// ---------- 바람: 풀과 나무 끝이 살랑임 (셰이더에서 흔듦) ----------
+const windT = { value: 0 };
+function addWind(m, amount, offset = 0.5) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uWind = windT;
+    sh.vertexShader = "uniform float uWind;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vec4 wOrigin = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+      #else
+        vec4 wOrigin = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+      #endif
+      float wK = max(0.0, position.y + ${offset.toFixed(2)}) * ${amount.toFixed(3)};
+      float wS = sin(uWind * 1.3 + wOrigin.x * 0.21 + wOrigin.z * 0.17) * 0.6 + sin(uWind * 2.9 + wOrigin.x * 0.7) * 0.25 + sin(uWind * 0.5 + wOrigin.z * 0.05) * 0.4;
+      transformed.x += wS * wK;
+      transformed.z += cos(uWind * 1.7 + wOrigin.z * 0.3) * 0.35 * wK;`);
+  };
+}
+
 // ---------- 땅 ----------
 function hash2(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
 function noise(x, z) {
@@ -336,6 +354,7 @@ function freeSpot(x, z, clear) {
     obstacles.push({ x, z, r: 0.45 * s + 0.35 });
   });
   pines.count = pi; rounds.count = ri;
+  addWind(pines.material, 0.07); addWind(rounds.material, 0.05);
   for (const m of [trunks, pines, rounds]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
 
   const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), mat(0x6a6a70, { flatShading: true }), 130);
@@ -363,6 +382,7 @@ function freeSpot(x, z, clear) {
     grass.setColorAt(gi++, tint.setHSL(0.26 + r() * 0.06, 0.35, 0.22 + r() * 0.12));
   }
   grass.count = gi; grass.receiveShadow = true; scene.add(grass);
+  addWind(grass.material, 1.2, 0);
 }
 
 // ---------- 글자 표지 ----------
@@ -470,6 +490,78 @@ for (const g of groups) {
 }
 const cairnById = Object.fromEntries(cairns.map(c => [c.id, c]));
 
+// ---------- 빈터마다 모닥불과 통나무 의자 (쉬기를 누르면 가까운 자리에 앉음) ----------
+const fires = [], seats = [];
+const flameTex = canvasTex(64, 128, (g, w, h) => {
+  const grd = g.createRadialGradient(w / 2, h * 0.72, 2, w / 2, h * 0.6, h * 0.5);
+  grd.addColorStop(0, "rgba(255,250,220,1)"); grd.addColorStop(0.25, "rgba(255,200,90,.95)"); grd.addColorStop(0.6, "rgba(240,110,40,.5)"); grd.addColorStop(1, "rgba(200,60,20,0)");
+  g.fillStyle = grd;
+  g.beginPath(); g.moveTo(w / 2, 4); g.quadraticCurveTo(w * 0.95, h * 0.6, w / 2, h - 4); g.quadraticCurveTo(w * 0.05, h * 0.6, w / 2, 4); g.fill();
+});
+const emberTex = canvasTex(32, 32, (g, w) => { const grd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); grd.addColorStop(0, "rgba(255,210,120,1)"); grd.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = grd; g.fillRect(0, 0, w, w); });
+function addFire(x, z, light, seatAngles) {
+  const y = heightAt(x, z), grp = new THREE.Group();
+  grp.position.set(x, y, z);
+  const ring = stoneMats[1], r = rng("fire" + x);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2, m = new THREE.Mesh(stoneGeo, stoneMats[i % stoneMats.length]);
+    m.position.set(Math.cos(a) * 0.75, 0.08, Math.sin(a) * 0.75); m.scale.set(0.2, 0.13, 0.17); m.rotation.y = r() * 6;
+    m.castShadow = true; grp.add(m);
+  }
+  const logMat = mat(0x5a3e28, { roughness: 0.95 }), charMat = mat(0x2a1c14, { roughness: 1 });
+  for (let i = 0; i < 3; i++) {
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.0, 6), i ? logMat : charMat);
+    l.rotation.z = Math.PI / 2 - 0.35; l.rotation.y = (i / 3) * Math.PI * 2; l.position.y = 0.2; grp.add(l);
+  }
+  const flames = [];
+  for (let i = 0; i < 3; i++) {
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    f.position.set((i - 1) * 0.16, 0.6, (i % 2) * 0.1); grp.add(f); flames.push(f);
+  }
+  const N = 24, ep = new Float32Array(N * 3), seed = [];
+  for (let i = 0; i < N; i++) seed.push({ t: r() * 3, s: 0.6 + r() * 0.8, a: r() * 6 });
+  const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.BufferAttribute(ep, 3));
+  const embers = new THREE.Points(eg, new THREE.PointsMaterial({ map: emberTex, size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  grp.add(embers);
+  scene.add(grp);
+  if (light) { light.position.set(x, y + 1.3, z); light.color.lerp(new THREE.Color(0xff9a4a), 0.65); light.distance = 18; }
+  const logGeo = new THREE.CylinderGeometry(0.28, 0.3, 2.0, 10);
+  for (const a of seatAngles) { // 불을 바라보는 통나무
+    const sx = x + Math.sin(a) * 2.4, sz = z + Math.cos(a) * 2.4;
+    const log = new THREE.Mesh(logGeo, logMat);
+    log.rotation.z = Math.PI / 2; log.rotation.y = a;
+    log.position.set(sx, heightAt(sx, sz) + 0.26, sz); log.castShadow = log.receiveShadow = true;
+    scene.add(log);
+    seats.push({ x: x + Math.sin(a) * 2.15, z: z + Math.cos(a) * 2.15, face: a, fire: { x, z } });
+  }
+  obstacles.push({ x, z, r: 0.9 });
+  fires.push({ x, z, flames, embers, ep, seed, N, light, base: light ? light.intensity : 0 });
+}
+for (const g of groups) addFire(g.x, g.z, g.glow, [g.angle - 0.45, g.angle + 0.45]); // 돌탑 반대편(바깥쪽)에 의자
+{ // 나루터 앞 물가에도 작은 불
+  const light = new THREE.PointLight(0xff9a4a, 10, 16, 1.6);
+  scene.add(light);
+  addFire(-4.2, DOCK.z0 - 1.5, light, [-Math.PI / 2 - 0.2, Math.PI - 0.3]);
+}
+function updateFires(dt, t) {
+  for (const f of fires) {
+    const near = Math.abs(f.x - state.x) < 60 && Math.abs(f.z - state.z) < 60;
+    if (!near) continue;
+    f.flames.forEach((fl, i) => {
+      const k = 1 + Math.sin(t * (9 + i * 2.3) + i) * 0.12 + Math.sin(t * 17 + i * 3) * 0.06;
+      fl.scale.set(0.55 * k * (1 - i * 0.12), 1.15 * k * (1 - i * 0.1), 1);
+      fl.position.y = 0.55 + (k - 1) * 0.3;
+      fl.material.rotation = Math.sin(t * 3 + i) * 0.08;
+    });
+    for (let i = 0; i < f.N; i++) {
+      const q = f.seed[i], life = (t * q.s * 0.5 + q.t) % 1.6;
+      f.ep.set([Math.sin(q.a + t * 0.8) * 0.15 * life, 0.5 + life * 1.6, Math.cos(q.a + t * 0.7) * 0.15 * life], i * 3);
+    }
+    f.embers.geometry.attributes.position.needsUpdate = true;
+    if (f.light) f.light.intensity = (f.base || 12) * (0.85 + Math.sin(t * 11 + f.x) * 0.08 + Math.sin(t * 23) * 0.05);
+  }
+}
+
 // 가운데 안내판
 {
   const sign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 0.35), mat(0x6b5a48, { flatShading: true }));
@@ -487,7 +579,8 @@ const cairnById = Object.fromEntries(cairns.map(c => [c.id, c]));
 
 // 나루터
 const dockLights = [];
-let boat = null, lakeWater = null;
+let boat = null, lakeWater = null, waterGlints = null;
+const lampReflections = [];
 {
   const wood = mat(0x7a5a3c, { roughness: 0.8 }), dark = mat(0x4a3424, { roughness: 0.9 });
   // 물
@@ -497,6 +590,17 @@ let boat = null, lakeWater = null;
   lakeWater.scale.z = 1 / 1.1;
   lakeWater.position.set(LAKE.x, WATER_Y, LAKE.z);
   lakeWater.receiveShadow = true;
+  // 물 위에 반짝이는 별빛
+  const GL = 160, gp = new Float32Array(GL * 3), r = rng("glint");
+  for (let i = 0; i < GL; i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (LAKE.r - 2);
+    gp.set([LAKE.x + Math.cos(a) * d, WATER_Y + 0.03, LAKE.z + Math.sin(a) * d / 1.1], i * 3);
+  }
+  const gg = new THREE.BufferGeometry();
+  gg.setAttribute("position", new THREE.BufferAttribute(gp, 3));
+  gg.setAttribute("color", new THREE.BufferAttribute(new Float32Array(GL * 3), 3));
+  waterGlints = new THREE.Points(gg, new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(waterGlints);
   scene.add(lakeWater);
   // 선착장 널빤지
   const len = DOCK.z1 - DOCK.z0, planks = Math.round(len / 0.42);
@@ -514,6 +618,9 @@ let boat = null, lakeWater = null;
     m.position.set(x, DOCK.y - 1.2, z); m.castShadow = true; scene.add(m);
   }
   // 끝의 등불 두 개
+  const streakTex = canvasTex(32, 128, (g, w, h) => {
+    for (let y = 0; y < h; y += 2) { const a = (1 - y / h) * (0.4 + 0.6 * Math.abs(Math.sin(y * 0.7))); g.fillStyle = `rgba(255,220,160,${a})`; g.fillRect(w * 0.2 + Math.sin(y * 0.4) * 3, y, w * 0.6, 2); }
+  });
   const lampTex = canvasTex(64, 64, (g, w) => { const grd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); grd.addColorStop(0, "rgba(255,230,170,1)"); grd.addColorStop(1, "rgba(255,200,120,0)"); g.fillStyle = grd; g.fillRect(0, 0, w, w); });
   for (const x of [DOCK.x0, DOCK.x1]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.8, 6), dark);
@@ -525,6 +632,12 @@ let boat = null, lakeWater = null;
     const light = new THREE.PointLight(0xffc878, 9, 16, 1.5);
     light.position.copy(lamp.position); scene.add(light);
     dockLights.push({ glow, light, p: x });
+    // 물에 비친 등불: 물결 따라 일렁이는 긴 빛
+    const refl = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 4.5), new THREE.MeshBasicMaterial({ map: streakTex, color: 0xffc878, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    refl.rotation.x = -Math.PI / 2;
+    refl.position.set(x, WATER_Y + 0.02, DOCK.z1 + 2.2);
+    scene.add(refl);
+    lampReflections.push(refl);
   }
   // 작은 나룻배
   boat = new THREE.Group();
@@ -837,7 +950,7 @@ document.addEventListener("room:note", e => { // 방금 올린 돌은 위에서 
 });
 
 // ---------- 영혼 행동: 뛰기, 쉬기, 빛 퍼뜨리기, 인사 ----------
-const action = { flying: false, alt: 0, altTarget: 0, climb: 0, glow: -1, wave: -1, resting: false, rest: 0 };
+const action = { seated: false, flying: false, alt: 0, altTarget: 0, climb: 0, glow: -1, wave: -1, resting: false, rest: 0 };
 const updown = document.getElementById("soul-updown");
 updown.querySelectorAll("button").forEach(b => {
   const d = Number(b.dataset.dir);
@@ -854,7 +967,21 @@ scene.add(sparks);
 const actButtons = [...document.querySelectorAll("#soul-actions button")];
 function doAction(a) {
   hideHint();
-  if (a === "rest") { action.resting = !action.resting; if (action.resting) action.flying = false; }
+  if (a === "rest") {
+    action.resting = !action.resting;
+    action.seated = false;
+    if (action.resting) {
+      action.flying = false;
+      let best = null, bd = 8;
+      for (const st of seats) { const d = Math.hypot(st.x - state.x, st.z - state.z); if (d < bd) { bd = d; best = st; } }
+      if (best && !world.star) { // 모닥불 곁 통나무에 앉음
+        state.x = best.x; state.z = best.z; state.vx = state.vz = 0;
+        state.heading = best.face; cam.yaw = best.face;
+        action.seated = true;
+        toast("모닥불 곁에 앉았어요. 움직이면 다시 일어나요.");
+      }
+    }
+  }
   else if (a === "fly") {
     action.resting = false;
     action.flying = !action.flying;
@@ -1365,6 +1492,7 @@ function wishLabel(w) {
 // ---------- 음악: 직접 만든 소리 (Web Audio로 그때그때 연주, 저작권 걱정 없음) ----------
 const music = (() => {
   let ctx = null, master = null, wet = null, timer = 0, on = false, star = false, step = 0;
+  let out = null, amb = {}, envNow = { water: 0, fire: 0, bugs: 0, birds: 0 };
   const midi = n => 440 * Math.pow(2, (n - 69) / 12);
   const CHORDS = [[48, 55, 64, 71], [45, 52, 60, 67], [41, 48, 57, 64], [43, 50, 59, 62]]; // C△7 Am7 F△7 G
   const PENTA = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81];
@@ -1376,7 +1504,39 @@ const music = (() => {
     for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
     conv.buffer = buf;
     wet = ctx.createGain(); wet.gain.value = 0.55;
-    master.connect(lp); lp.connect(ctx.destination); lp.connect(conv); conv.connect(wet); wet.connect(ctx.destination);
+    out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
+    master.gain.value = 0.9;
+    master.connect(lp); lp.connect(out); lp.connect(conv); conv.connect(wet); wet.connect(out);
+    // 주변 소리: 모두 그 자리에서 만든 소리 (녹음 파일 없음)
+    const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), nd = noise.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const loopNoise = () => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.start(); return s; };
+    // 물결: 낮은 대역 잡음에 느린 출렁임
+    const wSrc = loopNoise(), wF = ctx.createBiquadFilter(); wF.type = "lowpass"; wF.frequency.value = 520;
+    amb.water = ctx.createGain(); amb.water.gain.value = 0;
+    const lfo = ctx.createOscillator(), lfoG = ctx.createGain(); lfo.frequency.value = 0.18; lfoG.gain.value = 260; lfo.connect(lfoG); lfoG.connect(wF.frequency); lfo.start();
+    wSrc.connect(wF); wF.connect(amb.water); amb.water.connect(out);
+    // 모닥불: 타닥거림은 loop에서, 바탕 웅웅거림은 여기서
+    const fSrc = loopNoise(), fF = ctx.createBiquadFilter(); fF.type = "bandpass"; fF.frequency.value = 900; fF.Q.value = 0.7;
+    amb.fire = ctx.createGain(); amb.fire.gain.value = 0; fSrc.connect(fF); fF.connect(amb.fire); amb.fire.connect(out);
+    amb.crackle = ctx.createGain(); amb.crackle.gain.value = 0; amb.crackle.connect(out);
+    amb.bugs = ctx.createGain(); amb.bugs.gain.value = 0; amb.bugs.connect(out);
+    amb.birds = ctx.createGain(); amb.birds.gain.value = 0; amb.birds.connect(conv); amb.birds.connect(out);
+  }
+  function chirp(t0, f, n, dest, vol) { // 풀벌레·새 소리 한 마디
+    for (let i = 0; i < n; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), s = t0 + i * 0.07;
+      o.type = "sine"; o.frequency.setValueAtTime(f, s); o.frequency.linearRampToValueAtTime(f * (dest === amb.birds ? 1.25 : 1.02), s + 0.05);
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.05);
+      o.connect(g); g.connect(dest); o.start(s); o.stop(s + 0.06);
+    }
+  }
+  function crackle(t0) {
+    const s = ctx.createBufferSource(), g = ctx.createGain(), hp = ctx.createBiquadFilter();
+    const b = ctx.createBuffer(1, 600, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
+    s.buffer = b; hp.type = "highpass"; hp.frequency.value = 1500; g.gain.value = 0.25 + Math.random() * 0.4;
+    s.connect(hp); hp.connect(g); g.connect(amb.crackle); s.start(t0);
   }
   function pad(notes, t0) {
     for (const n of notes) for (const det of [-5, 5]) {
@@ -1399,6 +1559,11 @@ const music = (() => {
     pad(CHORDS[step++ % CHORDS.length], t0);
     const n = star ? 6 : 3;
     for (let i = 0; i < n; i++) if (Math.random() < 0.8) bell(t0 + 0.5 + Math.random() * 7.5);
+    if (!star) {
+      for (let i = 0; i < 14; i++) chirp(t0 + Math.random() * 8, 4300 + Math.random() * 600, 3 + Math.floor(Math.random() * 3), amb.bugs, 0.02);
+      for (let i = 0; i < 3; i++) chirp(t0 + Math.random() * 8, 2200 + Math.random() * 900, 2 + Math.floor(Math.random() * 4), amb.birds, 0.03);
+      for (let i = 0; i < 40; i++) crackle(t0 + Math.random() * 8);
+    }
     timer = setTimeout(loop, 8000);
   }
   return {
@@ -1407,25 +1572,35 @@ const music = (() => {
       if (on) {
         if (!ctx) setup();
         ctx.resume();
-        master.gain.cancelScheduledValues(ctx.currentTime);
-        master.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 2);
+        out.gain.cancelScheduledValues(ctx.currentTime);
+        out.gain.setValueAtTime(out.gain.value, ctx.currentTime);
+        out.gain.linearRampToValueAtTime(1, ctx.currentTime + 2);
         clearTimeout(timer); loop();
       } else if (ctx) {
-        master.gain.cancelScheduledValues(ctx.currentTime);
-        master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
-        master.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
+        out.gain.cancelScheduledValues(ctx.currentTime);
+        out.gain.setValueAtTime(out.gain.value, ctx.currentTime);
+        out.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
         clearTimeout(timer);
       }
       return on;
     },
     setWorld(s) { star = s; },
+    env(e) { // 자리마다 다른 소리: 물가, 모닥불, 밤 풀벌레, 낮 새소리
+      if (!ctx || !on) return;
+      const tt = ctx.currentTime + 0.3;
+      amb.water.gain.linearRampToValueAtTime(e.water * 0.22, tt);
+      amb.fire.gain.linearRampToValueAtTime(e.fire * 0.05, tt);
+      amb.crackle.gain.linearRampToValueAtTime(e.fire * 0.5, tt);
+      amb.bugs.gain.linearRampToValueAtTime(e.bugs * 0.9, tt);
+      amb.birds.gain.linearRampToValueAtTime(e.birds * 0.8, tt);
+    },
   };
 })();
 const musicBtn = $("music-btn");
 musicBtn.addEventListener("click", () => {
   const on = music.toggle();
   musicBtn.setAttribute("aria-pressed", on);
-  musicBtn.textContent = on ? "♪ 음악 끄기" : "♪ 음악 켜기";
+  musicBtn.textContent = on ? "♪ 소리 끄기" : "♪ 소리 켜기";
   musicBtn.blur();
 });
 
@@ -1447,7 +1622,7 @@ applySky();
 setInterval(applySky, 60000);
 
 // ---------- 매 프레임 ----------
-let last = performance.now(), t = 0;
+let last = performance.now(), t = 0, ambT = 0;
 const camPos = new THREE.Vector3(), lookAt = new THREE.Vector3();
 camera.position.set(0, 6, 17);
 wisps.reset(new THREE.Vector3(state.x, 1, state.z));
@@ -1521,7 +1696,8 @@ renderer.setAnimationLoop(() => {
   trailGeo.attributes.position.needsUpdate = true;
 
   // 카메라: 조금 먼 3인칭. 날아오를 때는 위를 올려다보도록 기울어짐
-  const pitch = (cam.pitch - cam.tilt * 0.42) * (1 - action.rest) + 0.02 * action.rest;
+  const skyLook = action.seated ? 0 : action.rest; // 그냥 쉬면 하늘을 보고, 모닥불 곁에 앉으면 불을 봄
+  const pitch = (cam.pitch - cam.tilt * 0.42) * (1 - skyLook) + 0.02 * skyLook;
   const dist = cam.dist * (1 - action.rest * 0.35) * (1 + flyK * 0.3);
   const ch = Math.cos(pitch) * dist, cy = Math.sin(pitch) * dist;
   camPos.set(state.x + Math.sin(cam.yaw) * ch, soul.position.y + cy + 0.6, state.z + Math.cos(cam.yaw) * ch);
@@ -1539,8 +1715,8 @@ renderer.setAnimationLoop(() => {
   }
   camPos.y = Math.max(camPos.y, groundAt(camPos.x, camPos.z) + 0.8);
   camera.position.lerp(camPos, Math.min(1, dt * 6));
-  const up = action.rest * 7 + cam.tilt * 6;
-  lookAt.set(state.x - Math.sin(cam.yaw) * (action.rest * 6 + cam.tilt * 3), soul.position.y + 0.8 + up, state.z - Math.cos(cam.yaw) * (action.rest * 6 + cam.tilt * 3));
+  const up = skyLook * 7 + cam.tilt * 6;
+  lookAt.set(state.x - Math.sin(cam.yaw) * (skyLook * 6 + action.rest * 1.5 + cam.tilt * 3), soul.position.y + 0.8 + up - (action.seated ? 0.6 : 0), state.z - Math.cos(cam.yaw) * (skyLook * 6 + action.rest * 1.5 + cam.tilt * 3));
   camera.lookAt(lookAt);
   sky.position.copy(camera.position);
   moonLight.position.set(state.x + lightDir.x, gy + lightDir.y, state.z + lightDir.z);
@@ -1604,7 +1780,12 @@ renderer.setAnimationLoop(() => {
     }
     flyGeo.attributes.position.needsUpdate = true;
     for (const g of groups) g.label.material.opacity = Math.max(0.15, Math.min(1, (Math.hypot(g.x - state.x, g.z - state.z) - 6) / 10));
-    for (const g of groups) g.glow.intensity = (14 + Math.sin(t * 0.7 + g.angle * 3) * 2) * (1 - dayK * 0.7);
+    for (const g of groups) g.glow.intensity = 14 * (1 - dayK * 0.6) * (0.85 + Math.sin(t * 11 + g.x) * 0.08 + Math.sin(t * 23 + g.z) * 0.05); // 모닥불처럼 일렁임
+    updateFires(dt, t);
+    const gc = waterGlints.geometry.attributes.color;
+    for (let i = 0; i < gc.count; i++) { const v = Math.max(0, Math.sin(t * (1.3 + (i % 7) * 0.4) + i * 2.1)) ** 6 * (0.5 + 0.5 * (1 - dayK)); gc.setXYZ(i, v, v, v * 0.9); }
+    gc.needsUpdate = true;
+    lampReflections.forEach((m, i) => { m.scale.x = 1 + Math.sin(t * 2.3 + i) * 0.25; m.material.opacity = (0.45 + Math.sin(t * 3.1 + i * 2) * 0.1) * (1 - dayK * 0.7); });
   }
   if (!reduce) wishStar.material.rotation = Math.sin(t * 0.3) * 0.1;
   if (!world.star) {
@@ -1621,6 +1802,15 @@ renderer.setAnimationLoop(() => {
     dustGeo.attributes.position.needsUpdate = true;
     ambientShot -= dt;
     if (ambientShot < 0) { ambientShot = 7 + Math.random() * 10; shootingStar(false); } // 우주엔 가끔 별똥별이 그냥 지나감
+  }
+  windT.value = t;
+  ambT -= dt;
+  if (ambT < 0) { // 0.25초마다 주변 소리 섞기
+    ambT = 0.25;
+    let fireNear = 0;
+    for (const f of fires) fireNear = Math.max(fireNear, 1 - Math.hypot(f.x - state.x, f.z - state.z) / 12);
+    const lakeD = Math.hypot(state.x - LAKE.x, state.z - LAKE.z) - LAKE.r;
+    music.env({ water: world.star ? 0 : Math.max(0, Math.min(1, 1 - lakeD / 26)), fire: world.star ? 0 : Math.max(0, fireNear), bugs: world.star ? 0 : (1 - dayK) * 0.9 + 0.1, birds: world.star ? 0 : dayK, star: world.star });
   }
   updateShots(dt);
   updateOthers(dt, t);
