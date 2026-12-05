@@ -75,3 +75,51 @@ create or replace view public.reported_notes with (security_invoker = true) as
   select id, concept, body, name, created_at, report_count, hidden from public.notes
   where report_count > 0 order by report_count desc, created_at desc;
 revoke all on public.reported_notes from anon, authenticated;
+
+-- 소원의 별: 소원 (사이트는 읽기·빌기·신고만)
+create table if not exists public.wishes (
+  id           text primary key check (id ~ '^[a-z0-9]{6,24}$'),
+  body         text not null check (char_length(body) between 2 and 80),
+  name         text not null default '' check (char_length(name) <= 12),
+  created_at   timestamptz not null default now(),
+  report_count int not null default 0,
+  hidden       boolean not null default false,
+  constraint wish_no_contact check (
+    (body || ' ' || name) !~* '(https?://|www\.|\.(com|net|kr|io|me|ly|co)\M)'
+    and (body || ' ' || name) !~ '[0-9]{2,4}[ .-]?[0-9]{3,4}[ .-]?[0-9]{4}'
+    and (body || ' ' || name) !~ '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.'
+  )
+);
+create index if not exists wishes_recent_idx on public.wishes (created_at desc) where not hidden;
+alter table public.wishes enable row level security;
+drop policy if exists "보이는 소원 읽기" on public.wishes;
+create policy "보이는 소원 읽기" on public.wishes for select to anon using (not hidden);
+drop policy if exists "소원 빌기" on public.wishes;
+create policy "소원 빌기" on public.wishes for insert to anon with check (report_count = 0 and not hidden);
+revoke all on public.wishes from anon, authenticated;
+grant select (id, body, name, created_at) on public.wishes to anon;
+grant insert (id, body, name) on public.wishes to anon;
+
+create or replace function public.wishes_rate_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.wishes where created_at > now() - interval '1 minute') >= 30 then
+    raise exception 'too many wishes, try again later';
+  end if;
+  new.created_at := now();
+  new.report_count := 0;
+  new.hidden := false;
+  return new;
+end $$;
+drop trigger if exists wishes_rate_limit on public.wishes;
+create trigger wishes_rate_limit before insert on public.wishes for each row execute function public.wishes_rate_limit();
+
+create or replace function public.report_wish(wish_id text) returns void
+language sql security definer set search_path = public as $$
+  update public.wishes
+     set report_count = report_count + 1,
+         hidden = hidden or report_count + 1 >= 3
+   where id = wish_id;
+$$;
+revoke all on function public.report_wish(text) from public;
+grant execute on function public.report_wish(text) to anon;

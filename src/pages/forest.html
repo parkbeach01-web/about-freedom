@@ -23,14 +23,19 @@ og_image: /images/vision-pier.jpg
       <header class="room3d-head">
         <p class="eyebrow">생각의 숲</p>
         <h1 id="room-title">같은 말, 다른 정의</h1>
-        <button class="nick-chip" type="button" id="nick-chip" hidden></button>
+        <div class="forest-chips">
+          <button class="nick-chip" type="button" id="nick-chip" hidden></button>
+          <button class="nick-chip music-btn" type="button" id="music-btn" aria-pressed="false">♪ 음악 켜기</button>
+        </div>
         <p class="forest-online" id="forest-online" hidden></p>
-        <p class="room3d-hint" id="room3d-hint"><span class="hint-key">WASD·방향키</span>로 걷고 <span class="hint-key">Shift</span>로 달려요. 끌어서 둘러보고, 돌탑 가까이에서 <span class="hint-key">E</span>를 누르세요. 오른쪽 아래 버튼이나 <span class="hint-key">Space</span>(날기·오르기) <span class="hint-key">C</span>(내리기) <span class="hint-key">R</span><span class="hint-key">F</span><span class="hint-key">G</span>로 영혼이 움직여요.</p>
+        <p class="room3d-hint" id="room3d-hint"><span class="hint-key">WASD·방향키</span>로 걷고 <span class="hint-key">Shift</span>로 달려요. 끌어서 둘러보고, 돌탑 가까이에서 <span class="hint-key">E</span>를 누르세요. 오른쪽 아래 버튼이나 <span class="hint-key">Space</span>(날기·오르기) <span class="hint-key">C</span>(내리기) <span class="hint-key">R</span>(쉬기) <span class="hint-key">F</span>(빛)로 영혼이 움직여요. 하늘 끝까지 오르면 소원의 별에 닿아요.</p>
       </header>
 
       <button class="forest-prompt btn btn-star" type="button" id="forest-prompt" hidden></button>
+      <p class="forest-toast" id="forest-toast" role="status" hidden></p>
 
       <div class="room3d-foot">
+        <button class="btn btn-ghost star-leave" type="button" id="star-leave" hidden>숲으로 돌아가기</button>
         <details class="forest-map" id="forest-map">
           <summary>돌탑 목록</summary>
           <div class="forest-map-body">
@@ -60,12 +65,12 @@ og_image: /images/vision-pier.jpg
       <button type="button" data-act="fly" title="날기 (Space 누르고 있으면 오르기, C 내리기)"><span>☁</span>날기<kbd>Space</kbd></button>
       <button type="button" data-act="rest" title="쉬기 (R)"><span>☾</span>쉬기<kbd>R</kbd></button>
       <button type="button" data-act="glow" title="빛 퍼뜨리기 (F)"><span>✦</span>빛<kbd>F</kbd></button>
-      <button type="button" data-act="wave" title="인사 (G)"><span>✧</span>인사<kbd>G</kbd></button>
     </div>
     <div class="soul-updown" id="soul-updown" hidden>
       <button type="button" data-dir="1" aria-label="위로">▲</button>
       <button type="button" data-dir="-1" aria-label="아래로">▼</button>
     </div>
+    <div class="warp" id="warp" hidden><p></p></div>
     <p class="room3d-fallback" id="room3d-fallback" hidden>이 기기에서는 3D 숲을 열 수 없어요. <a href="/room/">2D로 보기</a></p>
   </section>
 
@@ -97,6 +102,39 @@ og_image: /images/vision-pier.jpg
         <p class="notes-lead" id="notes-lead"></p>
         <ul class="notes stones" id="notes"></ul>
         <button class="text-btn" type="button" id="again">생각이 바뀌었나요? 돌 하나 더 올리기</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="board wish-board" id="wish" aria-labelledby="wish-title">
+    <div class="board-inner">
+      <button class="board-close" type="button" aria-label="닫기">×</button>
+      <p class="eyebrow">소원의 별</p>
+      <div id="wish-write">
+        <h2 id="wish-title">소원 빌기</h2>
+        <p class="board-q">마음에 품은 소원을 적어 주세요. 작은 빛이 되어 이 별에 떠 있게 되고, 모두의 하늘에 별똥별이 떨어져요.</p>
+        <form class="note-form" id="wish-form" novalidate>
+          <label class="sr" for="w-text">소원</label>
+          <textarea id="w-text" name="text" maxlength="80" rows="3" placeholder="나의 소원은..."></textarea>
+          <div class="note-form-row">
+            <label class="sr" for="w-name">이름</label>
+            <input id="w-name" name="name" maxlength="12" placeholder="이름 또는 별명 (비워 두면 익명)">
+            <span class="note-count" id="w-count">0 / 80</span>
+          </div>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p class="note-hint">빈 소원은 누구나 읽을 수 있어요. 연락처나 링크는 적을 수 없어요.</p>
+          <p class="room-status" role="status" id="w-status"></p>
+          <div class="note-actions"><button class="btn btn-star" type="submit">소원 빌기</button></div>
+        </form>
+      </div>
+      <div id="wish-read" hidden>
+        <p class="wish-text" id="wish-text"></p>
+        <p class="wish-by" id="wish-by"></p>
+        <div class="note-actions">
+          <button class="btn btn-star" type="button" id="wish-next">다른 소원 읽기</button>
+          <button class="text-btn" type="button" id="wish-make">나도 소원 빌기</button>
+          <button class="text-btn wish-report" type="button" id="wish-report">신고</button>
+        </div>
+        <p class="room-status" role="status" id="wish-rstatus"></p>
       </div>
     </div>
   </dialog>

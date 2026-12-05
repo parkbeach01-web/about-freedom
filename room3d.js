@@ -10,6 +10,9 @@ const MODELS = [
   // { url: "/assets/room/tree.glb", position: [0, 0, -12], rotation: [0, 0, 0], scale: 1, radius: 1 },
 ];
 
+const params = new URLSearchParams(location.search);
+const STAR_Y = 600, ISLAND_R = 26, FOREST_R = 185, WARP_ALT = 44; // 소원의 별은 숲 위 높은 곳에 떠 있음
+const world = { star: false };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const coarse = matchMedia("(pointer: coarse)").matches;
 const canvas = document.getElementById("room3d-canvas");
@@ -33,7 +36,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x141c36, 0.018);
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 520);
 
 // ---------- 도우미 ----------
 function rng(seed) { // 같은 씨앗이면 같은 숲
@@ -56,7 +59,7 @@ const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun 
 const buttons = [...document.querySelectorAll(".concept")];
 const groups = [...document.querySelectorAll(".word-house")].map((el, gi, all) => {
   const a = (gi / all.length) * Math.PI * 2 + 0.3;
-  const R = 36;
+  const R = 50;
   return {
     id: el.dataset.house, name: el.dataset.name, color: new THREE.Color(el.dataset.color),
     x: Math.sin(a) * R, z: -Math.cos(a) * R, angle: a,
@@ -81,8 +84,13 @@ function flatness(x, z) { // 0 = 평평하게, 1 = 자연 그대로
 function heightAt(x, z) {
   const r = Math.hypot(x, z);
   let h = (noise(x * 0.05, z * 0.05) - 0.5) * 3.2 + (noise(x * 0.13 + 9, z * 0.13) - 0.5) * 0.9;
-  h += Math.max(0, r - 70) * 0.18 * (0.6 + noise(x * 0.03, z * 0.03)); // 바깥은 언덕
+  h += Math.max(0, r - 105) * 0.18 * (0.6 + noise(x * 0.03, z * 0.03)); // 바깥은 언덕
   return h * flatness(x, z);
+}
+function groundAt(x, z, star = world.star) { // 소원의 별 위에서는 살짝 둥근 평평한 섬
+  if (!star) return heightAt(x, z);
+  const k = Math.min(1, Math.hypot(x, z) / ISLAND_R);
+  return STAR_Y + 0.7 * (1 - k * k);
 }
 function pathAmount(x, z) {
   let path = 0;
@@ -93,7 +101,7 @@ function pathAmount(x, z) {
   }
   return Math.max(path, 0.5 * (1 - Math.min(1, Math.hypot(x, z) / 7)));
 }
-const SIZE = 280, SEG = coarse ? 120 : 180;
+const SIZE = 420, SEG = coarse ? 150 : 230;
 const groundGeo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
 groundGeo.rotateX(-Math.PI / 2);
 {
@@ -112,17 +120,20 @@ const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ vertex
 ground.receiveShadow = true;
 scene.add(ground);
 
-// ---------- 하늘 ----------
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({
+// ---------- 하늘 (카메라를 따라다녀서 언제나 멀리 보임) ----------
+const sky = new THREE.Group();
+scene.add(sky);
+const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: { top: { value: new THREE.Color(0x060a18) }, mid: { value: new THREE.Color(0x1c2850) }, low: { value: new THREE.Color(0x4a3a58) } },
   vertexShader: "varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
   fragmentShader: "uniform vec3 top; uniform vec3 mid; uniform vec3 low; varying vec3 p; void main(){ float h = p.y; vec3 c = h > 0.15 ? mix(mid, top, smoothstep(0.15, 0.7, h)) : mix(low, mid, smoothstep(-0.05, 0.15, h)); gl_FragColor = vec4(c,1.0); }",
-})));
-{
-  const r = rng(42), n = 1400, p = new Float32Array(n * 3), c = new Float32Array(n * 3);
+});
+sky.add(new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), skyMat));
+function starField(n, seed, minY, size) {
+  const r = rng(seed), p = new Float32Array(n * 3), c = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
-    const th = r() * Math.PI * 2, ph = Math.acos(0.15 + r() * 0.85);
+    const th = r() * Math.PI * 2, ph = Math.acos(minY + r() * (1 - minY));
     p.set([Math.sin(ph) * Math.cos(th) * 280, Math.cos(ph) * 280, Math.sin(ph) * Math.sin(th) * 280], i * 3);
     const gold = r() < 0.1, b = 0.6 + r() * 0.4;
     c.set(gold ? [0.92 * b, 0.78 * b, 0.47 * b] : [b, b, b], i * 3);
@@ -130,14 +141,46 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.Shader
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(p, 3));
   g.setAttribute("color", new THREE.BufferAttribute(c, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.3, vertexColors: true, fog: false, transparent: true, depthWrite: false })));
-  const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: 0xf4ead0, fog: false }));
-  moon.position.set(-90, 120, -220); moon.lookAt(0, 0, 0);
-  scene.add(moon);
+  const m = new THREE.PointsMaterial({ size, vertexColors: true, fog: false, transparent: true, depthWrite: false });
+  sky.add(new THREE.Points(g, m));
+  return m;
 }
+const starsMat = starField(1400, 42, 0.15, 1.3);
+const deepStarsMat = starField(1800, 77, -1, 1.1); // 별 위에서는 사방이 별
+const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: 0xf4ead0, fog: false, transparent: true }));
+moon.position.set(-90, 120, -220); moon.lookAt(0, 0, 0);
+const sunTex = canvasTex(256, 256, (g, w) => {
+  const grd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  grd.addColorStop(0, "rgba(255,250,232,1)"); grd.addColorStop(0.22, "rgba(255,244,210,1)"); grd.addColorStop(0.3, "rgba(255,226,160,.35)"); grd.addColorStop(1, "rgba(255,210,140,0)");
+  g.fillStyle = grd; g.fillRect(0, 0, w, w);
+});
+const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, fog: false, depthWrite: false, transparent: true }));
+sun.scale.set(60, 60, 1);
+// 숲에서 올려다보면 보이는 소원의 별
+const wishStarTex = canvasTex(256, 256, (g, w) => {
+  const c = w / 2, grd = g.createRadialGradient(c, c, 0, c, c, c);
+  grd.addColorStop(0, "rgba(255,246,214,1)"); grd.addColorStop(0.12, "rgba(255,226,150,.9)"); grd.addColorStop(0.4, "rgba(235,200,119,.25)"); grd.addColorStop(1, "rgba(235,200,119,0)");
+  g.fillStyle = grd; g.fillRect(0, 0, w, w);
+  g.strokeStyle = "rgba(255,240,200,.55)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(c, 6); g.lineTo(c, w - 6); g.moveTo(6, c); g.lineTo(w - 6, c); g.stroke();
+});
+const wishStar = new THREE.Sprite(new THREE.SpriteMaterial({ map: wishStarTex, fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
+wishStar.scale.set(34, 34, 1);
+wishStar.position.set(30, 250, -150);
+// 별 위에서 내려다보면 보이는 푸른 숲의 행성
+const planetTex = canvasTex(256, 256, (g, w) => {
+  const c = w / 2, grd = g.createRadialGradient(c * 0.8, c * 0.75, 4, c, c, c * 0.92);
+  grd.addColorStop(0, "#9fd0c0"); grd.addColorStop(0.5, "#3f7a6a"); grd.addColorStop(0.92, "#1d3a4a"); grd.addColorStop(1, "rgba(29,58,74,0)");
+  g.fillStyle = grd; g.beginPath(); g.arc(c, c, c * 0.95, 0, Math.PI * 2); g.fill();
+});
+const planet = new THREE.Sprite(new THREE.SpriteMaterial({ map: planetTex, fog: false, depthWrite: false, transparent: true }));
+planet.scale.set(150, 150, 1);
+planet.position.set(60, -150, -200);
+sky.add(moon, sun, wishStar, planet);
 
 // ---------- 빛 ----------
-scene.add(new THREE.HemisphereLight(0x5a6ea8, 0x1c2418, 1.1));
+const hemi = new THREE.HemisphereLight(0x5a6ea8, 0x1c2418, 1.1);
+scene.add(hemi);
 const moonLight = new THREE.DirectionalLight(0xaabbff, 1.1);
 moonLight.position.set(-30, 60, -50);
 moonLight.castShadow = true;
@@ -146,10 +189,53 @@ Object.assign(moonLight.shadow.camera, { left: -40, right: 40, top: 40, bottom: 
 moonLight.shadow.bias = -0.0008;
 scene.add(moonLight, moonLight.target);
 
+// ---------- 낮과 밤: 보는 사람의 지금 시각을 따라감 (주소 끝 ?hour=14 로 시험) ----------
+const C = h => new THREE.Color(h);
+const NIGHT = { top: C(0x060a18), mid: C(0x1c2850), low: C(0x4a3a58), fog: C(0x141c36), hs: C(0x5a6ea8), hg: C(0x1c2418), hi: 1.1, li: 1.1, lc: C(0xaabbff), fd: 0.016 };
+const DAY = { top: C(0x2f6fc0), mid: C(0x86b6e4), low: C(0xdde6ea), fog: C(0xa3bed6), hs: C(0xd6e6ff), hg: C(0x55603f), hi: 1.5, li: 2.4, lc: C(0xfff0d8), fd: 0.008 };
+const DUSK = { mid: C(0x8a6a9a), low: C(0xf09a6a), fog: C(0x6e5a78) };
+const STARSKY = { top: C(0x0a0420), mid: C(0x2a1850), low: C(0x6a3a7a), fog: C(0x1a1034), hs: C(0x8a7ad0), hg: C(0x2a2040), hi: 1.3, li: 0.9, lc: C(0xc8b8ff), fd: 0.006 };
+const sky3 = { top: new THREE.Color(), mid: new THREE.Color(), low: new THREE.Color(), fog: new THREE.Color(), hs: new THREE.Color(), hg: new THREE.Color(), lc: new THREE.Color() };
+const lightDir = new THREE.Vector3(-30, 60, -50);
+let dayK = 0, duskK = 0;
+function applySky() {
+  const d = new Date();
+  const h = params.has("hour") ? Number(params.get("hour")) : d.getHours() + d.getMinutes() / 60;
+  const sunAlt = Math.sin(((h - 6.5) / 11.5) * Math.PI); // 6시 반 해 뜨고 18시 해 짐
+  dayK = THREE.MathUtils.smoothstep(sunAlt, -0.1, 0.3);
+  duskK = Math.max(0, 1 - Math.abs(sunAlt) / 0.3);
+  const P = world.star ? STARSKY : null;
+  for (const k of ["top", "mid", "low", "fog", "hs", "hg", "lc"]) {
+    if (P) sky3[k].copy(P[k]);
+    else {
+      sky3[k].copy(NIGHT[k]).lerp(DAY[k], dayK);
+      if (DUSK[k]) sky3[k].lerp(DUSK[k], duskK * 0.55);
+    }
+  }
+  skyMat.uniforms.top.value.copy(sky3.top); skyMat.uniforms.mid.value.copy(sky3.mid); skyMat.uniforms.low.value.copy(sky3.low);
+  scene.fog.color.copy(sky3.fog);
+  scene.fog.density = P ? P.fd : NIGHT.fd + (DAY.fd - NIGHT.fd) * dayK;
+  hemi.color.copy(sky3.hs); hemi.groundColor.copy(sky3.hg);
+  hemi.intensity = P ? P.hi : NIGHT.hi + (DAY.hi - NIGHT.hi) * dayK;
+  moonLight.color.copy(sky3.lc);
+  moonLight.intensity = P ? P.li : NIGHT.li + (DAY.li - NIGHT.li) * dayK;
+  starsMat.opacity = P ? 1 : 1 - dayK;
+  deepStarsMat.opacity = P ? 1 : 0;
+  moon.visible = !P && dayK < 0.7; moon.material.opacity = 1 - dayK;
+  const az = (h / 24) * Math.PI * 2;
+  sun.position.set(Math.sin(az) * 240, Math.max(-0.3, sunAlt) * 200, -Math.cos(az) * 160 - 60);
+  sun.visible = !P && sunAlt > -0.12;
+  wishStar.visible = !P; wishStar.material.opacity = 1 - dayK * 0.55;
+  planet.visible = !!P;
+  if (P || dayK < 0.5) lightDir.set(-30, 60, -50); else lightDir.copy(sun.position).normalize().multiplyScalar(80).setY(Math.max(30, sun.position.y * 0.4));
+  if (typeof onSky === "function") onSky();
+}
+let onSky = null;
+
 // ---------- 나무, 바위, 풀 ----------
 const obstacles = []; // { x, z, r }
 function freeSpot(x, z, clear) {
-  if (Math.hypot(x, z) < 19) return false;
+  if (Math.hypot(x, z) < 22) return false;
   for (const g of groups) {
     if (Math.hypot(x - g.x, z - g.z) < clear) return false;
     const t = Math.max(0, Math.min(1, (x * g.x + z * g.z) / (g.x * g.x + g.z * g.z)));
@@ -160,8 +246,8 @@ function freeSpot(x, z, clear) {
 {
   const r = rng("forest"), dummy = new THREE.Object3D(), tint = new THREE.Color();
   const spots = [];
-  for (let i = 0; i < 2400 && spots.length < (coarse ? 380 : 620); i++) {
-    const a = r() * Math.PI * 2, d = 10 + Math.pow(r(), 0.8) * 125;
+  for (let i = 0; i < 4000 && spots.length < (coarse ? 560 : 950); i++) {
+    const a = r() * Math.PI * 2, d = 10 + Math.pow(r(), 0.8) * 185;
     const x = Math.sin(a) * d, z = Math.cos(a) * d;
     if (freeSpot(x, z, 12.5)) spots.push([x, z, 0.7 + r() * 0.9, r()]);
   }
@@ -193,10 +279,10 @@ function freeSpot(x, z, clear) {
   pines.count = pi; rounds.count = ri;
   for (const m of [trunks, pines, rounds]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
 
-  const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), mat(0x6a6a70, { flatShading: true }), 90);
+  const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), mat(0x6a6a70, { flatShading: true }), 130);
   let k = 0;
-  for (let i = 0; i < 600 && k < 90; i++) {
-    const a = r() * Math.PI * 2, d = 12 + r() * 110, x = Math.sin(a) * d, z = Math.cos(a) * d;
+  for (let i = 0; i < 900 && k < 130; i++) {
+    const a = r() * Math.PI * 2, d = 12 + r() * 165, x = Math.sin(a) * d, z = Math.cos(a) * d;
     if (!freeSpot(x, z, 10)) continue;
     const s = 0.3 + r() * 0.9;
     dummy.position.set(x, heightAt(x, z) + s * 0.2, z); dummy.rotation.set(r() * 3, r() * 3, r() * 3);
@@ -206,11 +292,11 @@ function freeSpot(x, z, clear) {
   rocks.count = k; rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks);
 
   const bladeGeo = new THREE.ConeGeometry(0.04, 0.32, 3); bladeGeo.translate(0, 0.16, 0);
-  const N = coarse ? 2500 : 6000;
+  const N = coarse ? 3000 : 8000;
   const grass = new THREE.InstancedMesh(bladeGeo, mat(0xffffff), N);
   let gi = 0;
   for (let i = 0; i < N * 3 && gi < N; i++) {
-    const a = r() * Math.PI * 2, d = 4 + r() * 70, x = Math.sin(a) * d, z = Math.cos(a) * d;
+    const a = r() * Math.PI * 2, d = 4 + r() * 100, x = Math.sin(a) * d, z = Math.cos(a) * d;
     if (pathAmount(x, z) > 0.4) continue;
     const s = 0.5 + r() * 0.8;
     dummy.position.set(x, heightAt(x, z), z); dummy.rotation.set((r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5);
@@ -234,30 +320,33 @@ function label(text, { size = 1, color = "#F3F4F8", sub = "", accent = "#EBC877"
 }
 
 // ---------- 돌탑 ----------
-const stoneGeo = new THREE.DodecahedronGeometry(1, 1);
+const stoneGeo = new THREE.SphereGeometry(1, 22, 14); // 강가의 매끈한 조약돌
 {
-  const p = stoneGeo.attributes.position, r = rng(3);
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (0.9 + r() * 0.2), p.getY(i) * (0.9 + r() * 0.2), p.getZ(i) * (0.9 + r() * 0.2));
+  const p = stoneGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setX(i, x * (1 + 0.08 * z)); } // 살짝 비대칭
   stoneGeo.computeVertexNormals();
 }
-const stoneMats = [0x8d8a84, 0x7a7770, 0x9c978d, 0x6f716f, 0xa39b8c].map(c => mat(c, { roughness: 0.85, flatShading: true }));
+const stoneMats = [0xc2bcb0, 0xa9a398, 0xd3ccbe, 0x95978f, 0xb7ab9c, 0x8c8781].map(c => mat(c, { roughness: 0.42 }));
 const BASE = 3;    // 처음부터 있는 바닥돌
 const STACK = 16;  // 쌓이는 높이 (넘으면 주변에 작은 돌무더기)
 const falling = [];
+const stackS = k => 0.34 - k * 0.012;
+const stackY = [];
+{ let y = 0.3; for (let k = 0; k < STACK; k++) { stackY.push(y); y += (stackS(k) + stackS(k + 1)) * 0.5 * 0.92; } }
 
 function stonePlace(c, i) { // i번째 돌의 자리 (같은 돌탑이면 늘 같은 자리)
   const r = rng(c.id + ":" + i);
   if (i < BASE) {
     const a = (i / BASE) * Math.PI * 2 + r();
-    return { x: Math.cos(a) * 0.45, y: 0.22, z: Math.sin(a) * 0.45, s: [0.55, 0.3, 0.5], ry: r() * 6 };
+    return { x: Math.cos(a) * 0.34, y: 0.13, z: Math.sin(a) * 0.34, s: [0.36, 0.17, 0.3], ry: r() * 6 };
   }
   const k = i - BASE;
   if (k < STACK) {
-    const s = 0.5 - k * 0.022;
-    return { x: (r() - 0.5) * 0.08, y: 0.5 + k * 0.27 + s * 0.3, z: (r() - 0.5) * 0.08, s: [s, s * 0.55, s * 0.92], ry: r() * 6 };
+    const s = stackS(k);
+    return { x: (r() - 0.5) * 0.06, y: stackY[k], z: (r() - 0.5) * 0.06, s: [s, s * 0.48, s * 0.82], ry: r() * 6 };
   }
-  const a = r() * Math.PI * 2, d = 1.0 + r() * 1.3, s = 0.12 + r() * 0.14;
-  return { x: Math.cos(a) * d, y: s * 0.4, z: Math.sin(a) * d, s: [s, s * 0.6, s], ry: r() * 6 };
+  const a = r() * Math.PI * 2, d = 0.8 + r() * 1.2, s = 0.1 + r() * 0.1;
+  return { x: Math.cos(a) * d, y: s * 0.35, z: Math.sin(a) * d, s: [s, s * 0.5, s * 0.85], ry: r() * 6 };
 }
 function addStone(c, i, drop) {
   const p = stonePlace(c, i);
@@ -347,11 +436,12 @@ const FLIES = 260, flyGeo = new THREE.BufferGeometry(), flyPos = new Float32Arra
   }
   flyGeo.setAttribute("position", new THREE.BufferAttribute(flyPos, 3));
 }
-scene.add(new THREE.Points(flyGeo, new THREE.PointsMaterial({ color: 0xffe08a, size: 0.12, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })));
+flyGeo.userData.mat = new THREE.PointsMaterial({ color: 0xffe08a, size: 0.12, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+scene.add(new THREE.Points(flyGeo, flyGeo.userData.mat));
 
 // ---------- 영혼 ----------
 const soul = new THREE.Group();
-const core = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff6dc }));
+const core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff8e6, transparent: true, opacity: 0.92 }));
 const glowTex = canvasTex(128, 128, (g, w) => {
   const grd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
   grd.addColorStop(0, "rgba(255,240,200,1)"); grd.addColorStop(0.25, "rgba(255,220,150,.55)"); grd.addColorStop(1, "rgba(255,200,120,0)");
@@ -359,23 +449,43 @@ const glowTex = canvasTex(128, 128, (g, w) => {
 });
 const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 halo.scale.set(2.4, 2.4, 1);
-const tailGeo = new THREE.SphereGeometry(0.3, 20, 12); // 뒤로 흘러내리는 물방울 꼬리
-{
-  const p = tailGeo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const z = p.getZ(i);
-    if (z > 0) { const k = 1 + z * 4.2; p.setXYZ(i, p.getX(i) / (k * 0.7), p.getY(i) / (k * 0.7) + z * 0.6, z * k * 1.25); }
+// 꼬리: 단단한 물방울 대신, 영혼을 따라 흘러가며 흩어지는 빛 조각들
+function makeWisps(color, n, size, opacity) {
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: opacity * (1 - i / n), depthWrite: false, blending: THREE.AdditiveBlending }));
+    const k = size * (1 - (i / n) * 0.75);
+    sp.scale.set(k, k, 1);
+    scene.add(sp);
+    list.push(sp);
   }
-  tailGeo.computeVertexNormals();
+  return {
+    list,
+    reset(p) { list.forEach(sp => sp.position.copy(p)); },
+    hide(v) { list.forEach(sp => { sp.visible = !v; }); },
+    update(pos, heading, dt, t, seed) {
+      const bx = Math.sin(heading), bz = Math.cos(heading);
+      let prev = pos;
+      list.forEach((sp, i) => {
+        const tx = prev.x + bx * 0.15 + Math.sin(t * 3 + i * 0.8 + seed) * 0.035;
+        const ty = prev.y + 0.045 + Math.sin(t * 2.1 + i * 0.6 + seed) * 0.02;
+        const tz = prev.z + bz * 0.15 + Math.cos(t * 2.6 + i * 0.9 + seed) * 0.035;
+        const k = Math.min(1, dt * (16 - i * 0.7));
+        sp.position.x += (tx - sp.position.x) * k; sp.position.y += (ty - sp.position.y) * k; sp.position.z += (tz - sp.position.z) * k;
+        prev = sp.position;
+      });
+    },
+  };
 }
-const tail = new THREE.Mesh(tailGeo, new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+const veil = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe9c0, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
+const wisps = makeWisps(0xffe2a8, 12, 0.95, 0.6);
 const eyes = new THREE.Group();
-for (const sx of [-0.1, 0.1]) {
-  const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1c2b4f }));
-  e.position.set(sx, 0.04, -0.29); eyes.add(e);
+for (const sx of [-0.075, 0.075]) {
+  const e = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1c2b4f }));
+  e.position.set(sx, 0.03, -0.215); eyes.add(e);
 }
 const body = new THREE.Group();
-body.add(tail, core, eyes);
+body.add(core, veil, eyes);
 soul.add(body, halo);
 const soulLight = new THREE.PointLight(0xffe6b5, 10, 12, 1.5);
 soulLight.position.y = 0.3;
@@ -387,7 +497,7 @@ scene.add(new THREE.Points(trailGeo, new THREE.PointsMaterial({ map: glowTex, co
 let trailI = 0, trailT = 0;
 
 const state = { x: (Math.random() - 0.5) * 6, z: 6 + Math.random() * 3, heading: 0, vx: 0, vz: 0 };
-const cam = { yaw: 0, pitch: 0.32, dist: 8.5 };
+const cam = { yaw: 0, pitch: 0.3, dist: 12, tilt: 0 };
 for (let i = 0; i < TRAIL; i++) trailPos.set([state.x, -10, state.z], i * 3);
 
 // ---------- 블렌더 에셋 ----------
@@ -416,7 +526,8 @@ function keyName(e) {
   if (c.startsWith("Arrow")) return c.toLowerCase();
   return (e.key || "").toLowerCase();
 }
-const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || board.open;
+const wishDlg = document.getElementById("wish");
+const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || board.open || wishDlg.open;
 addEventListener("keydown", e => {
   if (typing(e)) return;
   const k = keyName(e);
@@ -425,9 +536,9 @@ addEventListener("keydown", e => {
     if (k.startsWith("arrow")) e.preventDefault();
     hideHint();
   }
-  if (k === "e" && near) openCairn(near);
+  if (k === "e") usePrompt();
   if (k === " ") { e.preventDefault(); if (!action.flying) doAction("fly"); }
-  const act = { r: "rest", f: "glow", g: "wave" }[k];
+  const act = { r: "rest", f: "glow" }[k];
   if (act && !e.repeat) { e.preventDefault(); doAction(act); }
 });
 addEventListener("keyup", e => keys.delete(keyName(e)));
@@ -445,17 +556,20 @@ canvas.addEventListener("pointermove", e => {
     drag.x = e.clientX; drag.y = e.clientY;
     if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) hideHint();
   } else if (e.pointerType === "mouse") {
-    canvas.classList.toggle("is-hover", !!pick(e));
+    canvas.classList.toggle("is-hover", !!(world.star ? pickWish(e) : pick(e)));
   }
 });
 canvas.addEventListener("pointerup", e => {
   if (drag && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) {
-    const c = pick(e);
-    if (c) Math.hypot(c.x - state.x, c.z - state.z) < 9 ? openCairn(c) : goToCairn(c);
+    if (world.star) { const w = pickWish(e); if (w) readWish(w); }
+    else {
+      const c = pick(e);
+      if (c) Math.hypot(c.x - state.x, c.z - state.z) < 9 ? openCairn(c) : goToCairn(c);
+    }
   }
   drag = null;
 });
-canvas.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(4, Math.min(18, cam.dist + e.deltaY * 0.01)); }, { passive: false });
+canvas.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(5, Math.min(26, cam.dist + e.deltaY * 0.012)); }, { passive: false });
 
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 function pick(e) {
@@ -500,7 +614,7 @@ function goToCairn(c) {
   state.heading = Math.atan2(-(c.x - state.x), -(c.z - state.z));
   cam.yaw = state.heading;
 }
-promptBtn.addEventListener("click", () => near && openCairn(near));
+promptBtn.addEventListener("click", () => usePrompt());
 buttons.forEach(b => b.addEventListener("click", e => { // 목록에서 누르면 그 돌탑 앞으로
   if (!e.isTrusted) return;
   const c = cairnById[b.dataset.id];
@@ -574,10 +688,13 @@ function updateActions(dt) {
   if (action.flying) {
     // Space(▲)를 누르는 동안만 오르고, 손을 떼면 천천히 내려옴. C(▼)는 빨리 내려옴
     const rising = keys.has(" ") || action.climb > 0, diving = keys.has("c") || action.climb < 0;
-    const v = rising ? 8 : diving ? -9 : -1.6;
-    action.altTarget = Math.max(0, Math.min(45, action.altTarget + v * dt));
+    const v = rising ? 8 : diving ? -10 : -4.5;
+    action.altTarget = Math.max(0, Math.min(world.star ? 18 : 46, action.altTarget + v * dt));
+    if (!world.star && rising && action.altTarget >= WARP_ALT) warp(true); // 숲 위 끝까지 오르면 소원의 별로
+    if (!world.star && rising && action.altTarget > 24) nudge("계속 오르면 소원의 별에 닿아요 ✦");
     if (action.altTarget <= 0.05 && action.alt < 0.6) doAction("fly");
   }
+  cam.tilt += (((action.flying && (keys.has(" ") || action.climb > 0)) ? 1 : 0) - cam.tilt) * Math.min(1, dt * 2.2); // 오를 때 화면이 위로
   action.alt += (action.altTarget - action.alt) * Math.min(1, dt * 4);
   lift = action.alt;
   action.rest += ((action.resting ? 1 : 0) - action.rest) * Math.min(1, dt * 2.5);
@@ -627,12 +744,13 @@ const net = (() => {
   const sb = window.ROOM_SB;
   const myId = Math.random().toString(36).slice(2, 10);
   let ch = null, ready = false, lastSent = 0, lastKey = "";
-  const noop = { act() {}, track() {}, tick() {}, nickOf: () => "" };
+  const noop = { act() {}, track() {}, tick() {}, wish() {}, resend() {}, nickOf: () => "" };
   if (!sb || !sb.url || !sb.key || new URLSearchParams(location.search).has("demo")) return noop;
   try {
     const client = new RealtimeClient(sb.url.replace(/^http/, "ws") + "/realtime/v1", { params: { apikey: sb.key, eventsPerSecond: 10 } });
     ch = client.channel("forest", { config: { broadcast: { self: false }, presence: { key: myId } } });
     ch.on("broadcast", { event: "pos" }, ({ payload: p }) => p && p.id !== myId && moveOther(p));
+    ch.on("broadcast", { event: "wish" }, () => onOtherWish());
     ch.on("broadcast", { event: "act" }, ({ payload: p }) => p && others.has(p.id) && actOther(others.get(p.id), p.a));
     ch.on("presence", { event: "join" }, () => { lastKey = ""; lastSent = 0; }); // 새로 온 영혼에게 내 위치를 바로 알림
     ch.on("presence", { event: "sync" }, () => {
@@ -640,7 +758,7 @@ const net = (() => {
       for (const [id, metas] of Object.entries(st)) if (id !== myId && others.has(id)) setOtherNick(others.get(id), (metas[0] || {}).nick || "");
       for (const id of [...others.keys()]) if (!st[id]) removeOther(id);
       const n = Object.keys(st).length;
-      if (onlineEl) { onlineEl.hidden = n < 2; onlineEl.textContent = "지금 숲에 " + n + "명이 함께 있어요"; }
+      if (onlineEl) { onlineEl.hidden = n < 2; onlineEl.textContent = "지금 " + n + "명이 함께 있어요"; }
     });
     ch.subscribe(status => {
       if (status === "SUBSCRIBED") { ready = true; track(); lastKey = ""; }
@@ -652,10 +770,12 @@ const net = (() => {
     track,
     nickOf(id) { const m = (ch.presenceState()[id] || [])[0]; return (m && m.nick) || ""; },
     act(a) { if (ready) ch.send({ type: "broadcast", event: "act", payload: { id: myId, a } }); },
+    wish() { if (ready) ch.send({ type: "broadcast", event: "wish", payload: { id: myId } }); },
+    resend() { lastKey = ""; lastSent = 0; },
     tick(now) { // 움직일 때 초당 최대 6번, 가만히 있으면 4초에 한 번만
       if (!ready || document.hidden) return;
-      const p = { id: myId, x: +state.x.toFixed(2), z: +state.z.toFixed(2), h: +state.heading.toFixed(2), a: +action.alt.toFixed(1), r: action.resting ? 1 : 0 };
-      const key = p.x + "," + p.z + "," + p.h + "," + p.a + "," + p.r;
+      const p = { id: myId, x: +state.x.toFixed(2), z: +state.z.toFixed(2), h: +state.heading.toFixed(2), a: +action.alt.toFixed(1), r: action.resting ? 1 : 0, w: world.star ? 1 : 0 };
+      const key = p.x + "," + p.z + "," + p.h + "," + p.a + "," + p.r + "," + p.w;
       if ((key !== lastKey && now - lastSent > 160) || now - lastSent > 4000) {
         ch.send({ type: "broadcast", event: "pos", payload: p });
         lastSent = now; lastKey = key;
@@ -664,17 +784,17 @@ const net = (() => {
   };
 })();
 
-const otherCore = new THREE.MeshBasicMaterial({ color: 0xe3ecff });
-const otherTailMat = new THREE.MeshBasicMaterial({ color: 0xbfd2ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+const otherCore = new THREE.MeshBasicMaterial({ color: 0xe3ecff, transparent: true, opacity: 0.9 });
+const otherVeil = new THREE.MeshBasicMaterial({ color: 0xbfd2ff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
 function makeOther(id) {
   const group = new THREE.Group(), b = new THREE.Group();
-  b.add(new THREE.Mesh(tailGeo, otherTailMat), new THREE.Mesh(core.geometry, otherCore));
+  b.add(new THREE.Mesh(core.geometry, otherCore), new THREE.Mesh(veil.geometry, otherVeil));
   const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xcfdcff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   h.scale.set(2.2, 2.2, 1);
   const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xdfe8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   group.add(b, h, ring);
   scene.add(group);
-  const o = { id, group, body: b, halo: h, ring, ringT: -1, spinT: -1, nick: null, label: null, to: null, cur: null, last: performance.now() };
+  const o = { id, group, body: b, halo: h, ring, ringT: -1, spinT: -1, nick: null, label: null, to: null, cur: null, last: performance.now(), wisps: makeWisps(0xbfd2ff, 8, 0.85, 0.5) };
   others.set(id, o);
   return o;
 }
@@ -689,8 +809,9 @@ function setOtherNick(o, nick) {
 function moveOther(p) {
   const o = others.get(p.id) || makeOther(p.id);
   if (o.nick === null) setOtherNick(o, net.nickOf(p.id));
+  p.w = p.w ? 1 : 0;
+  if (!o.cur || o.cur.w !== p.w) { o.cur = { ...p }; o.snap = true; } // 다른 세계로 건너가면 그 자리로 바로
   o.to = p; o.last = performance.now();
-  if (!o.cur) o.cur = { ...p };
 }
 function actOther(o, a) {
   if (a === "glow") o.ringT = 0;
@@ -700,6 +821,7 @@ function removeOther(id) {
   const o = others.get(id);
   if (!o) return;
   scene.remove(o.group);
+  o.wisps.list.forEach(sp => scene.remove(sp));
   others.delete(id);
 }
 function updateOthers(dt, t) {
@@ -711,7 +833,11 @@ function updateOthers(dt, t) {
     c.x += (o.to.x - c.x) * k; c.z += (o.to.z - c.z) * k; c.a += (o.to.a - c.a) * k;
     let dh = o.to.h - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); c.h += dh * k;
     const rest = o.to.r ? 0.7 : 0;
-    o.group.position.set(c.x, heightAt(c.x, c.z) + 1.05 - rest + c.a + (reduce ? 0 : Math.sin(t * 2.2 + o.id.length) * 0.12), c.z);
+    o.group.position.set(c.x, groundAt(c.x, c.z, !!c.w) + 1.05 - rest + c.a + (reduce ? 0 : Math.sin(t * 2.2 + o.id.length) * 0.12), c.z);
+    const here = !!c.w === world.star;
+    o.group.visible = here; o.wisps.hide(!here);
+    if (o.snap) { o.wisps.reset(o.group.position); o.snap = false; }
+    o.wisps.update(o.group.position, c.h, dt, t, o.id.length);
     let spin = 0;
     if (o.spinT >= 0) { o.spinT += dt; const p = Math.min(1, o.spinT / 0.9); spin = (1 - Math.pow(1 - p, 3)) * Math.PI * 2; if (o.spinT > 1) o.spinT = -1; }
     o.body.rotation.y = c.h + spin;
@@ -724,6 +850,377 @@ function updateOthers(dt, t) {
   }
 }
 
+// ---------- 소원의 별 ----------
+// 숲 위로 끝까지 날아오르면 닿는 작은 별. 떠 있는 빛 하나 = 누군가의 소원 (Supabase wishes 한 줄)
+const starWorld = new THREE.Group();
+starWorld.position.y = STAR_Y;
+scene.add(starWorld);
+const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
+{
+  // 섬 윗면: 가운데가 살짝 솟은 원판
+  const top = new THREE.RingGeometry(0.01, ISLAND_R, 72, 14);
+  top.rotateX(-Math.PI / 2);
+  const p = top.attributes.position, col = [], tmp = new THREE.Color();
+  const a1 = new THREE.Color(0x4b4f8f), a2 = new THREE.Color(0x6a5c9e), edge = new THREE.Color(0x8a7ab8);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), k = Math.min(1, Math.hypot(x, z) / ISLAND_R);
+    p.setY(i, 0.7 * (1 - k * k));
+    tmp.copy(a1).lerp(a2, noise(x * 0.15 + 40, z * 0.15)).lerp(edge, Math.pow(k, 4));
+    col.push(tmp.r, tmp.g, tmp.b);
+  }
+  top.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  top.computeVertexNormals();
+  const topMesh = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: 0x1a1440, emissiveIntensity: 0.6 }));
+  topMesh.receiveShadow = true;
+  starWorld.add(topMesh);
+  // 섬 아랫면: 울퉁불퉁한 바위 뿌리
+  const under = new THREE.ConeGeometry(ISLAND_R, 22, 48, 8, true);
+  under.rotateX(Math.PI); under.translate(0, -11, 0);
+  const up = under.attributes.position;
+  for (let i = 0; i < up.count; i++) {
+    const x = up.getX(i), y = up.getY(i), z = up.getZ(i);
+    if (y < -0.5) { const n = 0.75 + noise(x * 0.3 + y * 0.2, z * 0.3) * 0.5; up.setXYZ(i, x * n, y * (0.8 + noise(x * 0.2, z * 0.2) * 0.4), z * n); }
+  }
+  under.computeVertexNormals();
+  starWorld.add(new THREE.Mesh(under, mat(0x3a3160, { flatShading: true, side: THREE.DoubleSide, emissive: 0x120c28 })));
+  // 빛나는 작은 꽃
+  const r = rng("star"), dummy = new THREE.Object3D(), tint = new THREE.Color();
+  const flowers = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.07, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220);
+  let fi = 0;
+  for (let i = 0; i < 600 && fi < 220; i++) {
+    const a = r() * Math.PI * 2, d = 3.5 + Math.sqrt(r()) * (ISLAND_R - 4.5), x = Math.sin(a) * d, z = Math.cos(a) * d;
+    dummy.position.set(x, groundAt(x, z, true) - STAR_Y + 0.12, z);
+    dummy.rotation.set(0, r() * 3, 0); dummy.scale.set(1, 1.6 + r(), 1); dummy.updateMatrix();
+    flowers.setMatrixAt(fi, dummy.matrix);
+    flowers.setColorAt(fi++, tint.setHSL([0.12, 0.6, 0.85, 0.95][Math.floor(r() * 4)], 0.7, 0.72));
+  }
+  flowers.count = fi;
+  starWorld.add(flowers);
+  // 가운데 소원 우물
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.32, 12, 40), mat(0x9a94b8, { roughness: 0.5 }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.95; rim.castShadow = true;
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1.45, 40), new THREE.MeshBasicMaterial({ color: 0xffe7a8, transparent: true, opacity: 0.85 }));
+  water.rotation.x = -Math.PI / 2; water.position.y = 0.9;
+  const wellLight = new THREE.PointLight(0xffd98a, 26, 22, 1.4);
+  wellLight.position.y = 2.2;
+  const title = label("소원의 별", { size: 2, sub: "빛 하나가 소원 하나예요" });
+  title.position.y = 6.2;
+  starWorld.add(rim, water, wellLight, title);
+}
+
+// 소원 빛들
+const wishes = new Map(); // id → { id, body, name, t, sprite, x, y, z, p }
+const lanterns = [];
+const wishClickable = [];
+let lanternLabel = null, labelFor = null;
+function addWish(w, fromWell) {
+  if (wishes.has(w.id)) return;
+  const r = rng(w.id), a = r() * Math.PI * 2, d = 4 + Math.sqrt(r()) * (ISLAND_R - 7);
+  const hue = [0.1, 0.12, 0.95, 0.58, 0.08][Math.floor(r() * 5)];
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color().setHSL(hue, 0.85, 0.75), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.scale.set(1.5, 1.5, 1);
+  const o = { ...w, sprite: sp, x: Math.sin(a) * d, z: Math.cos(a) * d, y: 2.2 + r() * 4.5, p: r() * 10, rise: fromWell ? 0 : 1 };
+  sp.position.set(o.x, o.y, o.z);
+  if (fromWell) sp.position.set(0, 1, 0);
+  sp.userData.wish = o;
+  starWorld.add(sp);
+  wishes.set(w.id, o);
+  lanterns.push(o);
+  wishClickable.push(sp);
+}
+const SB = window.ROOM_SB, DEMO = params.has("demo");
+const sbHeaders = () => Object.assign({ apikey: SB.key }, SB.key.startsWith("sb_") ? {} : { Authorization: "Bearer " + SB.key });
+async function loadWishes() {
+  if (DEMO) {
+    [["오래 아프지 않고 가족이랑 웃으며 지내기", "별"], ["내가 좋아하는 일을 찾게 해 주세요", ""], ["올해는 나를 조금 더 믿어 보기", "하늘"], ["엄마가 건강하시길", ""], ["불안해도 한 걸음씩", "숲"]]
+      .forEach(([body, name], i) => addWish({ id: "demo" + i, body, name, t: Date.now() - i * 86400000 }));
+    return;
+  }
+  if (!SB || !SB.url) return;
+  try {
+    const r = await fetch(SB.url + "/rest/v1/wishes?select=id,body,name,created_at&order=created_at.desc&limit=300", { headers: sbHeaders() });
+    if (!r.ok) throw new Error(r.status);
+    (await r.json()).forEach(w => addWish({ id: w.id, body: w.body, name: w.name, t: Date.parse(w.created_at) }));
+  } catch (e) { console.warn("소원을 불러오지 못했어요", e); }
+}
+let wishesLoaded = false;
+function pickWish(e) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(wishClickable, false)[0];
+  return hit ? hit.object.userData.wish : null;
+}
+
+// 소원 창
+const BAD = [
+  [/(https?:\/\/|www\.|\.(com|net|kr|io|me|ly|co)\b)/i, "링크는 적을 수 없어요."],
+  [/\d{2,4}[\s.-]?\d{3,4}[\s.-]?\d{4}/, "전화번호처럼 보이는 숫자는 적을 수 없어요."],
+  [/[\w.+-]+@[\w-]+\.[\w.]+/, "이메일 주소는 적을 수 없어요."],
+  [/(카톡|카카오톡|오픈채팅|텔레그램|인스타)\s*(아이디|id|:)/i, "연락처는 적을 수 없어요."],
+];
+const $ = id => document.getElementById(id);
+const wForm = $("wish-form"), wText = $("w-text"), wName = $("w-name"), wStatus = $("w-status");
+let reading = null;
+function ago(t) {
+  const m = Math.max(0, (Date.now() - t) / 60000);
+  if (m < 2) return "방금";
+  if (m < 60) return Math.floor(m) + "분 전";
+  if (m < 1440) return Math.floor(m / 60) + "시간 전";
+  if (m < 43200) return Math.floor(m / 1440) + "일 전";
+  return new Date(t).toLocaleDateString("ko-KR");
+}
+function openWishForm() {
+  keys.clear();
+  $("wish-write").hidden = false; $("wish-read").hidden = true;
+  wName.value = myNick; wStatus.textContent = ""; wStatus.className = "room-status";
+  $("w-count").textContent = wText.value.length + " / 80";
+  if (!wishDlg.open) wishDlg.showModal();
+  setTimeout(() => wText.focus(), 50);
+}
+function readWish(w) {
+  keys.clear();
+  reading = w;
+  $("wish-write").hidden = true; $("wish-read").hidden = false;
+  $("wish-text").textContent = w.body;
+  $("wish-by").textContent = (w.name ? w.name + "의 소원" : "누군가의 소원") + " · " + ago(w.t);
+  const rep = $("wish-report"), done = reportedWishes().includes(w.id);
+  rep.disabled = done; rep.textContent = done ? "신고했어요" : "신고"; rep.dataset.armed = "";
+  $("wish-rstatus").textContent = "";
+  if (!wishDlg.open) wishDlg.showModal();
+}
+const reportedWishes = () => { try { return JSON.parse(localStorage.getItem("room-wish-reported")) || []; } catch (e) { return []; } };
+wishDlg.querySelector(".board-close").addEventListener("click", () => wishDlg.close());
+wishDlg.addEventListener("click", e => { if (e.target === wishDlg) wishDlg.close(); });
+wText.addEventListener("input", () => { $("w-count").textContent = wText.value.length + " / 80"; });
+$("wish-next").addEventListener("click", () => {
+  const pool = lanterns.filter(w => w !== reading);
+  if (pool.length) readWish(pool[Math.floor(Math.random() * pool.length)]);
+});
+$("wish-make").addEventListener("click", openWishForm);
+$("wish-report").addEventListener("click", async e => {
+  const b = e.currentTarget, w = reading;
+  if (!w) return;
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "정말 신고할까요? 한 번 더 누르면 신고돼요"; return; }
+  b.disabled = true;
+  try {
+    if (!DEMO) {
+      const r = await fetch(SB.url + "/rest/v1/rpc/report_wish", { method: "POST", headers: { ...sbHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ wish_id: w.id }) });
+      if (!r.ok) throw new Error(r.status);
+    }
+    try { localStorage.setItem("room-wish-reported", JSON.stringify([...reportedWishes(), w.id])); } catch (err) {}
+    b.textContent = "신고했어요";
+    $("wish-rstatus").textContent = "알려 주셔서 고마워요. 살펴볼게요.";
+  } catch (err) { b.disabled = false; b.dataset.armed = ""; b.textContent = "신고"; $("wish-rstatus").textContent = "신고를 보내지 못했어요. 잠시 뒤 다시 해 주세요."; }
+});
+wForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (wForm.website.value) return;
+  const body = wText.value.trim(), name = wName.value.trim().slice(0, 12);
+  const fail = msg => { wStatus.textContent = msg; wStatus.className = "room-status is-error"; };
+  if (body.length < 2) return fail("소원을 두 글자 이상 적어 주세요.");
+  for (const [re, msg] of BAD) if (re.test(body + " " + name)) return fail(msg);
+  const btn = wForm.querySelector("button[type=submit]");
+  btn.disabled = true; wStatus.className = "room-status"; wStatus.textContent = "소원을 띄우는 중이에요…";
+  const id = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 20);
+  try {
+    if (!DEMO) {
+      const r = await fetch(SB.url + "/rest/v1/wishes", { method: "POST", headers: { ...sbHeaders(), "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ id, body, name }) });
+      if (!r.ok) throw new Error(r.status);
+    }
+    wText.value = "";
+    wishDlg.close();
+    addWish({ id, body, name, t: Date.now() }, true);
+    shootingStar(true);
+    net.wish();
+    toast("소원이 빛이 되어 떠올랐어요. 모두의 하늘에 별똥별이 떨어져요.");
+  } catch (err) { fail("소원을 보내지 못했어요. 잠시 뒤 다시 해 주세요."); }
+  btn.disabled = false;
+});
+function onOtherWish() {
+  shootingStar(false);
+  toast("누군가 소원을 빌었어요 ✦");
+  if (wishesLoaded) setTimeout(loadWishes, 900);
+}
+
+// 별똥별: 하늘(카메라를 따라다니는 sky) 안에서 그어짐 → 숲에서도 별에서도 보임
+const shots = [];
+function shootingStar(big) {
+  const az = cam.yaw + Math.PI + (Math.random() - 0.5) * 0.8, side = Math.random() < 0.5 ? -1 : 1;
+  const el0 = (world.star ? 0.2 : 0.22) + Math.random() * 0.06, el1 = el0 - 0.16;
+  const dir = (a, e) => new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(220);
+  const from = dir(az - side * 0.35, el0), to = dir(az + side * 0.35, el1);
+  const N = 30, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const trail = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex, size: big ? 7 : 5.5, vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+  const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff3c8, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+  head.scale.setScalar(big ? 16 : 12);
+  sky.add(trail, head);
+  shots.push({ from, to, trail, head, t: 0, hist: [], N, pos, col });
+}
+function updateShots(dt) {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i];
+    s.t += dt;
+    const p = Math.min(1, s.t / 1.5), e = 1 - Math.pow(1 - p, 2);
+    const cur = s.from.clone().lerp(s.to, e);
+    s.head.position.copy(cur);
+    if (p < 1) s.hist.unshift(cur); else s.hist.pop();
+    if (s.hist.length > s.N) s.hist.length = s.N;
+    const fade = p < 1 ? 1 : Math.max(0, 1 - (s.t - 1.5) / 0.6);
+    s.head.material.opacity = fade;
+    for (let k = 0; k < s.N; k++) {
+      const h = s.hist[Math.min(k, s.hist.length - 1)] || cur, a = (1 - k / s.N) * fade;
+      s.pos.set([h.x, h.y, h.z], k * 3);
+      s.col.set([a, a * 0.92, a * 0.75], k * 3);
+    }
+    s.trail.geometry.attributes.position.needsUpdate = true;
+    s.trail.geometry.attributes.color.needsUpdate = true;
+    if (fade <= 0) { sky.remove(s.trail, s.head); s.trail.geometry.dispose(); shots.splice(i, 1); }
+  }
+}
+
+// 알림 한 줄
+const toastEl = $("forest-toast");
+let toastTimer = 0;
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.hidden = false; toastEl.classList.add("is-on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.classList.remove("is-on"); setTimeout(() => { toastEl.hidden = true; }, 600); }, 4200);
+}
+const nudged = new Set();
+function nudge(msg) { if (!nudged.has(msg)) { nudged.add(msg); toast(msg); } }
+
+// 세계 사이 이동
+const warpEl = $("warp"), leaveBtn = $("star-leave"), mapEl = $("forest-map");
+let warping = false;
+function warp(toStar) {
+  if (warping || world.star === toStar) return;
+  warping = true;
+  keys.clear(); action.climb = 0;
+  warpEl.querySelector("p").textContent = toStar ? "소원의 별로 올라가는 중…" : "숲으로 내려가는 중…";
+  warpEl.hidden = false;
+  requestAnimationFrame(() => warpEl.classList.add("is-on"));
+  setTimeout(() => {
+    world.star = toStar;
+    action.resting = false;
+    if (toStar) {
+      state.x = 0; state.z = 11; state.heading = 0; cam.yaw = 0;
+      action.flying = true; action.alt = action.altTarget = 7;
+      if (!wishesLoaded) { wishesLoaded = true; loadWishes(); }
+    } else {
+      state.x = (Math.random() - 0.5) * 8; state.z = 8 + Math.random() * 4;
+      action.flying = true; action.alt = action.altTarget = 34;
+    }
+    state.vx = state.vz = 0;
+    soul.position.set(state.x, groundAt(state.x, state.z) + 1 + action.alt, state.z);
+    camera.position.set(state.x, soul.position.y + 4, state.z + cam.dist);
+    wisps.reset(soul.position);
+    for (let i = 0; i < TRAIL; i++) trailPos.set([state.x, soul.position.y, state.z], i * 3);
+    applySky();
+    leaveBtn.hidden = !toStar; mapEl.hidden = toStar;
+    near = null; nearWish = null; nearWell = false; promptKey = "";
+    music.setWorld(toStar);
+    net.resend();
+    warpEl.classList.remove("is-on");
+    setTimeout(() => { warpEl.hidden = true; }, 900);
+    warping = false;
+    toast(toStar ? "소원의 별이에요. 떠 있는 빛 가까이 가면 누군가의 소원을 읽을 수 있어요." : "다시 생각의 숲이에요.");
+  }, 1000);
+}
+leaveBtn.addEventListener("click", () => { leaveBtn.blur(); warp(false); });
+
+// 가까이 있는 것에 따라 버튼 하나로: 돌탑 열기 / 소원 읽기 / 소원 빌기
+let nearWish = null, nearWell = false, promptKey = "";
+function usePrompt() {
+  if (world.star) { if (nearWish) readWish(nearWish); else if (nearWell) openWishForm(); }
+  else if (near) openCairn(near);
+}
+function setPrompt(key, text) {
+  if (key === promptKey) return;
+  promptKey = key;
+  promptBtn.hidden = !key;
+  if (key) promptBtn.textContent = (coarse ? "" : "E · ") + text;
+}
+function wishLabel(w) {
+  if (labelFor === w) return;
+  if (lanternLabel) { starWorld.remove(lanternLabel); lanternLabel.material.map.dispose(); lanternLabel.material.dispose(); lanternLabel = null; }
+  labelFor = w;
+  if (!w) return;
+  const short = w.body.length > 15 ? w.body.slice(0, 14) + "…" : w.body;
+  lanternLabel = label(short, { size: 0.8, sub: w.name ? w.name + "의 소원" : "누군가의 소원" });
+  starWorld.add(lanternLabel);
+}
+
+// ---------- 음악: 직접 만든 소리 (Web Audio로 그때그때 연주, 저작권 걱정 없음) ----------
+const music = (() => {
+  let ctx = null, master = null, wet = null, timer = 0, on = false, star = false, step = 0;
+  const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+  const CHORDS = [[48, 55, 64, 71], [45, 52, 60, 67], [41, 48, 57, 64], [43, 50, 59, 62]]; // C△7 Am7 F△7 G
+  const PENTA = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81];
+  function setup() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400;
+    const conv = ctx.createConvolver(), len = ctx.sampleRate * 4.5, buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    conv.buffer = buf;
+    wet = ctx.createGain(); wet.gain.value = 0.55;
+    master.connect(lp); lp.connect(ctx.destination); lp.connect(conv); conv.connect(wet); wet.connect(ctx.destination);
+  }
+  function pad(notes, t0) {
+    for (const n of notes) for (const det of [-5, 5]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = midi(n + (star ? 12 : 0)); o.detune.value = det;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.035, t0 + 3); g.gain.setValueAtTime(0.035, t0 + 7); g.gain.linearRampToValueAtTime(0, t0 + 11);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 11.2);
+    }
+  }
+  function bell(t0) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    o.type = "sine"; o.frequency.value = midi(PENTA[Math.floor(Math.random() * PENTA.length)] + (star ? 12 : 0));
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.06, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t0 + 3);
+    o.connect(g);
+    if (pan) { pan.pan.value = Math.random() * 1.4 - 0.7; g.connect(pan); pan.connect(master); } else g.connect(master);
+    o.start(t0); o.stop(t0 + 3.1);
+  }
+  function loop() {
+    const t0 = ctx.currentTime + 0.1;
+    pad(CHORDS[step++ % CHORDS.length], t0);
+    const n = star ? 6 : 3;
+    for (let i = 0; i < n; i++) if (Math.random() < 0.8) bell(t0 + 0.5 + Math.random() * 7.5);
+    timer = setTimeout(loop, 8000);
+  }
+  return {
+    toggle() {
+      on = !on;
+      if (on) {
+        if (!ctx) setup();
+        ctx.resume();
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 2);
+        clearTimeout(timer); loop();
+      } else if (ctx) {
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+        master.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
+        clearTimeout(timer);
+      }
+      return on;
+    },
+    setWorld(s) { star = s; },
+  };
+})();
+const musicBtn = $("music-btn");
+musicBtn.addEventListener("click", () => {
+  const on = music.toggle();
+  musicBtn.setAttribute("aria-pressed", on);
+  musicBtn.textContent = on ? "♪ 음악 끄기" : "♪ 음악 켜기";
+  musicBtn.blur();
+});
+
 // ---------- 화면 크기 ----------
 function resize() {
   const w = section.clientWidth, h = section.clientHeight;
@@ -734,17 +1231,24 @@ function resize() {
 }
 addEventListener("resize", resize);
 resize();
+onSky = () => {
+  const flies = flyGeo.userData.mat;
+  if (flies) flies.opacity = world.star ? 0 : 0.9 * (1 - dayK);
+};
+applySky();
+setInterval(applySky, 60000);
 
 // ---------- 매 프레임 ----------
 let last = performance.now(), t = 0;
 const camPos = new THREE.Vector3(), lookAt = new THREE.Vector3();
-camera.position.set(0, 4, 13);
+camera.position.set(0, 6, 17);
+wisps.reset(new THREE.Vector3(state.x, 1, state.z));
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05);
   last = now; t += dt;
 
   let f = 0, s = 0;
-  if (!board.open) {
+  if (!board.open && !wishDlg.open && !warping) {
     if (keys.has("w") || keys.has("arrowup")) f += 1;
     if (keys.has("s") || keys.has("arrowdown")) f -= 1;
     if (keys.has("a") || keys.has("arrowleft")) s -= 1;
@@ -767,20 +1271,26 @@ renderer.setAnimationLoop(() => {
   state.vx += (tx - state.vx) * Math.min(1, dt * 6);
   state.vz += (tz - state.vz) * Math.min(1, dt * 6);
   state.x += state.vx * dt; state.z += state.vz * dt;
-  if (action.alt < 6) for (const o of obstacles) { // 나무 위로 날 때는 부딪히지 않음
+  const obs = world.star ? starObstacles : obstacles;
+  if (action.alt < 6) for (const o of obs) { // 나무 위로 날 때는 부딪히지 않음
     const dx = state.x - o.x, dz = state.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.35;
     if (d < min && d > 0.0001) { state.x = o.x + (dx / d) * min; state.z = o.z + (dz / d) * min; }
   }
-  const R = Math.hypot(state.x, state.z);
-  if (R > 118) { state.x *= 118 / R; state.z *= 118 / R; }
+  const R = Math.hypot(state.x, state.z), maxR = world.star ? ISLAND_R + 14 : FOREST_R;
+  if (R > maxR) { state.x *= maxR / R; state.z *= maxR / R; }
+  // 별 가장자리 밖으로 내려앉으면 숲으로 떨어짐
+  if (world.star && !warping && R > ISLAND_R - 0.4 && action.alt < 1.2) warp(false);
 
   const moving = Math.hypot(state.vx, state.vz);
-  const gy = heightAt(state.x, state.z);
+  const gy = groundAt(state.x, state.z);
   const bob = reduce ? 0 : Math.sin(t * 2.2) * 0.12;
   soul.position.set(state.x, gy + 1.05 - action.rest * 0.7 + bob * (1 - action.rest * 0.7) + act.lift, state.z);
   body.rotation.y = state.heading + act.spin;
   body.rotation.x = -Math.min(0.35 + flyK * 0.25, moving * (0.035 + flyK * 0.03));
-  tail.scale.z = 1 + Math.min(0.6 + flyK * 0.6, moving * 0.06) + (reduce ? 0 : Math.sin(t * 3) * 0.05);
+  const flicker = reduce ? 1 : 1 + Math.sin(t * 5.3) * 0.05 + Math.sin(t * 8.1) * 0.03;
+  veil.scale.setScalar(flicker);
+  veil.material.opacity = 0.16 + 0.1 * act.light;
+  wisps.update(soul.position, state.heading, dt, t, 0);
   halo.material.opacity = (0.75 + (reduce ? 0 : Math.sin(t * 1.7) * 0.15)) * (0.5 + 0.5 * act.light);
   halo.scale.setScalar(2.4 * (0.7 + 0.3 * act.light));
   soulLight.intensity = (10 + (reduce ? 0 : Math.sin(t * 1.7) * 1.5)) * act.light;
@@ -794,38 +1304,62 @@ renderer.setAnimationLoop(() => {
   for (let i = 0; i < TRAIL; i++) trailPos[i * 3 + 1] += dt * 0.25;
   trailGeo.attributes.position.needsUpdate = true;
 
-  const pitch = cam.pitch * (1 - action.rest) + 0.02 * action.rest, dist = cam.dist * (1 - action.rest * 0.35) * (1 + flyK * 0.4);
+  // 카메라: 조금 먼 3인칭. 날아오를 때는 위를 올려다보도록 기울어짐
+  const pitch = (cam.pitch - cam.tilt * 0.42) * (1 - action.rest) + 0.02 * action.rest;
+  const dist = cam.dist * (1 - action.rest * 0.35) * (1 + flyK * 0.3);
   const ch = Math.cos(pitch) * dist, cy = Math.sin(pitch) * dist;
   camPos.set(state.x + Math.sin(cam.yaw) * ch, soul.position.y + cy + 0.6, state.z + Math.cos(cam.yaw) * ch);
   // 카메라와 영혼 사이에 나무가 있으면 카메라를 앞으로 당김
-  {
+  if (!world.star) {
     const ax = state.x, az = state.z, bx = camPos.x - ax, bz = camPos.z - az, L2 = bx * bx + bz * bz;
     let k = 1;
     if (action.alt < 6) for (const o of obstacles) {
       const ox = o.x - ax, oz = o.z - az;
-      if (Math.abs(ox) > cam.dist + 2 || Math.abs(oz) > cam.dist + 2) continue;
+      if (Math.abs(ox) > dist + 2 || Math.abs(oz) > dist + 2) continue;
       const u = Math.max(0, Math.min(1, (ox * bx + oz * bz) / L2));
       if (Math.hypot(ox - bx * u, oz - bz * u) < o.r + 1.4 && u > 0.12) k = Math.min(k, Math.max(0.3, u - 0.1));
     }
     camPos.x = ax + bx * k; camPos.z = az + bz * k; camPos.y = soul.position.y + (camPos.y - soul.position.y) * (0.6 + 0.4 * k);
   }
-  camPos.y = Math.max(camPos.y, heightAt(camPos.x, camPos.z) + 0.8);
+  camPos.y = Math.max(camPos.y, groundAt(camPos.x, camPos.z) + 0.8);
   camera.position.lerp(camPos, Math.min(1, dt * 6));
-  lookAt.set(state.x - Math.sin(cam.yaw) * action.rest * 6, soul.position.y + 0.8 + action.rest * 7, state.z - Math.cos(cam.yaw) * action.rest * 6);
+  const up = action.rest * 7 + cam.tilt * 6;
+  lookAt.set(state.x - Math.sin(cam.yaw) * (action.rest * 6 + cam.tilt * 3), soul.position.y + 0.8 + up, state.z - Math.cos(cam.yaw) * (action.rest * 6 + cam.tilt * 3));
   camera.lookAt(lookAt);
-  moonLight.position.set(state.x - 30, 60, state.z - 50);
-  moonLight.target.position.set(state.x, 0, state.z);
+  sky.position.copy(camera.position);
+  moonLight.position.set(state.x + lightDir.x, gy + lightDir.y, state.z + lightDir.z);
+  moonLight.target.position.set(state.x, gy, state.z);
 
-  let best = null, bd = 4.2;
-  for (const c of cairns) {
-    const d = Math.hypot(c.x - state.x, c.z - state.z);
-    if (d < bd) { bd = d; best = c; }
-    c.label.material.opacity = Math.max(0, Math.min(1, (24 - d) / 10));
-  }
-  if (best !== near) {
+  if (!world.star) {
+    let best = null, bd = 4.2;
+    for (const c of cairns) {
+      const d = Math.hypot(c.x - state.x, c.z - state.z);
+      if (d < bd) { bd = d; best = c; }
+      c.label.material.opacity = Math.max(0, Math.min(1, (24 - d) / 10));
+    }
     near = best;
-    promptBtn.hidden = !near;
-    if (near) promptBtn.textContent = (coarse ? "" : "E · ") + "‘" + near.word + "’ 돌탑 읽고 돌 올리기";
+    setPrompt(near ? "c:" + near.id : "", near ? "‘" + near.word + "’ 돌탑 읽고 돌 올리기" : "");
+  } else {
+    let best = null, bd = 2.8;
+    const sy = soul.position.y - STAR_Y;
+    for (const w of lanterns) {
+      if (w.rise < 1) { // 방금 빈 소원은 우물에서 제자리로 떠오름
+        w.rise = Math.min(1, w.rise + dt * 0.35);
+        const e = 1 - Math.pow(1 - w.rise, 3);
+        w.sprite.position.set(w.x * e, 1 + (w.y - 1) * e + Math.sin(e * Math.PI) * 3, w.z * e);
+      } else {
+        w.sprite.position.set(w.x + Math.sin(t * 0.3 + w.p) * 0.3, w.y + Math.sin(t * 0.8 + w.p) * 0.35, w.z + Math.cos(t * 0.27 + w.p) * 0.3);
+      }
+      const d = Math.hypot(w.sprite.position.x - state.x, w.sprite.position.z - state.z) + Math.max(0, Math.abs(w.sprite.position.y - sy) - 3) * 0.5;
+      const pulse = reduce ? 1 : 1 + Math.sin(t * 2 + w.p) * 0.12;
+      w.sprite.scale.setScalar(1.5 * pulse * (w === nearWish ? 1.5 : 1));
+      if (d < bd) { bd = d; best = w; }
+    }
+    nearWish = best;
+    nearWell = !nearWish && Math.hypot(state.x, state.z) < 4.5;
+    wishLabel(nearWish);
+    if (lanternLabel) lanternLabel.position.set(nearWish.sprite.position.x, nearWish.sprite.position.y + 1.3, nearWish.sprite.position.z);
+    setPrompt(nearWish ? "w:" + nearWish.id : nearWell ? "well" : "", nearWish ? "소원 읽기" : "소원 빌기");
   }
 
   for (let i = falling.length - 1; i >= 0; i--) {
@@ -834,7 +1368,7 @@ renderer.setAnimationLoop(() => {
     if (m.position.y <= m.userData.targetY) { m.position.y = m.userData.targetY; falling.splice(i, 1); }
   }
 
-  if (!reduce) {
+  if (!reduce && !world.star) {
     for (let i = 0; i < FLIES; i++) {
       const p = flySeed[i];
       let fx = p.x + Math.sin(t * 0.4 + p.p) * 1.5;
@@ -851,12 +1385,15 @@ renderer.setAnimationLoop(() => {
     }
     flyGeo.attributes.position.needsUpdate = true;
     for (const g of groups) g.label.material.opacity = Math.max(0.15, Math.min(1, (Math.hypot(g.x - state.x, g.z - state.z) - 6) / 10));
-    for (const g of groups) g.glow.intensity = 14 + Math.sin(t * 0.7 + g.angle * 3) * 2;
+    for (const g of groups) g.glow.intensity = (14 + Math.sin(t * 0.7 + g.angle * 3) * 2) * (1 - dayK * 0.7);
   }
+  if (!reduce) wishStar.material.rotation = Math.sin(t * 0.3) * 0.1;
 
+  updateShots(dt);
   updateOthers(dt, t);
   net.tick(now);
   renderer.render(scene, camera);
 });
 
 if (document.fonts) document.fonts.ready.then(() => cairns.forEach(refreshLabel));
+if (DEMO) window.__forest = { warp, state, action, world, shootingStar, toast, cam }; // 미리보기(?demo) 시험용

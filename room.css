@@ -297,3 +297,18 @@
   background: rgba(10,16,34,.55); border: 1px solid rgba(235,200,119,.35); border-radius: 999px; cursor: pointer;
 }
 .forest-online { font-size: 13px; color: #DCE6FF; margin-bottom: 4px; }
+
+/* 소원의 별 */
+.forest-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.music-btn[aria-pressed="true"] { background: rgba(235,200,119,.22); }
+.forest-toast { position: absolute; left: 50%; top: clamp(150px, 22vh, 220px); transform: translate(-50%, 8px); max-width: min(92vw, 520px); text-align: center; padding: 10px 18px; border-radius: 999px; background: rgba(17,27,52,.78); color: #F3EBD8; font-size: 15px; box-shadow: 0 8px 30px rgba(0,0,0,.35); opacity: 0; transition: opacity .6s, transform .6s; pointer-events: none; z-index: 5; }
+.forest-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.star-leave { margin-bottom: 10px; pointer-events: auto; }
+.star-leave[hidden], .forest-map[hidden] { display: none !important; }
+.warp { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #FFF3D0 0%, #EBC877 30%, #2A1850 100%); opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+.warp.is-on { opacity: 1; }
+.warp p { color: #1C2B4F; font-weight: 700; font-size: 20px; letter-spacing: .02em; }
+.wish-board .board-inner { background: linear-gradient(180deg, rgba(42,24,80,.35), transparent 60%); }
+.wish-text { font-size: clamp(24px, 3.6vw, 34px); line-height: 1.5; margin: 18px 0 12px; color: #FFF3D0; word-break: keep-all; }
+.wish-by { color: var(--on-dark-muted); margin-bottom: 26px; }
+.wish-report { margin-left: auto; font-size: 13px; opacity: .75; }
