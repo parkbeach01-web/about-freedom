@@ -139,7 +139,10 @@ function riverCenter(s) { const P = RIVER, o = P.off + Math.sin(s * 0.055) * 4.5
 const POND = place.self && { x: place.self.g.x + place.self.ux * 15 + place.self.tx * 4, z: place.self.g.z + place.self.uz * 15 + place.self.tz * 4, r: 6.5 };
 const VALLEY = place.heart && { x: place.heart.g.x, z: place.heart.g.z };       // 마음의 골짜기: 움푹 팬 땅
 const LOOKOUT = place.tomorrow && { x: place.tomorrow.g.x, z: place.tomorrow.g.z }; // 내일의 전망대: 높은 바위 언덕
-const CABIN = place.learn && { x: place.learn.g.x + place.learn.ux * 8.5, z: place.learn.g.z + place.learn.uz * 8.5, face: place.learn.g.angle + Math.PI };
+const CABIN = place.learn && { x: place.learn.g.x + place.learn.ux * 10, z: place.learn.g.z + place.learn.uz * 10, rot: Math.atan2(-place.learn.ux, -place.learn.uz), W: 7.2, D: 5.6, floor: null };
+function cabinLocal(x, z) { const c = Math.cos(CABIN.rot), s = Math.sin(CABIN.rot), dx = x - CABIN.x, dz = z - CABIN.z; return [dx * c - dz * s, dx * s + dz * c]; }
+function cabinWorld(lx, lz) { const c = Math.cos(CABIN.rot), s = Math.sin(CABIN.rot); return [CABIN.x + lx * c + lz * s, CABIN.z - lx * s + lz * c]; }
+function inCabin(x, z, pad = 0) { if (!CABIN || CABIN.floor == null) return false; const [lx, lz] = cabinLocal(x, z); return Math.abs(lx) < CABIN.W / 2 - 0.1 + pad && Math.abs(lz) < CABIN.D / 2 - 0.1 + pad; }
 const LANE = place.memory; // 기억의 옛길: 빈터를 가로지르는 돌담길
 function laneCoord(x, z) { const P = LANE, dx = x - P.g.x, dz = z - P.g.z; return { s: dx * P.tx + dz * P.tz, d: Math.abs(dx * P.ux + dz * P.uz - 2.5 - Math.sin((dx * P.tx + dz * P.tz) * 0.08) * 2) }; }
 function inRiver(x, z, pad = 0) { if (!RIVER) return false; const c = riverCoord(x, z); return Math.abs(c.s) < RIVER.len && c.d < RIVER.half + pad; }
@@ -166,7 +169,7 @@ function heightAt(x, z) {
   return k ? land * (1 - k) + (WATER_Y - 4) * k : land;
 }
 function groundAt(x, z, star = world.star) { // 소원의 별 위에서는 살짝 둥근 평평한 섬
-  if (!star) return onDock(x, z) ? Math.max(heightAt(x, z), DOCK.y) : heightAt(x, z);
+  if (!star) return inCabin(x, z) ? CABIN.floor : onDock(x, z) ? Math.max(heightAt(x, z), DOCK.y) : heightAt(x, z);
   const k = Math.min(1, Math.hypot(x, z) / ISLAND_R);
   return STAR_Y + 0.7 * (1 - k * k);
 }
@@ -475,7 +478,7 @@ function freeSpot(x, z, clear) {
   if (Math.hypot(x, z) < 22) return false;
   if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || (Math.abs(x) < 4.5 && z > 0 && z < 60)) return false;
   if (inRiver(x, z, 2.5) || inPond(x, z, 2.5) || seaK(x, z) > 0.01) return false;
-  if (CABIN && Math.hypot(x - CABIN.x, z - CABIN.z) < 7) return false;
+  if (CABIN && Math.hypot(x - CABIN.x, z - CABIN.z) < 8) return false;
   if (LANE) { const c = laneCoord(x, z); if (Math.abs(c.s) < 44 && c.d < 4) return false; }
   if (LOOKOUT && Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 17) return false;
   if (HILL && Math.hypot(x - HILL.x, z - HILL.z) < HILL.r * 0.9 && hash2(x * 3.1, z * 1.7) < 0.8) return false; // 언덕은 탁 트이게
@@ -761,32 +764,113 @@ function addFire(x, z, light, seatAngles) {
 for (const g of groups) addFire(g.x, g.z, g.glow, [g.angle - 0.45, g.angle + 0.45]); // 돌탑 반대편(바깥쪽)에 의자
 
 // ---------- 장소마다 하나씩: 오두막, 돌담길, 골짜기 바위, 전망대 ----------
-if (CABIN) { // 배움의 오두막: 창에 불이 켜진 작은 통나무집
-  const g = new THREE.Group(), y = heightAt(CABIN.x, CABIN.z);
-  g.position.set(CABIN.x, y, CABIN.z); g.rotation.y = -CABIN.face;
-  const logM = mat(0x7a5232), darkM = mat(0x3d2a1c), roofM = mat(0x5a3a2a, { flatShading: true }), stoneM = mat(0x77716a, { flatShading: true });
-  const walls = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.7, 3.6), logM); walls.position.y = 1.35; g.add(walls);
-  for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 4.8, 6), i % 2 ? logM : darkM); l.rotation.z = Math.PI / 2; l.position.set(0, 0.2 + i * 0.4, 1.82); g.add(l); }
-  for (const side of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.18, 2.6), roofM); r.position.set(0, 3.45, side * 1.0); r.rotation.x = side * 0.62; g.add(r); }
-  const tri = new THREE.Shape(); tri.moveTo(-1.85, 0); tri.lineTo(1.85, 0); tri.lineTo(0, 1.25); tri.lineTo(-1.85, 0);
-  const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 4.5, bevelEnabled: false }), logM); // 지붕 밑 세모 벽
-  gable.rotation.y = Math.PI / 2; gable.position.set(-2.25, 2.7, 0); g.add(gable);
-  const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 0.5), stoneM); ch.position.set(1.5, 3.8, -0.6); g.add(ch);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.7, 0.08), darkM); door.position.set(-0.9, 0.85, 1.84); g.add(door);
+let cabinRoof = null, cabinFlames = [], cabinInside = 0;
+if (CABIN) { // 배움의 오두막: 안으로 들어갈 수 있는 통나무집 (벽난로, 흔들의자, 차려진 식탁, 침대, 책장)
+  const W = CABIN.W, D = CABIN.D, H = 3;
+  let fy = -Infinity, fmin = Infinity;
+  for (const [lx, lz] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2], [0, 0], [0, D / 2 + 1]]) { const [x, z] = cabinWorld(lx, lz); const h = heightAt(x, z); fy = Math.max(fy, h); fmin = Math.min(fmin, h); }
+  const y = fy + 0.18; CABIN.floor = y;
+  const g = new THREE.Group(); g.position.set(CABIN.x, y, CABIN.z); g.rotation.y = CABIN.rot;
+  const M = c => mat(c), logM = M(0x7a5232), logD = M(0x5e3e26), darkM = M(0x3d2a1c), roofM = mat(0x5a3a2a, { flatShading: true }), stoneM = mat(0x8a837a, { flatShading: true });
+  const box = (w, h, d, m, x, yy, z, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, yy, z); o.rotation.y = ry; g.add(o); return o; };
+  const cyl = (rt, rb, h, m, x, yy, z, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, yy, z); g.add(o); return o; };
+  const ball = (r, m, x, yy, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), m); o.position.set(x, yy, z); o.scale.set(sx, sy, sz); g.add(o); return o; };
+  // 바닥과 주춧돌
+  box(W + 0.4, (y - fmin) + 0.3, D + 0.4, stoneM, 0, -(y - fmin) / 2 - 0.05, 0);
+  box(W, 0.12, D, M(0x9a6a40), 0, 0, 0);
+  for (let i = 0; i < 9; i++) box(W, 0.02, 0.03, darkM, 0, 0.07, -D / 2 + 0.3 + i * 0.62);
+  // 벽: 통나무를 쌓은 모양, 앞쪽(마을 쪽)에 문
+  const T = 0.24, door = 1.5;
+  const wallLogs = (len, x, z, ry, from = -len / 2, to = len / 2) => {
+    for (let k = 0; k < 9; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, to - from, 7), k % 2 ? logM : logD); l.rotation.z = Math.PI / 2; l.position.set((from + to) / 2, 0.2 + k * 0.33, 0); const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = ry; p.add(l); g.add(p); }
+  };
+  wallLogs(W + 0.3, 0, -D / 2, 0);                                  // 뒷벽
+  wallLogs(D + 0.3, -W / 2, 0, Math.PI / 2); wallLogs(D + 0.3, W / 2, 0, Math.PI / 2); // 옆벽
+  wallLogs(W + 0.3, 0, D / 2, 0, -W / 2 - 0.15, -door / 2);         // 앞벽 왼쪽
+  wallLogs(W + 0.3, 0, D / 2, 0, door / 2, W / 2 + 0.15);           // 앞벽 오른쪽
+  box(door + 0.2, 0.75, 0.32, logD, 0, H - 0.25, D / 2);            // 문 위
+  const doorM = M(0x4a3020); const dpanel = box(0.08, 2.1, door - 0.1, doorM, -door / 2 - 0.05, 1.1, D / 2 + 0.6); dpanel.rotation.y = 0.0; // 활짝 열린 문
+  // 창 (따뜻한 불빛)
   const winM = new THREE.MeshBasicMaterial({ color: 0xffcf7a });
-  for (const wx of [0.9]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), winM); w.position.set(wx, 1.5, 1.85); g.add(w); const f = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.08, 0.1), darkM); f.position.set(wx, 1.5, 1.87); g.add(f); }
-  const w2 = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.6), winM); w2.rotation.y = Math.PI / 2; w2.position.set(2.31, 1.5, 0); g.add(w2);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xffc070, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
-  glow.position.set(0.9, 1.5, 2.3); glow.scale.setScalar(2.4); g.add(glow);
-  // 문 앞 책 더미와 등불
-  const bookM = [0x8a3b32, 0x2f5a7a, 0xc9a24b, 0x4a6b3a].map(c => mat(c));
-  for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.36), bookM[i % 4]); b.position.set(-2.0, 0.05 + i * 0.1, 2.4); b.rotation.y = i * 0.35; g.add(b); }
+  for (const [x, z, ry] of [[-W / 2 - 0.02, -0.4, -Math.PI / 2], [W / 2 + 0.02, -0.4, Math.PI / 2], [2.1, D / 2 + 0.02, 0]]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.75), winM); w.position.set(x, 1.65, z); w.rotation.y = ry; g.add(w); }
+  // 지붕 (안에 들어가면 사라짐)
+  cabinRoof = new THREE.Group(); g.add(cabinRoof);
+  for (const side of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(W + 0.9, 0.2, D / 2 / Math.cos(0.55) + 0.7), roofM); r.position.set(0, H + 0.95, side * D / 4); r.rotation.x = side * 0.55; cabinRoof.add(r); }
+  const tri = new THREE.Shape(); tri.moveTo(-D / 2 - 0.15, 0); tri.lineTo(D / 2 + 0.15, 0); tri.lineTo(0, 1.75); tri.lineTo(-D / 2 - 0.15, 0);
+  for (const sx of [-1, 1]) { const gb = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 0.22, bevelEnabled: false }), logM); gb.rotation.y = Math.PI / 2; gb.position.set(sx * W / 2 - 0.11, H, 0); cabinRoof.add(gb); }
+  const chim = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.6, 0.7), stoneM); chim.position.set(1.8, H + 1.3, -D / 2 + 0.35); cabinRoof.add(chim);
+  // 벽난로
+  const FX = 1.8, FZ = -D / 2 + 0.4;
+  box(2.0, 2.2, 0.7, stoneM, FX, 1.1, FZ);
+  box(1.1, 0.9, 0.3, M(0x1a1210), FX, 0.55, FZ + 0.25);
+  box(2.3, 0.14, 0.85, logD, FX, 2.25, FZ + 0.05);                 // 벽난로 선반
+  for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 6), logD); l.rotation.z = Math.PI / 2; l.rotation.y = i * 0.5; l.position.set(FX, 0.22, FZ + 0.35); g.add(l); }
+  for (let i = 0; i < 3; i++) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: [0xffb050, 0xff8a3a, 0xffd480][i], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.position.set(FX + (i - 1) * 0.2, 0.5, FZ + 0.42); f.scale.set(0.45, 0.8, 1); g.add(f); cabinFlames.push(f); }
+  cyl(0.12, 0.1, 0.25, M(0xd8c8a8), FX - 0.7, 2.45, FZ + 0.05); cyl(0.1, 0.1, 0.2, M(0x6a8aa0), FX + 0.6, 2.42, FZ + 0.05); // 선반 위 단지
+  // 러그와 흔들의자
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(1.3, 28), M(0xa8443a)); rug.rotation.x = -Math.PI / 2; rug.position.set(FX, 0.075, -0.4); rug.scale.set(1.25, 1, 1); g.add(rug);
+  const rug2 = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.05, 28), M(0xe0b060)); rug2.rotation.x = -Math.PI / 2; rug2.position.set(FX, 0.08, -0.4); rug2.scale.set(1.25, 1, 1); g.add(rug2);
+  const chairM = M(0x8a2f2a), cushion = M(0xe8c27a);
+  const AX = FX + 0.2, AZ = 0.55;
+  box(0.9, 0.18, 0.8, chairM, AX, 0.5, AZ); box(0.9, 0.9, 0.16, chairM, AX, 0.95, AZ + 0.35); box(0.14, 0.4, 0.8, chairM, AX - 0.45, 0.7, AZ); box(0.14, 0.4, 0.8, chairM, AX + 0.45, 0.7, AZ);
+  box(0.7, 0.1, 0.6, cushion, AX, 0.63, AZ - 0.05);
+  box(0.6, 0.06, 0.5, M(0xc9b48a), AX + 0.9, 0.32, AZ - 0.9); // 발 받침
+  const blanket = box(0.75, 0.05, 0.6, M(0x5a7a9a), AX + 0.05, 0.97, AZ + 0.22); blanket.rotation.x = -0.3;
+  // 식탁과 음식
+  const TX = -1.7, TZ = 0.5, tableM = M(0x8a5a32);
+  box(1.8, 0.09, 1.1, tableM, TX, 0.82, TZ);
+  for (const [dx, dz] of [[-0.8, -0.45], [0.8, -0.45], [-0.8, 0.45], [0.8, 0.45]]) box(0.09, 0.8, 0.09, darkM, TX + dx, 0.4, TZ + dz);
+  const cloth = box(1.3, 0.012, 1.12, M(0xf1e4cc), TX, 0.872, TZ); cloth.receiveShadow = true;
+  const ty = 0.9;
+  ball(0.2, M(0xc9893a), TX - 0.45, ty + 0.07, TZ - 0.15, 1.5, 0.6, 0.8);                  // 빵
+  for (const dx of [-0.6, -0.3]) box(0.04, 0.1, 0.2, M(0xe8c48a), TX + dx + 0.42, ty + 0.05, TZ - 0.15); // 빵 조각
+  for (const [dx, dz] of [[0.35, -0.3], [0.35, 0.3]]) { cyl(0.16, 0.11, 0.1, M(0xf3efe6), TX + dx, ty + 0.05, TZ + dz, 14); cyl(0.145, 0.145, 0.02, M(0xd8762e), TX + dx, ty + 0.095, TZ + dz, 14); } // 수프
+  cyl(0.17, 0.17, 0.16, M(0xfaf3e6), TX - 0.1, ty + 0.08, TZ + 0.25, 16); cyl(0.172, 0.172, 0.035, M(0xb83a4a), TX - 0.1, ty + 0.175, TZ + 0.25, 16); // 케이크
+  ball(0.035, M(0xe0283a), TX - 0.1, ty + 0.22, TZ + 0.25);
+  cyl(0.2, 0.08, 0.08, M(0xd9c7a0), TX - 0.55, ty + 0.04, TZ + 0.3, 14);                  // 과일 그릇
+  for (const [dx, dz, c] of [[-0.05, 0, 0xc8302a], [0.06, 0.04, 0xd8a028], [0, -0.06, 0x7aa83a], [0.05, -0.05, 0xc8302a]]) ball(0.06, M(c), TX - 0.55 + dx, ty + 0.12, TZ + 0.3 + dz);
+  ball(0.13, M(0x5a7a6a), TX + 0.05, ty + 0.12, TZ - 0.32, 1, 0.85, 1); cyl(0.02, 0.03, 0.16, M(0x5a7a6a), TX + 0.2, ty + 0.15, TZ - 0.32, 6).rotation.z = -0.9; // 찻주전자
+  for (const dx of [-0.25, 0.65]) cyl(0.05, 0.045, 0.1, M(0xf3efe6), TX + dx, ty + 0.05, TZ - 0.42, 10); // 찻잔
+  cyl(0.04, 0.04, 0.2, M(0xf6efd8), TX + 0.75, ty + 0.1, TZ + 0.05, 8);                // 초
+  const candle = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xffcf80, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); candle.position.set(TX + 0.75, ty + 0.27, TZ + 0.05); candle.scale.set(0.1, 0.18, 1); g.add(candle); cabinFlames.push(candle);
+  for (const [dx, dz, ry] of [[0, -0.85, 0], [0, 0.85, Math.PI]]) { box(0.5, 0.06, 0.5, tableM, TX + dx, 0.48, TZ + dz); box(0.5, 0.6, 0.06, tableM, TX + dx, 0.78, TZ + dz + (dz < 0 ? -0.24 : 0.24)); for (const [lx, lz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) box(0.05, 0.46, 0.05, darkM, TX + dx + lx, 0.23, TZ + dz + lz); }
+  // 침대 (뒤쪽 왼편)
+  const BX = -2.3, BZ = -1.5;
+  box(2.0, 0.4, 1.3, darkM, BX, 0.25, BZ); box(1.9, 0.18, 1.2, M(0xf3ecdf), BX, 0.52, BZ);
+  box(1.2, 0.08, 1.24, M(0x7a9a6a), BX + 0.35, 0.64, BZ); box(0.45, 0.14, 0.8, M(0xffffff), BX - 0.7, 0.66, BZ);
+  box(0.12, 1.0, 1.3, darkM, BX - 1.0, 0.55, BZ);
+  // 책장 (왼쪽 벽)
+  const SX = -W / 2 + 0.3, SZ = 1.4;
+  box(0.4, 2.2, 1.4, darkM, SX, 1.1, SZ);
+  const bookC = [0x8a3b32, 0x2f5a7a, 0xc9a24b, 0x4a6b3a, 0x6a4a8a, 0xd8d0c0], br = rng("books");
+  for (let shelf = 0; shelf < 4; shelf++) { box(0.42, 0.04, 1.36, logM, SX + 0.02, 0.3 + shelf * 0.5, SZ); let zz = SZ - 0.6; while (zz < SZ + 0.55) { const w = 0.06 + br() * 0.06, h = 0.28 + br() * 0.14; box(0.26, h, w, M(bookC[Math.floor(br() * 6)]), SX + 0.06, 0.32 + shelf * 0.5 + h / 2, zz + w / 2); zz += w + 0.01; } }
+  // 매달린 등과 화분
+  cyl(0.01, 0.01, 0.8, darkM, -0.2, H - 0.4, 0.2, 4);
+  const lampG = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xffd28a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); lampG.position.set(-0.2, H - 0.85, 0.2); lampG.scale.set(0.5, 0.6, 1); g.add(lampG);
+  ball(0.12, new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), -0.2, H - 0.85, 0.2);
+  cyl(0.18, 0.14, 0.3, M(0xb8643a), W / 2 - 0.5, 0.2, D / 2 - 0.5, 10); ball(0.32, M(0x4a7a3a), W / 2 - 0.5, 0.6, D / 2 - 0.5, 1, 1.2, 1);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  rug.castShadow = rug2.castShadow = false;
   scene.add(g);
-  const l = vlight(0xffc070, 12, 14, 1.5); l.position.set(CABIN.x - Math.sin(CABIN.face) * 0, y + 1.8, CABIN.z);
-  const fx = Math.sin(-CABIN.face), fz = Math.cos(-CABIN.face); l.position.x += fx * 2.6; l.position.z += fz * 2.6;
-  obstacles.push({ x: CABIN.x, z: CABIN.z, r: 2.6 });
-  const sign = label("배움의 오두막", { size: 1.1 }); sign.position.set(CABIN.x, y + 5.2, CABIN.z); scene.add(sign);
+  // 불빛: 벽난로와 등
+  const toW = (lx, lz, yy) => { const [x, z] = cabinWorld(lx, lz); return new THREE.Vector3(x, y + yy, z); };
+  vlight(0xff9a4a, 14, 9, 1.5).position.copy(toW(FX, FZ + 1.0, 0.9));
+  vlight(0xffd28a, 8, 8, 1.6).position.copy(toW(-0.2, 0.2, H - 1.0));
+  vlight(0xffc070, 8, 10, 1.5).position.copy(toW(0, D / 2 + 1.5, 1.8));
+  // 벽과 가구는 막힘 (문만 열려 있음)
+  const wallDots = (ax, az, bx, bz, gap) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.45); for (let i = 0; i <= n; i++) { const lx = ax + (bx - ax) * i / n, lz = az + (bz - az) * i / n; if (gap && Math.abs(lx) < door / 2 + 0.05) continue; const [x, z] = cabinWorld(lx, lz); obstacles.push({ x, z, r: 0.28, wall: true }); } };
+  wallDots(-W / 2, -D / 2, W / 2, -D / 2); wallDots(-W / 2, -D / 2, -W / 2, D / 2); wallDots(W / 2, -D / 2, W / 2, D / 2); wallDots(-W / 2, D / 2, W / 2, D / 2, true);
+  for (const [lx, lz, r] of [[TX, TZ, 0.75], [TX - 0.5, TZ, 0.6], [TX + 0.5, TZ, 0.6], [BX, BZ, 0.75], [BX - 0.5, BZ, 0.6], [SX, SZ, 0.6], [FX, FZ, 0.9], [AX, AZ, 0.5]]) { const [x, z] = cabinWorld(lx, lz); obstacles.push({ x, z, r, wall: true }); }
+  // 흔들의자에서 R(쉬기): 벽난로를 바라보며 앉음
+  { const [sx, sz] = cabinWorld(AX, AZ - 0.1), [fx, fz] = cabinWorld(FX, FZ); seats.push({ x: sx, z: sz, face: Math.atan2(-(fx - sx), -(fz - sz)), fire: { x: fx, z: fz } }); }
+  const sign = label("배움의 오두막", { size: 1.1 }); const [sgx, sgz] = cabinWorld(0, D / 2 + 0.6); sign.position.set(sgx, y + H + 2.4, sgz); scene.add(sign);
+}
+function updateCabin(dt, t) {
+  if (!CABIN) return;
+  const inside = !world.star && inCabin(state.x, state.z, 0.2) && action.alt < 2.5;
+  cabinInside += ((inside ? 1 : 0) - cabinInside) * Math.min(1, dt * 4);
+  if (cabinRoof) cabinRoof.visible = cabinInside < 0.5;
+  cabinFlames.forEach((f, i) => { const k = reduce ? 1 : 0.85 + Math.sin(t * (9 + i * 2.3) + i) * 0.1 + Math.sin(t * 17 + i * 3) * 0.06; f.scale.y = (i < 3 ? 0.8 : 0.18) * k; f.material.opacity = 0.75 + (k - 0.85); });
 }
 if (LANE) { // 기억의 옛길: 낮은 돌담이 길을 따라 이어짐
   const P = LANE, wallGeo = new THREE.DodecahedronGeometry(0.42, 0), r = rng("lane");
@@ -2259,6 +2343,7 @@ renderer.setAnimationLoop(() => {
       const px = -dz, pz = dx, look = 2.6 + speed * 0.12;
       let steer = 0;
       for (const o of (world.star ? starObstacles : obstacles)) {
+        if (o.wall) continue; // 오두막 벽·가구는 비켜 가지 않고 미끄러지기만
         const rx2 = o.x - state.x, rz2 = o.z - state.z;
         if (Math.abs(rx2) > look + 2 || Math.abs(rz2) > look + 2) continue;
         const along = rx2 * dx + rz2 * dz;
@@ -2344,15 +2429,16 @@ renderer.setAnimationLoop(() => {
 
   // 카메라: 조금 먼 3인칭. 날아오를 때는 위를 올려다보도록 기울어짐
   const skyLook = action.seated ? 0 : action.rest; // 그냥 쉬면 하늘을 보고, 모닥불 곁에 앉으면 불을 봄
-  const pitch = (cam.pitch - cam.tilt * 0.42) * (1 - skyLook) + 0.02 * skyLook;
-  const dist = cam.dist * (1 - action.rest * 0.35) * (1 + flyK * 0.3);
+  const pitch = ((cam.pitch - cam.tilt * 0.42) * (1 - skyLook) + 0.02 * skyLook) * (1 - cabinInside) + 0.85 * cabinInside;
+  const dist = cam.dist * (1 - action.rest * 0.35) * (1 + flyK * 0.3) * (1 - cabinInside * 0.5); // 오두막 안에선 가까이, 위에서
   const ch = Math.cos(pitch) * dist, cy = Math.sin(pitch) * dist;
   camPos.set(state.x + Math.sin(cam.yaw) * ch, soul.position.y + cy + 0.6, state.z + Math.cos(cam.yaw) * ch);
   // 카메라와 영혼 사이에 나무가 있으면 카메라를 앞으로 당김
   if (!world.star) {
     const ax = state.x, az = state.z, bx = camPos.x - ax, bz = camPos.z - az, L2 = bx * bx + bz * bz;
     let k = 1;
-    if (action.alt < 6) for (const o of obstacles) {
+    if (action.alt < 6 && cabinInside < 0.3) for (const o of obstacles) {
+      if (o.wall) continue;
       const ox = o.x - ax, oz = o.z - az;
       if (Math.abs(ox) > dist + 2 || Math.abs(oz) > dist + 2) continue;
       const u = Math.max(0, Math.min(1, (ox * bx + oz * bz) / L2));
@@ -2441,6 +2527,7 @@ renderer.setAnimationLoop(() => {
   if (!reduce) wishStar.material.rotation = Math.sin(t * 0.3) * 0.1;
   if (riverTex && !reduce) riverTex.offset.x -= dt * 0.12;
   updateSea(dt, t);
+  updateCabin(dt, t);
   if (world.star) for (const pl of planets) { pl.mesh.rotation.y += dt * pl.spin; if (pl.mesh.userData.clouds) pl.mesh.userData.clouds.rotation.y += dt * pl.spin * 1.4; }
   if (!world.star) {
     boat.position.y = WATER_Y + 0.25 + Math.sin(t * 1.1) * (sail.on ? 0.06 : 0.025);
