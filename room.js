@@ -177,7 +177,16 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".concept").forEach(btn => btn.addEventListener("click", () => openBoard(btn)));
   board.querySelector(".board-close").addEventListener("click", () => board.close());
   board.addEventListener("click", e => { if (e.target === board) board.close(); });
-  $("just-look").addEventListener("click", () => showNotes(false));
+  const FOREST = !!document.querySelector(".forest");
+  // 숲에서는 정의를 한꺼번에 보여 주지 않고, 돌을 하나씩 눌러 읽음 (room3d.js)
+  window.ROOM_NOTES = c => visible(c).slice().reverse(); // 오래된 돌부터 = 아래 돌부터
+  window.ROOM_MINE = id => mine().some(m => m.id === id);
+  window.ROOM_REPORT = id => { store.set("room-reported", reported().concat(id)); post({ kind: "report", id }); updateCounts(); };
+  $("just-look").addEventListener("click", () => {
+    if (!FOREST) return showNotes(false);
+    board.close();
+    document.dispatchEvent(new CustomEvent("room:look", { detail: current.dataset.id }));
+  });
   $("again").addEventListener("click", () => {
     form.reset(); $("n-count").textContent = "0 / 140"; nameInput.value = getNick();
     form.hidden = false; area.hidden = true; text.focus();
@@ -200,6 +209,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (current && current.dataset.id === n.c && board.open) showNotes(true);
     });
     updateCounts();
+    if (FOREST) { board.close(); return; }
     showNotes(true);
   });
 

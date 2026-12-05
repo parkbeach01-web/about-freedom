@@ -36,7 +36,7 @@
 </header>
 
 <main id="main">
-<link rel="stylesheet" href="/room.css?v=64bd30f2">
+<link rel="stylesheet" href="/room.css?v=fd3198ce">
   <section class="room room3d forest" aria-labelledby="room-title">
     <canvas class="room3d-canvas" id="room3d-canvas" aria-hidden="true"></canvas>
 
@@ -64,6 +64,12 @@
 
       <button class="forest-prompt btn btn-star" type="button" id="forest-prompt" hidden></button>
       <p class="forest-toast" id="forest-toast" role="status" hidden></p>
+      <div class="whisper" id="whisper" hidden aria-live="polite">
+        <p class="whisper-meta" id="whisper-meta"></p>
+        <p class="whisper-text" id="whisper-text"></p>
+        <p class="whisper-by" id="whisper-by"></p>
+        <div class="whisper-acts" id="whisper-acts"></div>
+      </div>
 
       <div class="room3d-foot">
         <button class="btn btn-ghost star-leave" type="button" id="star-leave" hidden>숲으로 돌아가기</button>
@@ -130,7 +136,7 @@
         <p class="room-status" role="status" id="n-status"></p>
         <div class="note-actions">
           <button class="btn btn-star" type="submit">돌 올리기</button>
-          <button class="text-btn" type="button" id="just-look">먼저 다른 돌 읽어 볼래요</button>
+          <button class="text-btn" type="button" id="just-look">먼저 다른 돌 하나씩 읽어 볼래요</button>
         </div>
       </form>
 
@@ -162,20 +168,10 @@
           <div class="note-actions"><button class="btn btn-star" type="submit">소원 빌기</button></div>
         </form>
       </div>
-      <div id="wish-read" hidden>
-        <p class="wish-text" id="wish-text"></p>
-        <p class="wish-by" id="wish-by"></p>
-        <div class="note-actions">
-          <button class="btn btn-star" type="button" id="wish-next">다른 소원 읽기</button>
-          <button class="text-btn" type="button" id="wish-make">나도 소원 빌기</button>
-          <button class="text-btn wish-report" type="button" id="wish-report">신고</button>
-        </div>
-        <p class="room-status" role="status" id="wish-rstatus"></p>
-      </div>
     </div>
   </dialog>
-<script src="/room.js?v=71fee513" defer></script>
-<script type="module" src="/room3d.js?v=2777fbfe"></script>
+<script src="/room.js?v=82a19e65" defer></script>
+<script type="module" src="/room3d.js?v=2506d00a"></script>
 </main>
 
 <footer class="site-footer">

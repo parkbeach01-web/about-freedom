@@ -123,3 +123,17 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.report_wish(text) from public;
 grant execute on function public.report_wish(text) to anon;
+
+-- 소원에 마음 보태기: ♡(hearts) 🙏(prays). 사이트는 cheer_wish 함수로 1씩만 올릴 수 있음
+alter table public.wishes add column if not exists hearts int not null default 0;
+alter table public.wishes add column if not exists prays int not null default 0;
+grant select (hearts, prays) on public.wishes to anon;
+create or replace function public.cheer_wish(wish_id text, kind text) returns void
+language sql security definer set search_path = public as $$
+  update public.wishes
+     set hearts = hearts + (case when kind = 'heart' then 1 else 0 end),
+         prays  = prays  + (case when kind = 'pray'  then 1 else 0 end)
+   where id = wish_id and not hidden;
+$$;
+revoke all on function public.cheer_wish(text, text) from public;
+grant execute on function public.cheer_wish(text, text) to anon;

@@ -177,6 +177,52 @@ const planet = new THREE.Sprite(new THREE.SpriteMaterial({ map: planetTex, fog: 
 planet.scale.set(150, 150, 1);
 planet.position.set(60, -150, -200);
 sky.add(moon, sun, wishStar, planet);
+// 우주: 은하수 띠, 성운, 고리 행성 (소원의 별에서만)
+const cosmos = new THREE.Group();
+sky.add(cosmos);
+{
+  const r = rng("milky"), n = 5000, p = new Float32Array(n * 3), c = new Float32Array(n * 3);
+  const axis = new THREE.Vector3(0.35, 1, 0.2).normalize(), u = new THREE.Vector3(1, 0, 0).cross(axis).normalize(), v = axis.clone().cross(u);
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, spread = (r() + r() + r() - 1.5) * 0.22;
+    const d = u.clone().multiplyScalar(Math.cos(a)).add(v.clone().multiplyScalar(Math.sin(a))).add(axis.clone().multiplyScalar(spread)).normalize().multiplyScalar(270);
+    p.set([d.x, d.y, d.z], i * 3);
+    const b = 0.35 + r() * 0.65, tint = r();
+    c.set(tint < 0.3 ? [b, b * 0.85, b * 1] : tint < 0.5 ? [b * 0.8, b * 0.9, b] : [b, b, b], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+  cosmos.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.9, vertexColors: true, fog: false, transparent: true, depthWrite: false })));
+  const cloud = (col, seed) => canvasTex(256, 256, (ctx, w) => {
+    const rr = rng(seed);
+    for (let i = 0; i < 26; i++) {
+      const x = w * (0.32 + rr() * 0.36), y = w * (0.32 + rr() * 0.36), rad = w * (0.08 + rr() * 0.12);
+      const grd = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      grd.addColorStop(0, col.replace("A", (0.1 + rr() * 0.12).toFixed(2))); grd.addColorStop(1, col.replace("A", "0"));
+      ctx.fillStyle = grd; ctx.fillRect(0, 0, w, w);
+    }
+  });
+  [["rgba(150,90,220,A)", [-160, 90, -160], 260], ["rgba(70,160,200,A)", [180, 40, -120], 220], ["rgba(230,110,160,A)", [60, 150, 170], 240], ["rgba(120,100,240,A)", [-120, -60, 180], 260], ["rgba(240,180,110,A)", [200, -30, 120], 180]]
+    .forEach(([col, pos, size], i) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloud(col, "neb" + i), fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
+      sp.position.set(...pos); sp.scale.set(size, size, 1); sp.material.rotation = i;
+      cosmos.add(sp);
+    });
+  const ringTex = canvasTex(512, 512, (ctx, w) => {
+    const c = w / 2;
+    ctx.save(); ctx.translate(c, c); ctx.rotate(-0.35);
+    ctx.strokeStyle = "rgba(235,200,160,.35)"; ctx.lineWidth = 16; ctx.beginPath(); ctx.ellipse(0, 0, 230, 52, 0, Math.PI, Math.PI * 2); ctx.stroke();
+    const grd = ctx.createRadialGradient(-30, -30, 10, 0, 0, 120);
+    grd.addColorStop(0, "#f3d6a8"); grd.addColorStop(0.6, "#b07a5a"); grd.addColorStop(1, "#5a3a3a");
+    ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(0, 0, 120, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(235,200,160,.45)"; ctx.lineWidth = 16; ctx.beginPath(); ctx.ellipse(0, 0, 230, 52, 0, 0, Math.PI); ctx.stroke();
+    ctx.restore();
+  });
+  const ringed = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, fog: false, depthWrite: false, transparent: true }));
+  ringed.position.set(-190, 70, -150); ringed.scale.set(90, 90, 1);
+  cosmos.add(ringed);
+}
 
 // ---------- 빛 ----------
 const hemi = new THREE.HemisphereLight(0x5a6ea8, 0x1c2418, 1.1);
@@ -194,7 +240,7 @@ const C = h => new THREE.Color(h);
 const NIGHT = { top: C(0x060a18), mid: C(0x1c2850), low: C(0x4a3a58), fog: C(0x141c36), hs: C(0x5a6ea8), hg: C(0x1c2418), hi: 1.1, li: 1.1, lc: C(0xaabbff), fd: 0.016 };
 const DAY = { top: C(0x2f6fc0), mid: C(0x86b6e4), low: C(0xdde6ea), fog: C(0xa3bed6), hs: C(0xd6e6ff), hg: C(0x55603f), hi: 1.5, li: 2.4, lc: C(0xfff0d8), fd: 0.008 };
 const DUSK = { mid: C(0x8a6a9a), low: C(0xf09a6a), fog: C(0x6e5a78) };
-const STARSKY = { top: C(0x0a0420), mid: C(0x2a1850), low: C(0x6a3a7a), fog: C(0x1a1034), hs: C(0x8a7ad0), hg: C(0x2a2040), hi: 1.3, li: 0.9, lc: C(0xc8b8ff), fd: 0.006 };
+const STARSKY = { top: C(0x010108), mid: C(0x070418), low: C(0x140a2c), fog: C(0x05030f), hs: C(0x8a7ad0), hg: C(0x2a2040), hi: 1.3, li: 0.9, lc: C(0xc8b8ff), fd: 0.0015 };
 const sky3 = { top: new THREE.Color(), mid: new THREE.Color(), low: new THREE.Color(), fog: new THREE.Color(), hs: new THREE.Color(), hg: new THREE.Color(), lc: new THREE.Color() };
 const lightDir = new THREE.Vector3(-30, 60, -50);
 let dayK = 0, duskK = 0;
@@ -226,7 +272,7 @@ function applySky() {
   sun.position.set(Math.sin(az) * 240, Math.max(-0.3, sunAlt) * 200, -Math.cos(az) * 160 - 60);
   sun.visible = !P && sunAlt > -0.12;
   wishStar.visible = !P; wishStar.material.opacity = 1 - dayK * 0.55;
-  planet.visible = !!P;
+  planet.visible = !!P; cosmos.visible = !!P;
   if (P || dayK < 0.5) lightDir.set(-30, 60, -50); else lightDir.copy(sun.position).normalize().multiplyScalar(80).setY(Math.max(30, sun.position.y * 0.4));
   if (typeof onSky === "function") onSky();
 }
@@ -563,8 +609,8 @@ canvas.addEventListener("pointerup", e => {
   if (drag && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) {
     if (world.star) { const w = pickWish(e); if (w) readWish(w); }
     else {
-      const c = pick(e);
-      if (c) Math.hypot(c.x - state.x, c.z - state.z) < 9 ? openCairn(c) : goToCairn(c);
+      const h = pickStone(e);
+      if (h) Math.hypot(h.c.x - state.x, h.c.z - state.z) < 9 ? readStone(h.c, h.i) : goToCairn(h.c);
     }
   }
   drag = null;
@@ -578,6 +624,17 @@ function pick(e) {
   ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(clickable, false)[0];
   return hit ? hit.object.userData.cairn : null;
+}
+function pickStone(e) { // 누른 돌 하나 (돌이 아니면 돌탑)
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const stones = [];
+  for (const c of cairns) if (Math.hypot(c.x - state.x, c.z - state.z) < 30) stones.push(...c.stones);
+  const hit = ray.intersectObjects(stones, false)[0] || ray.intersectObjects(clickable, false)[0];
+  if (!hit) return null;
+  const c = hit.object.userData.cairn;
+  return { c, i: c.stones.indexOf(hit.object) };
 }
 
 // 휴대폰 조이스틱
@@ -606,7 +663,64 @@ if (coarse) document.getElementById("room3d-hint").textContent = "왼쪽 아래 
 
 // ---------- 돌탑 열기, 이동 ----------
 let near = null;
-function openCairn(c) { keys.clear(); c.btn.click(); } // 보드는 room.js가 엶
+function openCairn(c) { writeStone(c); } // 가까이에서 E: 내 돌 올리기 (읽기는 돌을 하나씩 눌러서)
+function writeStone(c) { keys.clear(); closeStone(); c.btn.click(); } // 쓰는 창은 room.js가 엶
+
+// ---------- 돌 하나씩 읽기: 창 대신 화면에 글귀만 잠깐 떠오름 ----------
+const glowStone = mat(0xf3dfa8, { roughness: 0.4, emissive: 0xc99a3b, emissiveIntensity: 0.6 });
+let reading3 = null; // { c, k, note }
+function closeStone() { hideWhisper(); }
+function readStone(c, i) {
+  const notes = (window.ROOM_NOTES && window.ROOM_NOTES(c.id)) || [];
+  let k = i - BASE;
+  if (k < 0 || k >= notes.length) k = notes.length - 1;
+  const note = notes[k], mesh = note ? c.stones[BASE + k] : null, old = mesh && mesh.material;
+  if (mesh) mesh.material = glowStone;
+  reading3 = { c, k, note };
+  if (!note) return whisper({ meta: c.word, text: "아직 비어 있는 돌탑이에요.", by: "첫 돌을 올려 주세요.", acts: [{ label: "내 돌 올리기", cls: "whisper-cheer", on: () => writeStone(c) }], ms: 6000 });
+  const acts = [];
+  if (!(window.ROOM_MINE && window.ROOM_MINE(note.id))) acts.push({ label: "신고", cls: "whisper-faint", on: b => {
+    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 신고돼요"; return; }
+    window.ROOM_REPORT(note.id); b.disabled = true; b.textContent = "신고했어요. 살펴볼게요.";
+  } });
+  whisper({ meta: c.word + " · " + notes.length + "개의 돌 중 하나", text: note.text, by: (note.name || "이름 없이") + " · " + ago(note.t), acts, ms: 8000,
+    onEnd: () => { if (mesh && mesh.material === glowStone) mesh.material = old; } });
+}
+
+// 화면에 잠깐 떠오르는 글귀
+const whisperEl = document.getElementById("whisper");
+let whisperTimer = 0, whisperOff = null;
+function whisper({ meta, text, by, acts = [], ms = 7000, onEnd = null }) {
+  if (whisperOff) whisperOff();
+  whisperOff = onEnd;
+  document.getElementById("whisper-meta").textContent = meta || "";
+  document.getElementById("whisper-text").textContent = text;
+  document.getElementById("whisper-by").textContent = by || "";
+  const box = document.getElementById("whisper-acts");
+  box.replaceChildren(...acts.map(a => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = a.cls || ""; b.textContent = a.label;
+    if (a.title) b.title = a.title;
+    b.addEventListener("click", () => { a.on(b); b.blur(); wait(4000); });
+    return b;
+  }));
+  whisperEl.hidden = false;
+  whisperEl.classList.remove("is-on");
+  void whisperEl.offsetWidth;
+  whisperEl.classList.add("is-on");
+  wait(ms);
+}
+function wait(ms) { clearTimeout(whisperTimer); whisperTimer = setTimeout(hideWhisper, ms); }
+function hideWhisper() {
+  clearTimeout(whisperTimer);
+  whisperEl.classList.remove("is-on");
+  setTimeout(() => { if (!whisperEl.classList.contains("is-on")) whisperEl.hidden = true; }, 1300);
+  if (whisperOff) { whisperOff(); whisperOff = null; }
+  reading3 = null;
+}
+whisperEl.addEventListener("pointerenter", () => clearTimeout(whisperTimer));
+whisperEl.addEventListener("pointerleave", () => wait(2500));
+document.addEventListener("room:look", e => { const c = cairnById[e.detail]; if (c) readStone(c, -1); });
 function goToCairn(c) {
   const dx = c.x - c.g.x, dz = c.z - c.g.z, d = Math.hypot(dx, dz) || 1;
   state.x = c.x - (dx / d) * 2.8; state.z = c.z - (dz / d) * 2.8; // 빈터 안쪽에서 돌탑을 바라봄
@@ -632,6 +746,7 @@ document.addEventListener("room:counts", e => { // room.js가 정의를 불러�
 document.addEventListener("room:note", e => { // 방금 올린 돌은 위에서 떨어지게
   const c = cairnById[e.detail.concept];
   if (!c) return;
+  toast("돌을 올렸어요. 다른 사람의 돌도 하나씩 눌러 읽어 보세요.");
   pendingDrop.add(c.id);
   setTimeout(() => {
     addStone(c, c.stones.length, true);
@@ -861,7 +976,7 @@ const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
   const top = new THREE.RingGeometry(0.01, ISLAND_R, 72, 14);
   top.rotateX(-Math.PI / 2);
   const p = top.attributes.position, col = [], tmp = new THREE.Color();
-  const a1 = new THREE.Color(0x4b4f8f), a2 = new THREE.Color(0x6a5c9e), edge = new THREE.Color(0x8a7ab8);
+  const a1 = new THREE.Color(0x262a52), a2 = new THREE.Color(0x352d62), edge = new THREE.Color(0x6a5aa8);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), k = Math.min(1, Math.hypot(x, z) / ISLAND_R);
     p.setY(i, 0.7 * (1 - k * k));
@@ -870,7 +985,7 @@ const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
   }
   top.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   top.computeVertexNormals();
-  const topMesh = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: 0x1a1440, emissiveIntensity: 0.6 }));
+  const topMesh = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: 0x0c0820, emissiveIntensity: 0.5 }));
   topMesh.receiveShadow = true;
   starWorld.add(topMesh);
   // 섬 아랫면: 울퉁불퉁한 바위 뿌리
@@ -885,9 +1000,9 @@ const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
   starWorld.add(new THREE.Mesh(under, mat(0x3a3160, { flatShading: true, side: THREE.DoubleSide, emissive: 0x120c28 })));
   // 빛나는 작은 꽃
   const r = rng("star"), dummy = new THREE.Object3D(), tint = new THREE.Color();
-  const flowers = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.07, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220);
+  const flowers = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.05, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), 140);
   let fi = 0;
-  for (let i = 0; i < 600 && fi < 220; i++) {
+  for (let i = 0; i < 600 && fi < 140; i++) {
     const a = r() * Math.PI * 2, d = 3.5 + Math.sqrt(r()) * (ISLAND_R - 4.5), x = Math.sin(a) * d, z = Math.cos(a) * d;
     dummy.position.set(x, groundAt(x, z, true) - STAR_Y + 0.12, z);
     dummy.rotation.set(0, r() * 3, 0); dummy.scale.set(1, 1.6 + r(), 1); dummy.updateMatrix();
@@ -907,6 +1022,17 @@ const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
   title.position.y = 6.2;
   starWorld.add(rim, water, wellLight, title);
 }
+
+// 섬 둘레를 떠다니는 별가루
+const DUST = 500, dustPos = new Float32Array(DUST * 3), dustSeed = [];
+{
+  const r = rng("dust");
+  for (let i = 0; i < DUST; i++) dustSeed.push({ a: r() * Math.PI * 2, d: 6 + r() * 60, y: -20 + r() * 45, s: 0.02 + r() * 0.05, p: r() * 10 });
+}
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+starWorld.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ map: glowTex, color: 0xd8ccff, size: 0.35, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })));
+let ambientShot = 6;
 
 // 소원 빛들
 const wishes = new Map(); // id → { id, body, name, t, sprite, x, y, z, p }
@@ -933,14 +1059,17 @@ const sbHeaders = () => Object.assign({ apikey: SB.key }, SB.key.startsWith("sb_
 async function loadWishes() {
   if (DEMO) {
     [["오래 아프지 않고 가족이랑 웃으며 지내기", "별"], ["내가 좋아하는 일을 찾게 해 주세요", ""], ["올해는 나를 조금 더 믿어 보기", "하늘"], ["엄마가 건강하시길", ""], ["불안해도 한 걸음씩", "숲"]]
-      .forEach(([body, name], i) => addWish({ id: "demo" + i, body, name, t: Date.now() - i * 86400000 }));
+      .forEach(([body, name], i) => addWish({ id: "demo" + i, body, name, t: Date.now() - i * 86400000, hearts: (i * 3) % 7, prays: (i * 5) % 4 }));
     return;
   }
   if (!SB || !SB.url) return;
   try {
-    const r = await fetch(SB.url + "/rest/v1/wishes?select=id,body,name,created_at&order=created_at.desc&limit=300", { headers: sbHeaders() });
+    const r = await fetch(SB.url + "/rest/v1/wishes?select=id,body,name,created_at,hearts,prays&order=created_at.desc&limit=300", { headers: sbHeaders() });
     if (!r.ok) throw new Error(r.status);
-    (await r.json()).forEach(w => addWish({ id: w.id, body: w.body, name: w.name, t: Date.parse(w.created_at) }));
+    (await r.json()).forEach(w => {
+      const o = wishes.get(w.id);
+      if (o) { o.hearts = w.hearts; o.prays = w.prays; } else addWish({ id: w.id, body: w.body, name: w.name, t: Date.parse(w.created_at), hearts: w.hearts, prays: w.prays });
+    });
   } catch (e) { console.warn("소원을 불러오지 못했어요", e); }
 }
 let wishesLoaded = false;
@@ -972,36 +1101,33 @@ function ago(t) {
 }
 function openWishForm() {
   keys.clear();
-  $("wish-write").hidden = false; $("wish-read").hidden = true;
   wName.value = myNick; wStatus.textContent = ""; wStatus.className = "room-status";
   $("w-count").textContent = wText.value.length + " / 80";
   if (!wishDlg.open) wishDlg.showModal();
   setTimeout(() => wText.focus(), 50);
 }
-function readWish(w) {
-  keys.clear();
+function readWish(w) { // 창 대신 화면에 글귀만 잠깐
   reading = w;
-  $("wish-write").hidden = true; $("wish-read").hidden = false;
-  $("wish-text").textContent = w.body;
-  $("wish-by").textContent = (w.name ? w.name + "의 소원" : "누군가의 소원") + " · " + ago(w.t);
-  const rep = $("wish-report"), done = reportedWishes().includes(w.id);
-  rep.disabled = done; rep.textContent = done ? "신고했어요" : "신고"; rep.dataset.armed = "";
-  $("wish-rstatus").textContent = "";
-  if (!wishDlg.open) wishDlg.showModal();
+  const cheered = cheersOf(w.id);
+  const acts = [
+    { label: "♡ " + (w.hearts || 0), cls: "whisper-cheer" + (cheered.includes("heart") ? " is-on" : ""), title: "마음 보태기", on: b => cheer(w, "heart", b) },
+    { label: "🙏 " + (w.prays || 0), cls: "whisper-cheer" + (cheered.includes("pray") ? " is-on" : ""), title: "함께 빌어 주기", on: b => cheer(w, "pray", b) },
+  ];
+  if (!reportedWishes().includes(w.id)) acts.push({ label: "신고", cls: "whisper-faint", on: b => reportWish(w, b) });
+  whisper({ meta: "누군가 빈 소원", text: w.body, by: (w.name ? w.name : "이름 없이") + " · " + ago(w.t), acts, ms: 9000 });
 }
-const reportedWishes = () => { try { return JSON.parse(localStorage.getItem("room-wish-reported")) || []; } catch (e) { return []; } };
-wishDlg.querySelector(".board-close").addEventListener("click", () => wishDlg.close());
-wishDlg.addEventListener("click", e => { if (e.target === wishDlg) wishDlg.close(); });
-wText.addEventListener("input", () => { $("w-count").textContent = wText.value.length + " / 80"; });
-$("wish-next").addEventListener("click", () => {
-  const pool = lanterns.filter(w => w !== reading);
-  if (pool.length) readWish(pool[Math.floor(Math.random() * pool.length)]);
-});
-$("wish-make").addEventListener("click", openWishForm);
-$("wish-report").addEventListener("click", async e => {
-  const b = e.currentTarget, w = reading;
-  if (!w) return;
-  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "정말 신고할까요? 한 번 더 누르면 신고돼요"; return; }
+const cheersOf = id => { try { return (JSON.parse(localStorage.getItem("room-wish-cheered")) || {})[id] || []; } catch (e) { return []; } };
+function cheer(w, kind, b) {
+  if (cheersOf(w.id).includes(kind)) return;
+  try { const all = JSON.parse(localStorage.getItem("room-wish-cheered")) || {}; all[w.id] = [...(all[w.id] || []), kind]; localStorage.setItem("room-wish-cheered", JSON.stringify(all)); } catch (e) {}
+  if (kind === "heart") w.hearts = (w.hearts || 0) + 1; else w.prays = (w.prays || 0) + 1;
+  b.textContent = (kind === "heart" ? "♡ " + w.hearts : "🙏 " + w.prays);
+  b.classList.add("is-on");
+  w.bump = 1; // 빛이 잠깐 커짐
+  if (!DEMO) fetch(SB.url + "/rest/v1/rpc/cheer_wish", { method: "POST", headers: { ...sbHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ wish_id: w.id, kind }) }).catch(() => {});
+}
+async function reportWish(w, b) {
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 신고돼요"; return; }
   b.disabled = true;
   try {
     if (!DEMO) {
@@ -1009,10 +1135,13 @@ $("wish-report").addEventListener("click", async e => {
       if (!r.ok) throw new Error(r.status);
     }
     try { localStorage.setItem("room-wish-reported", JSON.stringify([...reportedWishes(), w.id])); } catch (err) {}
-    b.textContent = "신고했어요";
-    $("wish-rstatus").textContent = "알려 주셔서 고마워요. 살펴볼게요.";
-  } catch (err) { b.disabled = false; b.dataset.armed = ""; b.textContent = "신고"; $("wish-rstatus").textContent = "신고를 보내지 못했어요. 잠시 뒤 다시 해 주세요."; }
-});
+    b.textContent = "신고했어요. 살펴볼게요.";
+  } catch (err) { b.disabled = false; b.dataset.armed = ""; b.textContent = "신고를 보내지 못했어요"; }
+}
+const reportedWishes = () => { try { return JSON.parse(localStorage.getItem("room-wish-reported")) || []; } catch (e) { return []; } };
+wishDlg.querySelector(".board-close").addEventListener("click", () => wishDlg.close());
+wishDlg.addEventListener("click", e => { if (e.target === wishDlg) wishDlg.close(); });
+wText.addEventListener("input", () => { $("w-count").textContent = wText.value.length + " / 80"; });
 wForm.addEventListener("submit", async e => {
   e.preventDefault();
   if (wForm.website.value) return;
@@ -1121,7 +1250,7 @@ function warp(toStar) {
     for (let i = 0; i < TRAIL; i++) trailPos.set([state.x, soul.position.y, state.z], i * 3);
     applySky();
     leaveBtn.hidden = !toStar; mapEl.hidden = toStar;
-    near = null; nearWish = null; nearWell = false; promptKey = "";
+    near = null; nearWish = null; nearWell = false; promptKey = "-"; setPrompt("", ""); closeStone();
     music.setWorld(toStar);
     net.resend();
     warpEl.classList.remove("is-on");
@@ -1344,7 +1473,9 @@ renderer.setAnimationLoop(() => {
       c.label.material.opacity = Math.max(0, Math.min(1, (24 - d) / 10));
     }
     near = best;
-    setPrompt(near ? "c:" + near.id : "", near ? "‘" + near.word + "’ 돌탑 읽고 돌 올리기" : "");
+    setPrompt(near ? "c:" + near.id : "", near ? "‘" + near.word + "’에 내 돌 올리기" : "");
+    if (near) nudge("돌을 하나씩 눌러 보세요. 누군가의 정의가 조용히 떠올라요.");
+    if (reading3 && Math.hypot(reading3.c.x - state.x, reading3.c.z - state.z) > 14) closeStone(); // 멀어지면 사라짐
   } else {
     let best = null, bd = 2.8;
     const sy = soul.position.y - STAR_Y;
@@ -1358,14 +1489,15 @@ renderer.setAnimationLoop(() => {
       }
       const d = Math.hypot(w.sprite.position.x - state.x, w.sprite.position.z - state.z) + Math.max(0, Math.abs(w.sprite.position.y - sy) - 3) * 0.5;
       const pulse = reduce ? 1 : 1 + Math.sin(t * 2 + w.p) * 0.12;
-      w.sprite.scale.setScalar(1.5 * pulse * (w === nearWish ? 1.5 : 1));
+      if (w.bump) { w.bump = Math.max(0, w.bump - dt * 0.8); }
+      w.sprite.scale.setScalar(1.5 * pulse * (w === nearWish ? 1.5 : 1) * (1 + (w.bump || 0) * 1.5));
       if (d < bd) { bd = d; best = w; }
     }
     nearWish = best;
     nearWell = !nearWish && Math.hypot(state.x, state.z) < 4.5;
     wishLabel(nearWish);
     if (lanternLabel) lanternLabel.position.set(nearWish.sprite.position.x, nearWish.sprite.position.y + 1.3, nearWish.sprite.position.z);
-    setPrompt(nearWish ? "w:" + nearWish.id : nearWell ? "well" : "", nearWish ? "소원 읽기" : "소원 빌기");
+    setPrompt(nearWish ? "w:" + nearWish.id : nearWell ? "well" : "", nearWish ? "이 소원 듣기" : "소원 빌기");
   }
 
   for (let i = falling.length - 1; i >= 0; i--) {
@@ -1395,6 +1527,15 @@ renderer.setAnimationLoop(() => {
   }
   if (!reduce) wishStar.material.rotation = Math.sin(t * 0.3) * 0.1;
 
+  if (world.star) {
+    for (let i = 0; i < DUST; i++) {
+      const q = dustSeed[i], a = q.a + t * q.s;
+      dustPos[i * 3] = Math.cos(a) * q.d; dustPos[i * 3 + 1] = q.y + Math.sin(t * 0.3 + q.p) * 0.8; dustPos[i * 3 + 2] = Math.sin(a) * q.d;
+    }
+    dustGeo.attributes.position.needsUpdate = true;
+    ambientShot -= dt;
+    if (ambientShot < 0) { ambientShot = 7 + Math.random() * 10; shootingStar(false); } // 우주엔 가끔 별똥별이 그냥 지나감
+  }
   updateShots(dt);
   updateOthers(dt, t);
   net.tick(now);
@@ -1402,4 +1543,4 @@ renderer.setAnimationLoop(() => {
 });
 
 if (document.fonts) document.fonts.ready.then(() => cairns.forEach(refreshLabel));
-if (DEMO) window.__forest = { warp, state, action, world, shootingStar, toast, cam }; // 미리보기(?demo) 시험용
+if (DEMO) window.__forest = { warp, state, action, world, shootingStar, toast, cam, readWish, readStone, cairns, lanterns, goToCairn }; // 미리보기(?demo) 시험용
