@@ -4,6 +4,7 @@
 // - 단어·질문·빈터 이름은 src/room-words.json → 페이지의 .concept 버튼에서 읽음
 // - 블렌더 에셋(.glb)은 assets/room/에 넣고 MODELS에 추가 (assets/room/README.md)
 import * as THREE from "/vendor/three-room.js";
+import { RealtimeClient } from "/vendor/realtime.js";
 
 const MODELS = [
   // { url: "/assets/room/tree.glb", position: [0, 0, -12], rotation: [0, 0, 0], scale: 1, radius: 1 },
@@ -552,8 +553,9 @@ function doAction(a) {
     action.altTarget = action.flying ? Math.max(action.alt, 3) : 0;
   } else {
     action.resting = false;
-    if (a === "glow") action.glow = 0;
+    if (a === "glow") { action.glow = 0; net.act("glow"); }
     if (a === "wave") {
+      net.act("wave");
       action.wave = 0;
       for (let i = 0; i < SPARK; i++) {
         const th = Math.random() * Math.PI * 2, up = 0.5 + Math.random() * 1.6, sp = 1 + Math.random() * 2;
@@ -606,14 +608,120 @@ function updateActions(dt) {
 }
 
 // 영혼 위에 닉네임
-let nickSprite = null;
+let nickSprite = null, myNick = "";
 document.addEventListener("room:nick", e => {
+  myNick = e.detail || "";
+  net.track();
   if (nickSprite) { soul.remove(nickSprite); nickSprite.material.map.dispose(); nickSprite.material.dispose(); nickSprite = null; }
   if (!e.detail) return;
   nickSprite = label(e.detail, { size: 0.55 });
   nickSprite.position.y = 1.05;
   soul.add(nickSprite);
 });
+
+// ---------- 함께 있는 영혼들 (Supabase Realtime) ----------
+// 주고받는 것: 무작위 ID, 닉네임, 숲 속 위치·방향·높이, 행동(빛·인사)뿐. 저장되지 않고 지나감
+const others = new Map(); // id → { group, body, halo, tail, nick, label, from, to, t, last, spin, ring, ringT }
+const onlineEl = document.getElementById("forest-online");
+const net = (() => {
+  const sb = window.ROOM_SB;
+  const myId = Math.random().toString(36).slice(2, 10);
+  let ch = null, ready = false, lastSent = 0, lastKey = "";
+  const noop = { act() {}, track() {}, tick() {}, nickOf: () => "" };
+  if (!sb || !sb.url || !sb.key || new URLSearchParams(location.search).has("demo")) return noop;
+  try {
+    const client = new RealtimeClient(sb.url.replace(/^http/, "ws") + "/realtime/v1", { params: { apikey: sb.key, eventsPerSecond: 10 } });
+    ch = client.channel("forest", { config: { broadcast: { self: false }, presence: { key: myId } } });
+    ch.on("broadcast", { event: "pos" }, ({ payload: p }) => p && p.id !== myId && moveOther(p));
+    ch.on("broadcast", { event: "act" }, ({ payload: p }) => p && others.has(p.id) && actOther(others.get(p.id), p.a));
+    ch.on("presence", { event: "sync" }, () => {
+      const st = ch.presenceState();
+      for (const [id, metas] of Object.entries(st)) if (id !== myId && others.has(id)) setOtherNick(others.get(id), (metas[0] || {}).nick || "");
+      for (const id of [...others.keys()]) if (!st[id]) removeOther(id);
+      const n = Object.keys(st).length;
+      if (onlineEl) { onlineEl.hidden = n < 2; onlineEl.textContent = "지금 숲에 " + n + "명이 함께 있어요"; }
+    });
+    ch.subscribe(status => {
+      if (status === "SUBSCRIBED") { ready = true; track(); lastKey = ""; }
+    });
+    addEventListener("pagehide", () => { try { ch.untrack(); client.disconnect(); } catch (e) {} });
+  } catch (e) { console.warn("실시간 연결을 못 했어요", e); return noop; }
+  function track() { if (ready) ch.track({ nick: myNick.slice(0, 12) }); }
+  return {
+    track,
+    nickOf(id) { const m = (ch.presenceState()[id] || [])[0]; return (m && m.nick) || ""; },
+    act(a) { if (ready) ch.send({ type: "broadcast", event: "act", payload: { id: myId, a } }); },
+    tick(now) { // 움직일 때 초당 최대 6번, 가만히 있으면 4초에 한 번만
+      if (!ready || document.hidden) return;
+      const p = { id: myId, x: +state.x.toFixed(2), z: +state.z.toFixed(2), h: +state.heading.toFixed(2), a: +action.alt.toFixed(1), r: action.resting ? 1 : 0 };
+      const key = p.x + "," + p.z + "," + p.h + "," + p.a + "," + p.r;
+      if ((key !== lastKey && now - lastSent > 160) || now - lastSent > 4000) {
+        ch.send({ type: "broadcast", event: "pos", payload: p });
+        lastSent = now; lastKey = key;
+      }
+    },
+  };
+})();
+
+const otherCore = new THREE.MeshBasicMaterial({ color: 0xe3ecff });
+const otherTailMat = new THREE.MeshBasicMaterial({ color: 0xbfd2ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+function makeOther(id) {
+  const group = new THREE.Group(), b = new THREE.Group();
+  b.add(new THREE.Mesh(tailGeo, otherTailMat), new THREE.Mesh(core.geometry, otherCore));
+  const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xcfdcff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  h.scale.set(2.2, 2.2, 1);
+  const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xdfe8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  group.add(b, h, ring);
+  scene.add(group);
+  const o = { id, group, body: b, halo: h, ring, ringT: -1, spinT: -1, nick: null, label: null, to: null, cur: null, last: performance.now() };
+  others.set(id, o);
+  return o;
+}
+function setOtherNick(o, nick) {
+  if (o.nick === nick) return;
+  o.nick = nick;
+  if (o.label) { o.group.remove(o.label); o.label.material.map.dispose(); o.label.material.dispose(); }
+  o.label = label(nick || "익명", { size: 0.5, color: "#DCE6FF" });
+  o.label.position.y = 1.0;
+  o.group.add(o.label);
+}
+function moveOther(p) {
+  const o = others.get(p.id) || makeOther(p.id);
+  if (o.nick === null) setOtherNick(o, net.nickOf(p.id));
+  o.to = p; o.last = performance.now();
+  if (!o.cur) o.cur = { ...p };
+}
+function actOther(o, a) {
+  if (a === "glow") o.ringT = 0;
+  if (a === "wave") o.spinT = 0;
+}
+function removeOther(id) {
+  const o = others.get(id);
+  if (!o) return;
+  scene.remove(o.group);
+  others.delete(id);
+}
+function updateOthers(dt, t) {
+  const now = performance.now();
+  for (const o of others.values()) {
+    if (now - o.last > 15000) { removeOther(o.id); continue; } // 소식이 끊기면 사라짐
+    if (!o.to) continue;
+    const c = o.cur, k = Math.min(1, dt * 7);
+    c.x += (o.to.x - c.x) * k; c.z += (o.to.z - c.z) * k; c.a += (o.to.a - c.a) * k;
+    let dh = o.to.h - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); c.h += dh * k;
+    const rest = o.to.r ? 0.7 : 0;
+    o.group.position.set(c.x, heightAt(c.x, c.z) + 1.05 - rest + c.a + (reduce ? 0 : Math.sin(t * 2.2 + o.id.length) * 0.12), c.z);
+    let spin = 0;
+    if (o.spinT >= 0) { o.spinT += dt; const p = Math.min(1, o.spinT / 0.9); spin = (1 - Math.pow(1 - p, 3)) * Math.PI * 2; if (o.spinT > 1) o.spinT = -1; }
+    o.body.rotation.y = c.h + spin;
+    if (o.ringT >= 0) {
+      o.ringT += dt; const p = o.ringT / 1.8;
+      o.ring.scale.setScalar(1 + p * 22); o.ring.material.opacity = Math.max(0, 0.6 * (1 - p));
+      if (p >= 1) { o.ringT = -1; o.ring.material.opacity = 0; }
+    }
+    if (o.label) o.label.material.opacity = Math.max(0, Math.min(1, (40 - Math.hypot(c.x - state.x, c.z - state.z)) / 15));
+  }
+}
 
 // ---------- 화면 크기 ----------
 function resize() {
@@ -745,6 +853,8 @@ renderer.setAnimationLoop(() => {
     for (const g of groups) g.glow.intensity = 14 + Math.sin(t * 0.7 + g.angle * 3) * 2;
   }
 
+  updateOthers(dt, t);
+  net.tick(now);
   renderer.render(scene, camera);
 });
 

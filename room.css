@@ -296,3 +296,4 @@
   margin-bottom: 6px; padding: 4px 12px; font: inherit; font-size: 13px; color: var(--star);
   background: rgba(10,16,34,.55); border: 1px solid rgba(235,200,119,.35); border-radius: 999px; cursor: pointer;
 }
+.forest-online { font-size: 13px; color: #DCE6FF; margin-bottom: 4px; }
