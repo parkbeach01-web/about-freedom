@@ -210,48 +210,150 @@ sky.add(moon, sun, wishStar, planet);
 // 우주: 은하수 띠, 성운, 고리 행성 (소원의 별에서만)
 const cosmos = new THREE.Group();
 sky.add(cosmos);
+const planets = [];
 {
-  const r = rng("milky"), n = 5000, p = new Float32Array(n * 3), c = new Float32Array(n * 3);
+  // ---- 은하수: 여러 빛깔의 별 무리 + 빛나는 띠 + 먼지 구름 ----
   const axis = new THREE.Vector3(0.35, 1, 0.2).normalize(), u = new THREE.Vector3(1, 0, 0).cross(axis).normalize(), v = axis.clone().cross(u);
-  for (let i = 0; i < n; i++) {
-    const a = r() * Math.PI * 2, spread = (r() + r() + r() - 1.5) * 0.22;
-    const d = u.clone().multiplyScalar(Math.cos(a)).add(v.clone().multiplyScalar(Math.sin(a))).add(axis.clone().multiplyScalar(spread)).normalize().multiplyScalar(270);
-    p.set([d.x, d.y, d.z], i * 3);
-    const b = 0.35 + r() * 0.65, tint = r();
-    c.set(tint < 0.3 ? [b, b * 0.85, b * 1] : tint < 0.5 ? [b * 0.8, b * 0.9, b] : [b, b, b], i * 3);
+  const onBand = (a, spread, R) => u.clone().multiplyScalar(Math.cos(a)).add(v.clone().multiplyScalar(Math.sin(a))).add(axis.clone().multiplyScalar(spread)).normalize().multiplyScalar(R);
+  const dot = canvasTex(64, 64, (g, w) => { const grd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.3, "rgba(255,255,255,.6)"); grd.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = grd; g.fillRect(0, 0, w, w); });
+  const PAL = [[1, 0.78, 0.92], [0.78, 0.7, 1], [0.6, 0.85, 1], [1, 0.9, 0.7], [0.75, 1, 0.95], [1, 1, 1], [1, 0.65, 0.75]];
+  const r = rng("milky");
+  for (const [n, size, sp] of [[9000, 0.8, 0.16], [2200, 1.6, 0.1], [500, 3.2, 0.07]]) {
+    const p = new Float32Array(n * 3), c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2, spread = (r() + r() + r() - 1.5) * sp * (0.7 + 0.6 * Math.abs(Math.sin(a * 2)));
+      const d = onBand(a, spread, 265 + r() * 10);
+      p.set([d.x, d.y, d.z], i * 3);
+      const k = PAL[Math.floor((Math.sin(a * 3) * 0.5 + 0.5) * 3 + r() * 4) % PAL.length], b = 0.45 + r() * 0.55;
+      c.set([k[0] * b, k[1] * b, k[2] * b], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+    cosmos.add(new THREE.Points(g, new THREE.PointsMaterial({ map: dot, size, vertexColors: true, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(p, 3));
-  g.setAttribute("color", new THREE.BufferAttribute(c, 3));
-  cosmos.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.9, vertexColors: true, fog: false, transparent: true, depthWrite: false })));
+  // 빛의 강: 띠를 따라 흐르는 부드러운 빛 (안쪽 금빛, 바깥 보라·청록)
+  const bandTex = canvasTex(1024, 128, (g, w, h) => {
+    for (let x = 0; x < w; x += 2) {
+      const t = x / w, wob = Math.sin(t * 40) * 6 + Math.sin(t * 13) * 10;
+      const grd = g.createLinearGradient(0, 0, 0, h);
+      const hue = 280 - 90 * Math.sin(t * Math.PI * 4) ** 2;
+      grd.addColorStop(0, "hsla(" + hue + ",70%,60%,0)");
+      grd.addColorStop(0.35 + wob / 400, "hsla(" + hue + ",70%,62%,.22)");
+      grd.addColorStop(0.5, "hsla(40,90%,82%,.35)");
+      grd.addColorStop(0.65 - wob / 400, "hsla(" + (hue - 100) + ",70%,60%,.2)");
+      grd.addColorStop(1, "hsla(" + hue + ",70%,60%,0)");
+      g.fillStyle = grd; g.fillRect(x, 0, 2, h);
+    }
+    // 어두운 먼지 줄기
+    g.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 70; i++) { const x = (i / 70) * w + Math.sin(i) * 9, y = h * (0.45 + Math.sin(i * 1.7) * 0.08); g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y, 18 + (i % 5) * 6, 3 + (i % 3), 0.1, 0, Math.PI * 2); g.fill(); }
+  });
+  bandTex.wrapS = THREE.RepeatWrapping;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(258, 258, 70, 96, 1, true), new THREE.MeshBasicMaterial({ map: bandTex, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+  band.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
+  cosmos.add(band);
+  // 성운
   const cloud = (col, seed) => canvasTex(256, 256, (ctx, w) => {
     const rr = rng(seed);
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 30; i++) {
       const x = w * (0.32 + rr() * 0.36), y = w * (0.32 + rr() * 0.36), rad = w * (0.08 + rr() * 0.12);
       const grd = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      grd.addColorStop(0, col.replace("A", (0.1 + rr() * 0.12).toFixed(2))); grd.addColorStop(1, col.replace("A", "0"));
+      grd.addColorStop(0, col.replace("A", (0.1 + rr() * 0.14).toFixed(2))); grd.addColorStop(1, col.replace("A", "0"));
       ctx.fillStyle = grd; ctx.fillRect(0, 0, w, w);
     }
   });
-  [["rgba(150,90,220,A)", [-160, 90, -160], 260], ["rgba(70,160,200,A)", [180, 40, -120], 220], ["rgba(230,110,160,A)", [60, 150, 170], 240], ["rgba(120,100,240,A)", [-120, -60, 180], 260], ["rgba(240,180,110,A)", [200, -30, 120], 180]]
-    .forEach(([col, pos, size], i) => {
+  [["rgba(150,90,220,A)", -0.6, 0.05, 260], ["rgba(70,170,210,A)", 0.9, -0.06, 220], ["rgba(240,110,170,A)", 2.1, 0.04, 240], ["rgba(120,100,240,A)", 3.3, -0.03, 280], ["rgba(250,190,110,A)", 4.4, 0.06, 190], ["rgba(90,220,190,A)", 5.4, -0.05, 210]]
+    .forEach(([col, a, s, size], i) => {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloud(col, "neb" + i), fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
-      sp.position.set(...pos); sp.scale.set(size, size, 1); sp.material.rotation = i;
+      sp.position.copy(onBand(a, s, 240)); sp.scale.set(size, size, 1); sp.material.rotation = i;
       cosmos.add(sp);
     });
-  const ringTex = canvasTex(512, 512, (ctx, w) => {
-    const c = w / 2;
-    ctx.save(); ctx.translate(c, c); ctx.rotate(-0.35);
-    ctx.strokeStyle = "rgba(235,200,160,.35)"; ctx.lineWidth = 16; ctx.beginPath(); ctx.ellipse(0, 0, 230, 52, 0, Math.PI, Math.PI * 2); ctx.stroke();
-    const grd = ctx.createRadialGradient(-30, -30, 10, 0, 0, 120);
-    grd.addColorStop(0, "#f3d6a8"); grd.addColorStop(0.6, "#b07a5a"); grd.addColorStop(1, "#5a3a3a");
-    ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(0, 0, 120, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(235,200,160,.45)"; ctx.lineWidth = 16; ctx.beginPath(); ctx.ellipse(0, 0, 230, 52, 0, 0, Math.PI); ctx.stroke();
-    ctx.restore();
+
+  // ---- 행성들: 저마다 다른 재질 ----
+  const planetTex = (w, h, draw) => { const t = canvasTex(w, h, draw); t.wrapS = THREE.RepeatWrapping; return t; };
+  const n2 = (x, y, f) => noise(x * f, y * f) * 0.6 + noise(x * f * 2.3 + 7, y * f * 2.3) * 0.3 + noise(x * f * 5, y * f * 5 + 3) * 0.1;
+  const atmo = (radius, color, power = 2.6, strength = 1.2) => new THREE.Mesh(new THREE.SphereGeometry(radius * 1.12, 48, 32), new THREE.ShaderMaterial({
+    side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { c: { value: new THREE.Color(color) }, p: { value: power }, s: { value: strength } },
+    vertexShader: "varying vec3 n; varying vec3 vp; void main(){ n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vp = mv.xyz; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "uniform vec3 c; uniform float p; uniform float s; varying vec3 n; varying vec3 vp; void main(){ float f = pow(1.0 - abs(dot(normalize(-vp), -n)), p) * s; gl_FragColor = vec4(c * f, f); }",
+  }));
+  function addPlanet({ pos, radius, map, emissiveMap, emissive = 0x000000, roughness = 0.9, metalness = 0, atmosphere, ring, clouds, spin = 0.01, tilt = 0.3 }) {
+    const g = new THREE.Group();
+    g.position.copy(pos);
+    // 밤쪽도 무늬가 보이도록 자기 무늬로 은은하게 빛남
+    const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 40), new THREE.MeshStandardMaterial({ map, emissiveMap: emissiveMap || map, emissive: emissiveMap ? emissive : 0x4a4a52, roughness, metalness, fog: false }));
+    m.rotation.z = tilt;
+    g.add(m);
+    if (clouds) { const cl = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.02, 48, 32), new THREE.MeshStandardMaterial({ map: clouds, transparent: true, depthWrite: false, roughness: 1, fog: false })); cl.rotation.z = tilt; g.add(cl); m.userData.clouds = cl; }
+    if (atmosphere) g.add(atmo(radius, ...atmosphere));
+    if (ring) {
+      const rg = new THREE.RingGeometry(radius * 1.35, radius * 2.3, 96, 1);
+      const pos2 = rg.attributes.position, uv = rg.attributes.uv; // 고리 무늬가 반지름 방향으로 가도록 uv 다시
+      for (let i = 0; i < pos2.count; i++) uv.setXY(i, (Math.hypot(pos2.getX(i), pos2.getY(i)) - radius * 1.35) / (radius * 0.95), 0.5);
+      const rm = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ map: ring, color: 0xd8c8b0, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+      rm.rotation.x = Math.PI / 2 - 0.35; rm.rotation.y = 0.2;
+      g.add(rm);
+    }
+    cosmos.add(g);
+    planets.push({ mesh: m, spin });
+    return g;
+  }
+  // 1. 줄무늬 가스 행성 + 고리 (모래빛)
+  const gasTex = planetTex(512, 256, (g, w, h) => {
+    for (let y = 0; y < h; y++) {
+      const t = y / h, b = Math.sin(t * 38 + Math.sin(t * 9) * 2) * 0.5 + 0.5, k = n2(1, t * 20, 1);
+      g.fillStyle = `hsl(${28 + b * 14 - k * 10}, ${45 + b * 20}%, ${42 + b * 22 + k * 8}%)`; g.fillRect(0, y, w, 1);
+    }
+    for (let i = 0; i < 400; i++) { const x = (i * 97) % w, y = h * (0.2 + (i % 13) / 20); g.fillStyle = "rgba(255,240,220,.05)"; g.fillRect(x, y, 40, 2); }
+    g.fillStyle = "rgba(190,90,60,.7)"; g.beginPath(); g.ellipse(w * 0.62, h * 0.6, 26, 11, 0, 0, Math.PI * 2); g.fill(); // 큰 소용돌이
   });
-  const ringed = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, fog: false, depthWrite: false, transparent: true }));
-  ringed.position.set(-190, 70, -150); ringed.scale.set(90, 90, 1);
-  cosmos.add(ringed);
+  const ringTex = canvasTex(256, 8, (g, w, h) => { for (let x = 0; x < w; x++) { const a = (0.25 + 0.55 * Math.abs(Math.sin(x * 0.21) * Math.sin(x * 0.043))) * (x > w * 0.42 && x < w * 0.47 ? 0.1 : 1); g.fillStyle = `rgba(235,${205 + (x % 20)},170,${a})`; g.fillRect(x, 0, 1, h); } });
+  addPlanet({ pos: new THREE.Vector3(-170, 70, -140), radius: 30, map: gasTex, ring: ringTex, roughness: 0.95, spin: 0.02, tilt: 0.35, atmosphere: [0xffd9a0, 3, 0.8] });
+  // 2. 푸른 바다 행성 + 구름 + 대기
+  const oceanTex = planetTex(512, 256, (g, w, h) => {
+    const img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = n2(Math.cos((x / w) * Math.PI * 2) * 3 + 10, y / h * 6 + Math.sin((x / w) * Math.PI * 2) * 3, 1), land = k > 0.58, i = (y * w + x) * 4;
+      const ice = Math.abs(y / h - 0.5) > 0.42;
+      const c = ice ? [235, 240, 250] : land ? [70 + k * 80, 120 + k * 50, 70] : [20, 60 + k * 60, 130 + k * 70];
+      img.data.set([c[0], c[1], c[2], 255], i);
+    }
+    g.putImageData(img, 0, 0);
+  });
+  const cloudTex = planetTex(512, 256, (g, w, h) => {
+    const img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = n2(x / w * 8 + 30, y / h * 4, 1); img.data.set([255, 255, 255, Math.max(0, (k - 0.5) * 2.4) * 255], (y * w + x) * 4); }
+    g.putImageData(img, 0, 0);
+  });
+  addPlanet({ pos: new THREE.Vector3(150, 40, -170), radius: 20, map: oceanTex, clouds: cloudTex, roughness: 0.55, metalness: 0.1, spin: 0.03, tilt: 0.4, atmosphere: [0x7ab8ff, 2.2, 1.5] });
+  // 3. 용암 행성: 어두운 바위 사이로 빛나는 금
+  const lavaBase = planetTex(512, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = n2(x / w * 10 + 50, y / h * 5, 1); img.data.set([40 + k * 40, 26 + k * 20, 24 + k * 16, 255], (y * w + x) * 4); } g.putImageData(img, 0, 0); });
+  const lavaGlow = planetTex(512, 256, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = n2(x / w * 10 + 50, y / h * 5, 1), crack = Math.max(0, 1 - Math.abs(k - 0.5) * 14); img.data.set([255 * crack, 120 * crack, 30 * crack, 255], (y * w + x) * 4); } g.putImageData(img, 0, 0); });
+  addPlanet({ pos: new THREE.Vector3(120, 35, 170), radius: 14, map: lavaBase, emissiveMap: lavaGlow, emissive: 0xffffff, roughness: 0.8, spin: 0.015, atmosphere: [0xff7a3a, 3, 1] });
+  // 4. 얼음 행성: 반짝이는 표면과 갈라진 선
+  const iceTex = planetTex(512, 256, (g, w, h) => {
+    const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, "#e8f4ff"); grd.addColorStop(0.5, "#a9cbe8"); grd.addColorStop(1, "#e3f0ff"); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(60,100,150,.5)"; g.lineWidth = 1.2; const rr = rng("ice");
+    for (let i = 0; i < 60; i++) { let x = rr() * w, y = rr() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (rr() - 0.5) * 40; y += (rr() - 0.5) * 20; g.lineTo(x, y); } g.stroke(); }
+  });
+  addPlanet({ pos: new THREE.Vector3(-120, 25, 185), radius: 12, map: iceTex, roughness: 0.25, metalness: 0.3, spin: 0.02, atmosphere: [0xcfe8ff, 2.5, 1.1] });
+  // 5. 보랏빛 수정 달 (각진 면)
+  const crystal = new THREE.Mesh(new THREE.IcosahedronGeometry(7, 1), new THREE.MeshStandardMaterial({ color: 0xb08cff, roughness: 0.15, metalness: 0.6, flatShading: true, emissive: 0x3a1a70, fog: false }));
+  crystal.position.set(-150, 110, 90);
+  cosmos.add(crystal); crystal.add(atmo(7, 0xc9a0ff, 2, 1.4));
+  planets.push({ mesh: crystal, spin: 0.05 });
+  // 6. 분화구 달
+  const moonTex = planetTex(256, 128, (g, w, h) => { g.fillStyle = "#9a958c"; g.fillRect(0, 0, w, h); const rr = rng("crater"); for (let i = 0; i < 90; i++) { const x = rr() * w, y = rr() * h, rad = 1 + rr() * 7; g.fillStyle = "rgba(60,55,50,.35)"; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill(); g.fillStyle = "rgba(230,225,215,.25)"; g.beginPath(); g.arc(x - rad * 0.3, y - rad * 0.3, rad * 0.6, 0, Math.PI * 2); g.fill(); } });
+  addPlanet({ pos: new THREE.Vector3(-125, 60, -120).multiplyScalar(1.05), radius: 5, map: moonTex, spin: 0.01 });
+  // 7. 장밋빛 작은 행성
+  const roseTex = planetTex(256, 128, (g, w, h) => { const img = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = n2(x / w * 6 + 80, y / h * 3, 1); img.data.set([200 + k * 55, 120 + k * 50, 150 + k * 40, 255], (y * w + x) * 4); } g.putImageData(img, 0, 0); });
+  addPlanet({ pos: new THREE.Vector3(200, 120, 60), radius: 9, map: roseTex, roughness: 0.7, spin: 0.025, atmosphere: [0xffb0d0, 2.4, 1.2] });
+  // 행성 빛: 우주에만 있는 은은한 빛 하나
+  const cosmicLight = new THREE.DirectionalLight(0xfff0e0, 1.6);
+  cosmicLight.position.set(1, 0.6, 0.8);
+  cosmos.add(cosmicLight, cosmicLight.target);
 }
 
 // ---------- 빛 ----------
@@ -309,6 +411,7 @@ function applySky() {
 let onSky = null;
 
 // ---------- 나무, 바위, 풀 ----------
+const simpleTrees = [], treeSpots = []; // 블렌더 나무가 오면 바꿔 끼움
 const obstacles = []; // { x, z, r }
 function freeSpot(x, z, clear) {
   if (Math.hypot(x, z) < 22) return false;
@@ -356,6 +459,7 @@ function freeSpot(x, z, clear) {
   pines.count = pi; rounds.count = ri;
   addWind(pines.material, 0.07); addWind(rounds.material, 0.05);
   for (const m of [trunks, pines, rounds]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
+  simpleTrees.push(trunks, pines, rounds); treeSpots.push(...spots);
 
   const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), mat(0x6a6a70, { flatShading: true }), 130);
   let k = 0;
@@ -427,9 +531,10 @@ function stonePlace(c, i) { // i번째 돌의 자리 (같은 돌탑이면 늘 �
   const a = r() * Math.PI * 2, d = 0.8 + r() * 1.2, s = 0.1 + r() * 0.1;
   return { x: Math.cos(a) * d, y: s * 0.35, z: Math.sin(a) * d, s: [s, s * 0.5, s * 0.85], ry: r() * 6 };
 }
+let stoneShape = stoneGeo; // 블렌더 조약돌이 오면 바뀜
 function addStone(c, i, drop) {
   const p = stonePlace(c, i);
-  const m = new THREE.Mesh(stoneGeo, stoneMats[Math.floor(rng(c.id + i)() * stoneMats.length)]);
+  const m = new THREE.Mesh(stoneShape, stoneMats[Math.floor(rng(c.id + i)() * stoneMats.length)]);
   m.scale.set(...p.s); m.rotation.y = p.ry;
   m.position.set(p.x, drop ? p.y + 6 : p.y, p.z);
   m.castShadow = m.receiveShadow = true;
@@ -491,7 +596,7 @@ for (const g of groups) {
 const cairnById = Object.fromEntries(cairns.map(c => [c.id, c]));
 
 // ---------- 빈터마다 모닥불과 통나무 의자 (쉬기를 누르면 가까운 자리에 앉음) ----------
-const fires = [], seats = [];
+const fires = [], seats = [], seatLogs = [];
 const flameTex = canvasTex(64, 128, (g, w, h) => {
   const grd = g.createRadialGradient(w / 2, h * 0.72, 2, w / 2, h * 0.6, h * 0.5);
   grd.addColorStop(0, "rgba(255,250,220,1)"); grd.addColorStop(0.25, "rgba(255,200,90,.95)"); grd.addColorStop(0.6, "rgba(240,110,40,.5)"); grd.addColorStop(1, "rgba(200,60,20,0)");
@@ -504,7 +609,7 @@ function addFire(x, z, light, seatAngles) {
   grp.position.set(x, y, z);
   const ring = stoneMats[1], r = rng("fire" + x);
   for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2, m = new THREE.Mesh(stoneGeo, stoneMats[i % stoneMats.length]);
+    const a = (i / 9) * Math.PI * 2, m = new THREE.Mesh(stoneShape, stoneMats[i % stoneMats.length]);
     m.position.set(Math.cos(a) * 0.75, 0.08, Math.sin(a) * 0.75); m.scale.set(0.2, 0.13, 0.17); m.rotation.y = r() * 6;
     m.castShadow = true; grp.add(m);
   }
@@ -531,6 +636,7 @@ function addFire(x, z, light, seatAngles) {
     const log = new THREE.Mesh(logGeo, logMat);
     log.rotation.z = Math.PI / 2; log.rotation.y = a;
     log.position.set(sx, heightAt(sx, sz) + 0.26, sz); log.castShadow = log.receiveShadow = true;
+    log.userData.seat = a; seatLogs.push(log);
     scene.add(log);
     seats.push({ x: x + Math.sin(a) * 2.15, z: z + Math.cos(a) * 2.15, face: a, fire: { x, z } });
   }
@@ -646,7 +752,8 @@ const lampReflections = [];
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 32), dark);
   rim.rotation.x = Math.PI / 2; rim.scale.set(0.75, 1.9, 1);
   boat.add(hull, rim);
-  for (const z of [-0.6, 0.5]) { const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.3), wood); seat.position.set(0, -0.1, z); boat.add(seat); }
+  boat.userData.simple = [hull, rim];
+  for (const z of [-0.6, 0.5]) { const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.3), wood); seat.position.set(0, -0.1, z); boat.add(seat); boat.userData.simple.push(seat); }
   const bl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe2a8 }));
   bl.position.set(0, 0.35, -1.6); boat.add(bl);
   boat.position.set(DOCK.x1 + 1.3, WATER_Y + 0.25, DOCK.z1 - 1.5);
@@ -736,6 +843,56 @@ for (let i = 0; i < TRAIL; i++) trailPos.set([state.x, -10, state.z], i * 3);
 
 // ---------- 블렌더 에셋 ----------
 const loader = new THREE.GLTFLoader();
+
+// 블렌더로 만든 모델 (assets/room/make_assets.py → *.glb). 못 불러오면 지금의 단순한 모양 그대로
+const vcol = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, ...o });
+function loadGeo(name) {
+  return new Promise(res => loader.load("/assets/room/" + name + ".glb", g => {
+    const m = g.scene.getObjectByName(name);
+    if (!m || !m.geometry) return res(null);
+    const geo = m.geometry;
+    geo.computeVertexNormals();
+    res(geo);
+  }, undefined, () => res(null)));
+}
+loadGeo("tree_pine").then(pineGeo => loadGeo("tree_round").then(roundGeo => {
+  if (!pineGeo || !roundGeo) return;
+  const tall = treeSpots.filter(sp => sp[3] < 0.65), wide = treeSpots.filter(sp => sp[3] >= 0.65);
+  const dummy = new THREE.Object3D(), tint = new THREE.Color();
+  const make = (geo, list, m, hue) => {
+    const im = new THREE.InstancedMesh(geo, m, list.length);
+    list.forEach(([x, z, s, kind], i) => {
+      dummy.position.set(x, heightAt(x, z), z); dummy.rotation.set(0, kind * 40, 0);
+      dummy.scale.set(s * 0.95, s * (0.9 + kind * 0.25), s * 0.95); dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+      im.setColorAt(i, tint.setHSL(hue + (kind - 0.5) * 0.06, 0.2, 0.72 + kind * 0.16));
+    });
+    im.castShadow = im.receiveShadow = true;
+    scene.add(im);
+  };
+  const pm = vcol({ flatShading: true }), rm = vcol();
+  addWind(pm, 0.03, -1.3); addWind(rm, 0.035, -1.8);
+  make(pineGeo, tall, pm, 0.3); make(roundGeo, wide, rm, 0.22);
+  for (const m of simpleTrees) scene.remove(m);
+}));
+loadGeo("pebble").then(geo => {
+  if (!geo) return;
+  geo.scale(1, 2, 1 / 0.86); // 지금 돌 크기 규칙(반지름 1 구)에 맞춤
+  scene.traverse(o => { if (o.isMesh && o.geometry === stoneGeo) o.geometry = geo; });
+  stoneShape = geo;
+});
+loadGeo("log_seat").then(geo => {
+  if (!geo) return;
+  const m = vcol();
+  for (const log of seatLogs) { log.geometry = geo; log.material = m; log.rotation.set(0, log.userData.seat, 0); log.position.y -= 0.26; }
+});
+loadGeo("boat").then(geo => {
+  if (!geo) return;
+  for (const o of boat.userData.simple) boat.remove(o);
+  const m = new THREE.Mesh(geo, vcol({ side: THREE.DoubleSide }));
+  m.position.y = -0.38; m.castShadow = true;
+  boat.add(m);
+});
 for (const m of MODELS) {
   loader.load(m.url, gltf => {
     const obj = gltf.scene;
@@ -1788,6 +1945,7 @@ renderer.setAnimationLoop(() => {
     lampReflections.forEach((m, i) => { m.scale.x = 1 + Math.sin(t * 2.3 + i) * 0.25; m.material.opacity = (0.45 + Math.sin(t * 3.1 + i * 2) * 0.1) * (1 - dayK * 0.7); });
   }
   if (!reduce) wishStar.material.rotation = Math.sin(t * 0.3) * 0.1;
+  if (world.star) for (const pl of planets) { pl.mesh.rotation.y += dt * pl.spin; if (pl.mesh.userData.clouds) pl.mesh.userData.clouds.rotation.y += dt * pl.spin * 1.4; }
   if (!world.star) {
     boat.position.y = WATER_Y + 0.25 + Math.sin(t * 1.1) * 0.05;
     boat.rotation.z = Math.sin(t * 0.9) * 0.04; boat.rotation.x = Math.sin(t * 0.7 + 1) * 0.02;
