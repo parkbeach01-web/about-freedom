@@ -29,7 +29,7 @@ og_image: /images/vision-pier.jpg
           <button class="nick-chip music-btn" type="button" id="music-btn" aria-pressed="false">♪ 소리 켜기</button>
         </div>
         <p class="forest-online" id="forest-online" hidden></p>
-        <p class="room3d-hint" id="room3d-hint"><span class="hint-key">W S</span> 걷기 · <span class="hint-key">A D</span> 돌기 · <span class="hint-key">Space</span> 날기 · <span class="hint-key">E</span> 돌 올리기</p>
+        <p class="room3d-hint" id="room3d-hint"><span class="hint-key">W S</span> 걷기 · <span class="hint-key">Shift</span> 빠르게 · <span class="hint-key">A D</span> 돌기 · <span class="hint-key">Space</span> 날기 · <span class="hint-key">E</span> 돌 올리기</p>
       </header>
 
       <button class="forest-prompt btn btn-star" type="button" id="forest-prompt" hidden></button>
@@ -46,7 +46,7 @@ og_image: /images/vision-pier.jpg
         <details class="forest-map" id="forest-map">
           <summary>돌탑 목록</summary>
           <div class="forest-map-body">
-            <p class="forest-map-lead">단어를 누르면 그 돌탑 앞으로 가요.</p>
+            
             <button class="text-btn go-dock" type="button" id="go-dock">물가의 나루터로 가기 →</button>
             <ul class="word-groups" id="room-wall">
 {{ROOM_WORDS}}
@@ -70,6 +70,7 @@ og_image: /images/vision-pier.jpg
 
     <div class="joy" id="joy" aria-hidden="true"><span class="joy-knob"></span></div>
     <div class="soul-actions" id="soul-actions" aria-label="영혼 행동">
+      <button type="button" data-act="dash" title="빠르게 (Shift)"><span>»</span>빠르게<kbd>Shift</kbd></button>
       <button type="button" data-act="fly" title="날기 (Space 누르고 있으면 오르기, C 내리기)"><span>☁</span>날기<kbd>Space</kbd></button>
       <button type="button" data-act="rest" title="쉬기 (R)"><span>☾</span>쉬기<kbd>R</kbd></button>
       <button type="button" data-act="glow" title="빛 퍼뜨리기 (F)"><span>✦</span>빛<kbd>F</kbd></button>
@@ -98,7 +99,7 @@ og_image: /images/vision-pier.jpg
           <span class="note-count" id="n-count">0 / 140</span>
         </div>
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <p class="note-hint">올린 돌은 바로 돌탑에 쌓이고 누구나 읽을 수 있어요. 연락처나 링크는 적을 수 없어요.</p>
+        <p class="note-hint">연락처·링크는 적을 수 없어요.</p>
         <p class="room-status" role="status" id="n-status"></p>
         <div class="note-actions">
           <button class="btn btn-star" type="submit">돌 올리기</button>
@@ -119,7 +120,7 @@ og_image: /images/vision-pier.jpg
       <p class="eyebrow">소원의 별</p>
       <div id="wish-write">
         <h2 id="wish-title">소원 빌기</h2>
-        <p class="board-q">마음에 품은 소원을 적어 주세요. 작은 빛이 되어 이 별에 떠 있게 되고, 모두의 하늘에 별똥별이 떨어져요.</p>
+        <p class="board-q">마음에 품은 소원을 적어 주세요.</p>
         <form class="note-form" id="wish-form" novalidate>
           <label class="sr" for="w-text">소원</label>
           <textarea id="w-text" name="text" maxlength="80" rows="3" placeholder="나의 소원은..."></textarea>
@@ -129,7 +130,7 @@ og_image: /images/vision-pier.jpg
             <span class="note-count" id="w-count">0 / 80</span>
           </div>
           <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <p class="note-hint">빈 소원은 누구나 읽을 수 있어요. 연락처나 링크는 적을 수 없어요.</p>
+          <p class="note-hint">연락처·링크는 적을 수 없어요.</p>
           <p class="room-status" role="status" id="w-status"></p>
           <div class="note-actions"><button class="btn btn-star" type="submit">소원 빌기</button></div>
         </form>

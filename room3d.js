@@ -299,8 +299,8 @@ const planets = [];
     m.rotation.z = tilt;
     g.add(m);
     if (clouds) { const cl = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.02, 48, 32), new THREE.MeshStandardMaterial({ map: clouds, transparent: true, depthWrite: false, roughness: 1, fog: false })); cl.rotation.z = tilt; g.add(cl); m.userData.clouds = cl; }
-    if (atmosphere) g.add(atmo(radius, ...atmosphere));
-    if (ring) {
+    // 대기 테두리(띠)는 사용자 요청으로 뺌
+    if (false && ring) { // 고리도 뺌
       const rg = new THREE.RingGeometry(radius * 1.35, radius * 2.3, 96, 1);
       const pos2 = rg.attributes.position, uv = rg.attributes.uv; // 고리 무늬가 반지름 방향으로 가도록 uv 다시
       for (let i = 0; i < pos2.count; i++) uv.setXY(i, (Math.hypot(pos2.getX(i), pos2.getY(i)) - radius * 1.35) / (radius * 0.95), 0.5);
@@ -354,7 +354,7 @@ const planets = [];
   // 5. 보랏빛 수정 달 (각진 면)
   const crystal = new THREE.Mesh(new THREE.IcosahedronGeometry(7, 1), new THREE.MeshStandardMaterial({ color: 0xb08cff, roughness: 0.15, metalness: 0.6, flatShading: true, emissive: 0x3a1a70, fog: false }));
   crystal.position.set(-150, 110, 90);
-  cosmos.add(crystal); crystal.add(atmo(7, 0xc9a0ff, 2, 1.4));
+  cosmos.add(crystal);
   planets.push({ mesh: crystal, spin: 0.05 });
   // 6. 분화구 달
   const moonTex = planetTex(256, 128, (g, w, h) => { g.fillStyle = "#9a958c"; g.fillRect(0, 0, w, h); const rr = rng("crater"); for (let i = 0; i < 90; i++) { const x = rr() * w, y = rr() * h, rad = 1 + rr() * 7; g.fillStyle = "rgba(60,55,50,.35)"; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill(); g.fillStyle = "rgba(230,225,215,.25)"; g.beginPath(); g.arc(x - rad * 0.3, y - rad * 0.3, rad * 0.6, 0, Math.PI * 2); g.fill(); } });
@@ -415,7 +415,7 @@ function applySky() {
   const az = (h / 24) * Math.PI * 2;
   sun.position.set(Math.sin(az) * 240, Math.max(-0.3, sunAlt) * 200, -Math.cos(az) * 160 - 60);
   sun.visible = !P && sunAlt > -0.12;
-  wishStar.visible = !P; wishStar.material.opacity = 1 - dayK * 0.55;
+  wishStar.visible = !P; wishStarBase = 1 - dayK * 0.55;
   planet.visible = !!P; cosmos.visible = !!P;
   if (P || dayK < 0.5) lightDir.set(-30, 60, -50); else lightDir.copy(sun.position).normalize().multiplyScalar(80).setY(Math.max(30, sun.position.y * 0.4));
   if (typeof onSky === "function") onSky();
@@ -466,7 +466,7 @@ function freeSpot(x, z, clear) {
       dummy.updateMatrix(); rounds.setMatrixAt(ri, dummy.matrix);
       rounds.setColorAt(ri++, tint.setHSL(0.28 + kind * 0.08, 0.3, 0.2 + kind * 0.05));
     }
-    obstacles.push({ x, z, r: 0.45 * s + 0.35 });
+    obstacles.push({ x, z, r: 0.22 * s + 0.22 }); // 줄기 둘레만 막음 → 나무 사이로 매끄럽게 지나감
   });
   pines.count = pi; rounds.count = ri;
   addWind(pines.material, 0.07); addWind(rounds.material, 0.05);
@@ -481,7 +481,6 @@ function freeSpot(x, z, clear) {
     const s = 0.3 + r() * 0.9;
     dummy.position.set(x, heightAt(x, z) + s * 0.2, z); dummy.rotation.set(r() * 3, r() * 3, r() * 3);
     dummy.scale.set(s * 1.3, s * 0.7, s); dummy.updateMatrix(); rocks.setMatrixAt(k++, dummy.matrix);
-    if (s > 0.6) obstacles.push({ x, z, r: s });
   }
   rocks.count = k; rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks);
 
@@ -491,7 +490,7 @@ function freeSpot(x, z, clear) {
   let gi = 0;
   for (let i = 0; i < N * 3 && gi < N; i++) {
     const a = r() * Math.PI * 2, d = 4 + r() * 100, x = Math.sin(a) * d, z = Math.cos(a) * d;
-    if (pathAmount(x, z) > 0.4 || heightAt(x, z) < WATER_Y + 0.15) continue;
+    if (pathAmount(x, z) > 0.4 || (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 && heightAt(x, z) < WATER_Y + 0.15)) continue;
     const s = 0.5 + r() * 0.8;
     dummy.position.set(x, heightAt(x, z), z); dummy.rotation.set((r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5);
     dummy.scale.set(s, s, s); dummy.updateMatrix(); grass.setMatrixAt(gi, dummy.matrix);
@@ -562,7 +561,7 @@ function placeLabel(c) {
 }
 function refreshLabel(c) {
   const old = c.label;
-  const sp = label(c.word, { size: 0.9, sub: c.count ? "돌 " + c.count + "개" : "첫 돌을 기다려요" });
+  const sp = label(c.word, { size: 0.9, sub: c.count ? "돌 " + c.count + "개" : "" });
   sp.position.copy(old.position);
   sp.material.opacity = old.material.opacity;
   c.group.remove(old); old.material.map.dispose(); old.material.dispose();
@@ -593,7 +592,7 @@ for (const g of groups) {
     grp.position.set(x, heightAt(x, z), z);
     scene.add(grp);
     const c = { id: w.id, word: w.word, btn: w.btn, x, z, group: grp, stones: [], count: 0, g };
-    c.label = label(w.word, { size: 0.9, sub: "첫 돌을 기다려요" });
+    c.label = label(w.word, { size: 0.9 });
     c.label.position.set(0, 1.6, 0);
     grp.add(c.label);
     for (let k = 0; k < BASE; k++) addStone(c, k, false);
@@ -772,7 +771,7 @@ const lampReflections = [];
   // 밧줄
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 4), mat(0xc9b48a));
   rope.position.set(DOCK.x1 + 0.6, DOCK.y - 0.25, DOCK.z1 - 1.8); rope.rotation.z = 1.25; scene.add(rope);
-  const sign = label("나루터", { size: 1.3, sub: "잠시 물가에 앉아 가요" });
+  const sign = label("나루터", { size: 1.3 });
   sign.position.set(-2.2, 2.6, DOCK.z0 - 0.5);
   scene.add(sign);
 }
@@ -1032,13 +1031,13 @@ function readStone(c, i) {
   const note = notes[k], mesh = note ? c.stones[BASE + k] : null, old = mesh && mesh.material;
   if (mesh) mesh.material = glowStone;
   reading3 = { c, k, note };
-  if (!note) return whisper({ meta: c.word, text: "아직 비어 있는 돌탑이에요.", by: "첫 돌을 올려 주세요.", acts: [{ label: "내 돌 올리기", cls: "whisper-cheer", on: () => writeStone(c) }], ms: 6000 });
+  if (!note) return whisper({ meta: c.word, text: "아직 비어 있어요.", by: "", acts: [{ label: "내 돌 올리기", cls: "whisper-cheer", on: () => writeStone(c) }], ms: 6000 });
   const acts = [];
   if (!(window.ROOM_MINE && window.ROOM_MINE(note.id))) acts.push({ label: "신고", cls: "whisper-faint", on: b => {
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 신고돼요"; return; }
     window.ROOM_REPORT(note.id); b.disabled = true; b.textContent = "신고했어요. 살펴볼게요.";
   } });
-  whisper({ meta: c.word + " · " + notes.length + "개의 돌 중 하나", text: note.text, by: (note.name || "이름 없이") + " · " + ago(note.t), acts, ms: 8000,
+  whisper({ meta: c.word, text: note.text, by: (note.name || "이름 없이") + " · " + ago(note.t), acts, ms: 8000,
     onEnd: () => { if (mesh && mesh.material === glowStone) mesh.material = old; } });
 }
 
@@ -1105,7 +1104,7 @@ document.addEventListener("room:counts", e => { // room.js가 정의를 불러�
 document.addEventListener("room:note", e => { // 방금 올린 돌은 위에서 떨어지게
   const c = cairnById[e.detail.concept];
   if (!c) return;
-  toast("돌을 올렸어요. 다른 사람의 돌도 하나씩 눌러 읽어 보세요.");
+  toast("돌을 올렸어요 ✦");
   pendingDrop.add(c.id);
   setTimeout(() => {
     addStone(c, c.stones.length, true);
@@ -1117,7 +1116,8 @@ document.addEventListener("room:note", e => { // 방금 올린 돌은 위에서 
 });
 
 // ---------- 영혼 행동: 뛰기, 쉬기, 빛 퍼뜨리기, 인사 ----------
-const action = { seated: false, flying: false, alt: 0, altTarget: 0, climb: 0, glow: -1, wave: -1, resting: false, rest: 0 };
+const action = { seated: false, flying: false, alt: 0, altTarget: 0, climb: 0, glow: -1, wave: -1, resting: false, rest: 0, dash: false };
+let dashK = 0, baseFov = 60;
 const updown = document.getElementById("soul-updown");
 updown.querySelectorAll("button").forEach(b => {
   const d = Number(b.dataset.dir);
@@ -1145,10 +1145,10 @@ function doAction(a) {
         state.x = best.x; state.z = best.z; state.vx = state.vz = 0;
         state.heading = best.face; cam.yaw = best.face;
         action.seated = true;
-        toast("모닥불 곁에 앉았어요. 움직이면 다시 일어나요.");
       }
     }
   }
+  else if (a === "dash") { action.dash = !action.dash; }
   else if (a === "fly") {
     action.resting = false;
     action.flying = !action.flying;
@@ -1166,7 +1166,7 @@ function doAction(a) {
       }
     }
   }
-  actButtons.forEach(b => b.classList.toggle("is-on", (b.dataset.act === "rest" && action.resting) || (b.dataset.act === "fly" && action.flying)));
+  actButtons.forEach(b => b.classList.toggle("is-on", (b.dataset.act === "rest" && action.resting) || (b.dataset.act === "fly" && action.flying) || (b.dataset.act === "dash" && action.dash)));
   updown.hidden = !action.flying;
 }
 actButtons.forEach(b => b.addEventListener("click", () => { doAction(b.dataset.act); b.blur(); }));
@@ -1179,7 +1179,7 @@ function updateActions(dt) {
     const v = rising ? 8 : diving ? -10 : -4.5;
     action.altTarget = Math.max(0, Math.min(world.star ? 18 : 46, action.altTarget + v * dt));
     if (!world.star && rising && action.altTarget >= WARP_ALT) warp(true); // 숲 위 끝까지 오르면 소원의 별로
-    if (!world.star && rising && action.altTarget > 24) nudge("계속 오르면 소원의 별에 닿아요 ✦");
+    if (!world.star && rising && action.altTarget > 24) nudge("더 높이 ✦");
     if (action.altTarget <= 0.05 && action.alt < 0.6) doAction("fly");
   }
   cam.tilt += (((action.flying && (keys.has(" ") || action.climb > 0)) ? 1 : 0) - cam.tilt) * Math.min(1, dt * 2.2); // 오를 때 화면이 위로
@@ -1340,6 +1340,9 @@ function updateOthers(dt, t) {
 
 // ---------- 소원의 별 ----------
 // 숲 위로 끝까지 날아오르면 닿는 작은 별. 떠 있는 빛 하나 = 누군가의 소원 (Supabase wishes 한 줄)
+// 소원의 별 밝기: 처음엔 거의 꺼져 있고, 소원이 모일수록 밝아짐
+let starK = 0, starKTarget = 0, wishStarBase = 1;
+const glowParts = {};
 const starWorld = new THREE.Group();
 starWorld.position.y = STAR_Y;
 scene.add(starWorld);
@@ -1359,7 +1362,7 @@ const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
   top.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   top.computeVertexNormals();
   const topMesh = new THREE.Mesh(top, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x0c0820, emissiveIntensity: 0.5 }));
-  topMesh.receiveShadow = true;
+  topMesh.receiveShadow = true; glowParts.top = topMesh;
   starWorld.add(topMesh);
   // 섬 아랫면: 울퉁불퉁한 바위 뿌리
   const under = new THREE.ConeGeometry(ISLAND_R, 22, 48, 8, true);
@@ -1382,7 +1385,7 @@ const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
     flowers.setMatrixAt(fi, dummy.matrix);
     flowers.setColorAt(fi++, tint.setHSL([0.12, 0.6, 0.85, 0.95][Math.floor(r() * 4)], 0.7, 0.72));
   }
-  flowers.count = fi;
+  flowers.count = fi; glowParts.flowers = flowers;
   starWorld.add(flowers);
   // 가운데 소원 우물
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.32, 12, 40), mat(0x9a94b8, { roughness: 0.5 }));
@@ -1391,7 +1394,8 @@ const starObstacles = [{ x: 0, z: 0, r: 2.1 }];
   water.rotation.x = -Math.PI / 2; water.position.y = 0.9;
   const wellLight = vlight(0xffd98a, 26, 22, 1.4);
   wellLight.position.y = STAR_Y + 2.2;
-  const title = label("소원의 별", { size: 2, sub: "빛 하나가 소원 하나예요" });
+  Object.assign(glowParts, { water, wellLight });
+  const title = label("소원의 별", { size: 2 });
   title.position.y = 6.2;
   starWorld.add(rim, water, title);
 }
@@ -1404,7 +1408,8 @@ const DUST = 500, dustPos = new Float32Array(DUST * 3), dustSeed = [];
 }
 const dustGeo = new THREE.BufferGeometry();
 dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-starWorld.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ map: glowTex, color: 0xd8ccff, size: 0.35, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })));
+glowParts.dust = new THREE.PointsMaterial({ map: glowTex, color: 0xd8ccff, size: 0.35, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
+starWorld.add(new THREE.Points(dustGeo, glowParts.dust));
 let ambientShot = 6;
 
 // 소원 빛들
@@ -1426,6 +1431,7 @@ function addWish(w, fromWell) {
   wishes.set(w.id, o);
   lanterns.push(o);
   wishClickable.push(sp);
+  starKTarget = 1 - Math.exp(-lanterns.length / 25);
 }
 const SB = window.ROOM_SB, DEMO = params.has("demo");
 const sbHeaders = () => Object.assign({ apikey: SB.key }, SB.key.startsWith("sb_") ? {} : { Authorization: "Bearer " + SB.key });
@@ -1445,7 +1451,19 @@ async function loadWishes() {
     });
   } catch (e) { console.warn("소원을 불러오지 못했어요", e); }
 }
-let wishesLoaded = false;
+let wishesLoaded = true;
+loadWishes(); // 숲 하늘의 별 밝기도 소원 수를 따르므로 처음부터 불러옴
+function applyStarGlow(dt) {
+  starK += (starKTarget - starK) * Math.min(1, dt * 0.8);
+  const k = starK, g = glowParts;
+  wishStar.material.opacity = wishStarBase * (0.04 + 0.96 * k);
+  wishStar.scale.setScalar(12 + 22 * k);
+  if (g.top) { g.top.material.emissiveIntensity = 0.08 + 0.7 * k; g.top.material.color.setScalar(0.4 + 0.6 * k); }
+  if (g.flowers) g.flowers.material.color.setScalar(0.12 + 0.88 * k);
+  if (g.water) g.water.material.opacity = 0.12 + 0.73 * k;
+  if (g.wellLight) g.wellLight.intensity = 3 + 23 * k;
+  if (g.dust) g.dust.opacity = 0.12 + 0.68 * k;
+}
 function pickWish(e) {
   const r = canvas.getBoundingClientRect();
   ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -1487,7 +1505,7 @@ function readWish(w) { // 창 대신 화면에 글귀만 잠깐
     { label: "🙏 " + (w.prays || 0), cls: "whisper-cheer" + (cheered.includes("pray") ? " is-on" : ""), title: "함께 빌어 주기", on: b => cheer(w, "pray", b) },
   ];
   if (!reportedWishes().includes(w.id)) acts.push({ label: "신고", cls: "whisper-faint", on: b => reportWish(w, b) });
-  whisper({ meta: "누군가 빈 소원", text: w.body, by: (w.name ? w.name : "이름 없이") + " · " + ago(w.t), acts, ms: 9000 });
+  whisper({ meta: "", text: w.body, by: (w.name ? w.name : "이름 없이") + " · " + ago(w.t), acts, ms: 9000 });
 }
 const cheersOf = id => { try { return (JSON.parse(localStorage.getItem("room-wish-cheered")) || {})[id] || []; } catch (e) { return []; } };
 function cheer(w, kind, b) {
@@ -1535,13 +1553,12 @@ wForm.addEventListener("submit", async e => {
     addWish({ id, body, name, t: Date.now() }, true);
     shootingStar(true);
     net.wish();
-    toast("소원이 빛이 되어 떠올랐어요. 모두의 하늘에 별똥별이 떨어져요.");
+    toast("소원이 빛이 되었어요 ✦");
   } catch (err) { fail("소원을 보내지 못했어요. 잠시 뒤 다시 해 주세요."); }
   btn.disabled = false;
 });
 function onOtherWish() {
   shootingStar(false);
-  toast("누군가 소원을 빌었어요 ✦");
   if (wishesLoaded) setTimeout(loadWishes, 900);
 }
 
@@ -1629,7 +1646,6 @@ function warp(toStar) {
     warpEl.classList.remove("is-on");
     setTimeout(() => { warpEl.hidden = true; }, 900);
     warping = false;
-    toast(toStar ? "소원의 별이에요. 떠 있는 빛 가까이 가면 누군가의 소원을 읽을 수 있어요." : "다시 생각의 숲이에요.");
   }, 1000);
 }
 leaveBtn.addEventListener("click", () => { leaveBtn.blur(); warp(false); });
@@ -1652,7 +1668,7 @@ function wishLabel(w) {
   labelFor = w;
   if (!w) return;
   const short = w.body.length > 15 ? w.body.slice(0, 14) + "…" : w.body;
-  lanternLabel = label(short, { size: 0.8, sub: w.name ? w.name + "의 소원" : "누군가의 소원" });
+  lanternLabel = label(short, { size: 0.8, sub: w.name || "" });
   starWorld.add(lanternLabel);
 }
 
@@ -1764,19 +1780,25 @@ const music = (() => {
   };
 })();
 const musicBtn = $("music-btn");
-musicBtn.addEventListener("click", () => {
-  const on = music.toggle();
-  musicBtn.setAttribute("aria-pressed", on);
-  musicBtn.textContent = on ? "♪ 소리 끄기" : "♪ 소리 켜기";
-  musicBtn.blur();
-});
+let musicOn = false, musicTouched = false;
+function setMusic(on) {
+  if (on === musicOn) return;
+  musicOn = music.toggle();
+  musicBtn.setAttribute("aria-pressed", musicOn);
+  musicBtn.textContent = musicOn ? "♪ 소리 끄기" : "♪ 소리 켜기";
+}
+musicBtn.addEventListener("click", e => { e.stopPropagation(); musicTouched = true; setMusic(!musicOn); musicBtn.blur(); });
+// 소리는 기본으로 켜짐: 브라우저가 첫 클릭·키 입력 전에는 소리를 막으므로, 숲에 들어가는 첫 동작에 맞춰 켬
+const autoMusic = e => { if (e && e.target === musicBtn) return; if (!musicTouched) { musicTouched = true; setMusic(true); } };
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, autoMusic, { once: true, capture: true });
+$("door-nick")?.addEventListener("submit", autoMusic);
 
 // ---------- 화면 크기 ----------
 function resize() {
   const w = section.clientWidth, h = section.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.fov = w < 640 ? 70 : 60;
+  camera.fov = baseFov = w < 640 ? 70 : 60;
   camera.updateProjectionMatrix();
 }
 addEventListener("resize", resize);
@@ -1841,12 +1863,36 @@ renderer.setAnimationLoop(() => {
   if (mag > 0.2 && action.resting) doAction("rest");
   const act = updateActions(dt);
   const flyK = Math.min(1, action.alt / 4);
-  const speed = (keys.has("shift") ? 11 + flyK * 9 : 5.5 + flyK * 4) * mag;
+  const fast = keys.has("shift") || action.dash;
+  const speed = (fast ? 13 + flyK * 13 : 5.5 + flyK * 4) * mag;
+  dashK += ((fast && mag > 0.2 ? 1 : 0) - dashK) * Math.min(1, dt * 4); // 빠르게 움직이면 화면이 살짝 넓어짐
+  const fov = baseFov + dashK * 9;
+  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   let tx = 0, tz = 0;
   if (mag > 0.05) {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
     const n = Math.hypot(f, s);
     tx = ((fx * f + rx * s) / n) * speed; tz = ((fz * f + rz * s) / n) * speed;
+    if (action.alt < 6 && speed > 0.1) { // 앞에 나무가 있으면 미리 살짝 비켜 감
+      let dx = tx / speed, dz = tz / speed;
+      const px = -dz, pz = dx, look = 2.6 + speed * 0.12;
+      let steer = 0;
+      for (const o of (world.star ? starObstacles : obstacles)) {
+        const rx2 = o.x - state.x, rz2 = o.z - state.z;
+        if (Math.abs(rx2) > look + 2 || Math.abs(rz2) > look + 2) continue;
+        const along = rx2 * dx + rz2 * dz;
+        if (along <= 0 || along > look) continue;
+        const lat = rx2 * px + rz2 * pz, clear = o.r + 0.75;
+        if (Math.abs(lat) >= clear) continue;
+        const w = (1 - Math.abs(lat) / clear) * (1 - along / look);
+        steer += (lat > 0.02 ? -1 : lat < -0.02 ? 1 : (steer >= 0 ? 1 : -1)) * w;
+      }
+      if (steer) {
+        steer = Math.max(-1.6, Math.min(1.6, steer * 1.8));
+        dx += px * steer; dz += pz * steer;
+        const L = Math.hypot(dx, dz); tx = dx / L * speed; tz = dz / L * speed;
+      }
+    }
     let d = Math.atan2(-tx, -tz) - state.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
     state.heading += d * Math.min(1, dt * 8);
   }
@@ -1854,11 +1900,28 @@ renderer.setAnimationLoop(() => {
   state.vz += (tz - state.vz) * Math.min(1, dt * 6);
   const px = state.x, pz = state.z;
   state.x += state.vx * dt; state.z += state.vz * dt;
-  if (!world.star && action.alt < 1 && !onDock(state.x, state.z) && heightAt(state.x, state.z) < WATER_Y + 0.25) { state.x = px; state.z = pz; state.vx *= 0.3; state.vz *= 0.3; } // 물에는 못 들어감 (선착장은 됨)
+  const wet = (x, z) => !world.star && action.alt < 1 && !onDock(x, z) && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 && heightAt(x, z) < WATER_Y + 0.25; // 호수에서만 (숲의 낮은 땅은 막지 않음)
+  if (wet(state.x, state.z)) { // 물가에서는 멈추지 않고 물가를 따라 미끄러짐 (선착장은 됨)
+    if (!wet(state.x, pz)) { state.z = pz; state.vz *= 0.5; }
+    else if (!wet(px, state.z)) { state.x = px; state.vx *= 0.5; }
+    else { state.x = px; state.z = pz; state.vx *= 0.3; state.vz *= 0.3; }
+  }
   const obs = world.star ? starObstacles : obstacles;
-  if (action.alt < 6) for (const o of obs) { // 나무 위로 날 때는 부딪히지 않음
-    const dx = state.x - o.x, dz = state.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.35;
-    if (d < min && d > 0.0001) { state.x = o.x + (dx / d) * min; state.z = o.z + (dz / d) * min; }
+  if (action.alt < 6) for (let pass = 0; pass < 2; pass++) for (const o of obs) { // 나무 위로 날 때는 부딪히지 않음
+    const dx = state.x - o.x, dz = state.z - o.z;
+    if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
+    const d = Math.hypot(dx, dz), min = o.r + 0.3;
+    if (d >= min || d < 0.0001) continue;
+    const nx = dx / d, nz = dz / d;
+    state.x = o.x + nx * min; state.z = o.z + nz * min;
+    // 부딪히면 멈추지 않고 옆으로 살짝 돌아 지나감: 안쪽으로 향하던 속도를 둘레 방향으로 바꿈
+    const vn = state.vx * nx + state.vz * nz;
+    if (vn < 0) {
+      let tx = -nz, tz = nx;
+      if (state.vx * tx + state.vz * tz < 0) { tx = -tx; tz = -tz; }
+      state.vx -= vn * nx; state.vz -= vn * nz;
+      state.vx += tx * -vn * 0.8; state.vz += tz * -vn * 0.8;
+    }
   }
   const R = Math.hypot(state.x, state.z), maxR = world.star ? ISLAND_R + 14 : FOREST_R;
   if (R > maxR) { state.x *= maxR / R; state.z *= maxR / R; }
@@ -1924,7 +1987,7 @@ renderer.setAnimationLoop(() => {
     }
     near = best;
     setPrompt(near ? "c:" + near.id : "", near ? "‘" + near.word + "’에 내 돌 올리기" : "");
-    if (near) nudge("돌을 하나씩 눌러 보세요. 누군가의 정의가 조용히 떠올라요.");
+    if (near) nudge("돌을 눌러 보세요");
     if (reading3 && Math.hypot(reading3.c.x - state.x, reading3.c.z - state.z) > 14) closeStone(); // 멀어지면 사라짐
   } else {
     let best = null, bd = 2.8;
@@ -2009,6 +2072,7 @@ renderer.setAnimationLoop(() => {
   updateShots(dt);
   updateOthers(dt, t);
   updatePool(dt);
+  applyStarGlow(dt);
   adaptResolution(dt);
   if (++frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   net.tick(now);
@@ -2016,4 +2080,4 @@ renderer.setAnimationLoop(() => {
 });
 
 if (document.fonts) document.fonts.ready.then(() => cairns.forEach(refreshLabel));
-if (DEMO) window.__forest = { renderer, warp, state, action, world, shootingStar, toast, cam, readWish, readStone, cairns, lanterns, goToCairn }; // 미리보기(?demo) 시험용
+if (DEMO) window.__forest = { renderer, obstacles, warp, state, action, world, shootingStar, toast, cam, readWish, readStone, cairns, lanterns, goToCairn }; // 미리보기(?demo) 시험용
