@@ -1,6 +1,7 @@
 ---
 title: 그냥 지금이 좋은 미니멀리스트
 date: 2024-01-25
+category: diary
 slug: minimalist-friend
 summary: 차도 집도 사지 않는 이유를 물으면 "그냥 지금이 좋은데"라고 답하는 친구. 그를 만나고 오면 욕심을 돌아보게 된다.
 linebreaks: true

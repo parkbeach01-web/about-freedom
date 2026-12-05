@@ -10,6 +10,7 @@ posts/ 파일 머리말 예시:
 title: 글 제목
 date: 2026-12-05
 slug: first-post          # 주소에 쓰일 영문 이름 (writing/first-post/)
+category: essay           # essay(에세이, 남을 위한 글) 또는 diary(일기, 나를 위한 글)
 summary: 목록에 보일 한두 줄 소개
 draft: false              # true면 사이트에 올리지 않음
 linebreaks: true          # 원문 줄바꿈을 그대로 살릴 때 (선택)
@@ -23,6 +24,7 @@ from pathlib import Path
 import markdown
 
 ROOT = Path(__file__).resolve().parent.parent
+CATS = {"essay": "에세이", "diary": "일기"}
 POSTS = ROOT / "posts"
 OUT = ROOT / "writing"
 
@@ -46,6 +48,11 @@ def parse(path):
     for key in ("title", "date", "slug"):
         if not meta.get(key):
             raise SystemExit(f"{path.name}: 머리말에 {key}가 없습니다")
+    if meta.get("category", "essay") not in CATS:
+        raise SystemExit(f"{path.name}: category는 essay 또는 diary입니다")
+    meta.setdefault("category", "essay")
+    if meta["slug"] in CATS:
+        raise SystemExit(f"{path.name}: slug로 essay, diary는 쓸 수 없습니다")
     if not re.fullmatch(r"[a-z0-9-]+", meta["slug"]):
         raise SystemExit(f"{path.name}: slug는 영문 소문자, 숫자, 하이픈만 씁니다")
     exts = ["extra", "sane_lists"]
@@ -143,7 +150,7 @@ def main():
         desc = p.get("summary") or p["title"]
         body = f"""  <article class="post wrap-narrow">
     <header class="post-head">
-      <p class="post-kicker"><a href="../">글</a></p>
+      <p class="post-kicker"><a href="../">글</a> · <a href="../{p['category']}/">{CATS[p['category']]}</a></p>
       <h1>{html.escape(p['title'])}</h1>
       <p class="post-date"><time datetime="{p['date']}">{fmt_date(p['date'])}</time> · 박규진</p>
     </header>
@@ -158,30 +165,48 @@ def main():
         (d / "index.html").write_text(
             page(f"{p['title']} | 박규진, About Freedom", desc, body, 2), encoding="utf-8")
 
-    if posts:
-        items = "\n".join(
-            f"""      <li class="post-item">
-        <a href="{p['slug']}/">
-          <time datetime="{p['date']}">{fmt_date(p['date'])}</time>
+    def listing_page(sel, out_dir, depth):
+        shown = [p for p in posts if sel is None or p["category"] == sel]
+        up = "../" * (depth - 1)
+        if shown:
+            items = "\n".join(
+                f"""      <li class="post-item">
+        <a href="{up}{p['slug']}/">
+          <span class="post-meta"><time datetime="{p['date']}">{fmt_date(p['date'])}</time> · {CATS[p['category']]}</span>
           <h2>{html.escape(p['title'])}</h2>
           {f'<p>{html.escape(p["summary"])}</p>' if p.get("summary") else ''}
         </a>
-      </li>""" for p in posts)
-        listing = f'    <ul class="post-list">\n{items}\n    </ul>'
-    else:
-        listing = '    <p class="post-empty">첫 글을 준비하고 있습니다.</p>'
-
-    body = f"""  <section class="writing-hero wrap-narrow">
+      </li>""" for p in shown)
+            listing = f'    <ul class="post-list">\n{items}\n    </ul>'
+        else:
+            listing = '    <p class="post-empty">첫 글을 준비하고 있습니다.</p>'
+        tabs = [(None, "전체", f"{up}"), ("essay", "에세이", f"{up}essay/"), ("diary", "일기", f"{up}diary/")]
+        tab_html = "".join(
+            f'<a href="{href}"{" aria-current=\"page\"" if key == sel else ""}>{label}</a>'
+            for key, label, href in tabs)
+        lead = {
+            None: "나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.",
+            "essay": "읽는 분과 나누고 싶은 생각을 정리한 글입니다.",
+            "diary": "나를 위해 남겨 둔 기억과 감정의 기록입니다.",
+        }[sel]
+        body = f"""  <section class="writing-hero wrap-narrow">
     <p class="post-kicker">글</p>
     <h1>자유로운 삶에 대하여</h1>
-    <p class="writing-lead">나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.</p>
+    <p class="writing-lead">{lead}</p>
+    <nav class="writing-tabs" aria-label="글 분류">{tab_html}</nav>
   </section>
   <section class="wrap-narrow writing-list">
 {listing}
   </section>"""
-    (OUT / "index.html").write_text(
-        page("글 | 박규진, About Freedom", "박규진 코치가 자유로운 삶, 나를 아는 일, 선택과 방향에 대해 쓴 글", body, 1),
-        encoding="utf-8")
+        title = "글" if sel is None else CATS[sel]
+        out_dir.mkdir(exist_ok=True)
+        (out_dir / "index.html").write_text(
+            page(f"{title} | 박규진, About Freedom", "박규진 코치가 자유로운 삶, 나를 아는 일, 선택과 방향에 대해 쓴 글", body, depth),
+            encoding="utf-8")
+
+    listing_page(None, OUT, 1)
+    for key in CATS:
+        listing_page(key, OUT / key, 2)
     print(f"글 {len(posts)}편 빌드 완료")
 
 
