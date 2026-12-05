@@ -23,6 +23,8 @@ linebreaks: true
 그럴 수도 있었던 게, 부모님의 차 뒷좌석에서 차창을 통해 자주 보았던 태국 파타야의 시내에는
 세로가 아니라 가로로 간판이 달려 있던 호텔과 모텔이 하나씩 있었기 때문이다.
 
+<figure class="post-figure post-figure-pair"><div style="grid-template-columns: 252fr 626fr"><img src="../../images/writing/hotel-sign.jpg" alt="세로로 HOTEL이라고 적힌 붉은 네온 간판이 달린 건물" width="252" height="413" loading="lazy"><img src="../../images/writing/motel-sign.jpg" alt="야자수 사이 기둥에 세로로 MOTEL이라고 적힌 간판" width="626" height="413" loading="lazy"></div><figcaption>두 이미지 출처 모두 pexels</figcaption></figure>
+
 급하게 뗀 알파벳과 구몬학습을 통한 성취를 총동원하여 간판을 읽어냈을 때
 이들이 H우튼, M우튼이라는 점에 대해서는 한 치의 의심도 없었으니,
 그 의미가 무엇인지 파악하는 데 많은 시간을 투자했었다.
