@@ -69,9 +69,12 @@ const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun 
 
 // ---------- 단어와 빈터 ----------
 const buttons = [...document.querySelectorAll(".concept")];
+// 빈터 자리: 처음 6곳은 안쪽 원, 나머지는 바다(남쪽)를 피해 바깥 원에
+const OUTER = [-1.75, -0.6, 0.6, 1.75];
 const groups = [...document.querySelectorAll(".word-house")].map((el, gi, all) => {
-  const a = (gi / all.length) * Math.PI * 2 + 0.3;
-  const R = 50;
+  const inner = gi < 6;
+  const a = inner ? (gi / 6) * Math.PI * 2 + 0.3 : OUTER[(gi - 6) % OUTER.length];
+  const R = inner ? 50 : 112;
   return {
     id: el.dataset.house, name: el.dataset.name, color: new THREE.Color(el.dataset.color),
     x: Math.sin(a) * R, z: -Math.cos(a) * R, angle: a,
@@ -122,7 +125,7 @@ function flatness(x, z) { // 0 = 평평하게, 1 = 자연 그대로
 // ---------- 장소마다 다른 땅: 자유의 언덕은 진짜 언덕, 책임의 강가엔 강, 나의 호숫가엔 작은 못 ----------
 const place = {};
 for (const g of groups) {
-  const ux = g.x / 50, uz = g.z / 50;
+  const gr = Math.hypot(g.x, g.z), ux = g.x / gr, uz = g.z / gr;
   place[g.id] = { g, ux, uz, tx: -uz, tz: ux };
 }
 const sstep = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -134,6 +137,11 @@ function riverCoord(x, z) { // 강 중심선 기준 좌표 { s: 물길 따라, d
 }
 function riverCenter(s) { const P = RIVER, o = P.off + Math.sin(s * 0.055) * 4.5; return [P.g.x + P.ux * o + P.tx * s, P.g.z + P.uz * o + P.tz * s]; }
 const POND = place.self && { x: place.self.g.x + place.self.ux * 15 + place.self.tx * 4, z: place.self.g.z + place.self.uz * 15 + place.self.tz * 4, r: 6.5 };
+const VALLEY = place.heart && { x: place.heart.g.x, z: place.heart.g.z };       // 마음의 골짜기: 움푹 팬 땅
+const LOOKOUT = place.tomorrow && { x: place.tomorrow.g.x, z: place.tomorrow.g.z }; // 내일의 전망대: 높은 바위 언덕
+const CABIN = place.learn && { x: place.learn.g.x + place.learn.ux * 8.5, z: place.learn.g.z + place.learn.uz * 8.5, face: place.learn.g.angle + Math.PI };
+const LANE = place.memory; // 기억의 옛길: 빈터를 가로지르는 돌담길
+function laneCoord(x, z) { const P = LANE, dx = x - P.g.x, dz = z - P.g.z; return { s: dx * P.tx + dz * P.tz, d: Math.abs(dx * P.ux + dz * P.uz - 2.5 - Math.sin((dx * P.tx + dz * P.tz) * 0.08) * 2) }; }
 function inRiver(x, z, pad = 0) { if (!RIVER) return false; const c = riverCoord(x, z); return Math.abs(c.s) < RIVER.len && c.d < RIVER.half + pad; }
 function inPond(x, z, pad = 0) { return POND && Math.hypot(x - POND.x, z - POND.z) < POND.r + pad; }
 // 나루터 남쪽은 바다: 물가를 지나면 땅이 물 아래로 내려감. 바다 끝(SEA_END)에 나의 북극성
@@ -145,6 +153,8 @@ function features(x, z) {
   if (HILL) h += HILL.h * sstep(1 - Math.hypot(x - HILL.x, z - HILL.z) / HILL.r);
   if (RIVER) { const c = riverCoord(x, z); h -= RIVER.depth * sstep(1 - c.d / (RIVER.half + 3)) * sstep((RIVER.len + 6 - Math.abs(c.s)) / 12); }
   if (POND) h -= 1.6 * sstep(1 - Math.hypot(x - POND.x, z - POND.z) / (POND.r + 3));
+  if (VALLEY) h -= 5.5 * sstep((32 - Math.hypot(x - VALLEY.x, z - VALLEY.z)) / 19);
+  if (LOOKOUT) h += 12 * sstep((36 - Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z)) / 21);
   return h;
 }
 function heightAt(x, z) {
@@ -171,6 +181,7 @@ function pathAmount(x, z) {
     const t = Math.max(0, Math.min(1, z / 57));
     if (z > 0) path = Math.max(path, 0.85 * (1 - Math.min(1, Math.hypot(x - Math.sin(t * 3) * 3 * t * (1 - t), z - 57 * t) / 1.6)));
   }
+  if (LANE) { const c = laneCoord(x, z); if (Math.abs(c.s) < 42) path = Math.max(path, 0.8 * (1 - Math.min(1, c.d / 1.5)) * sstep((42 - Math.abs(c.s)) / 6)); }
   return Math.max(path, 0.5 * (1 - Math.min(1, Math.hypot(x, z) / 7)));
 }
 const SIZE = 420, SEG = coarse ? 150 : 230;
@@ -464,6 +475,9 @@ function freeSpot(x, z, clear) {
   if (Math.hypot(x, z) < 22) return false;
   if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || (Math.abs(x) < 4.5 && z > 0 && z < 60)) return false;
   if (inRiver(x, z, 2.5) || inPond(x, z, 2.5) || seaK(x, z) > 0.01) return false;
+  if (CABIN && Math.hypot(x - CABIN.x, z - CABIN.z) < 7) return false;
+  if (LANE) { const c = laneCoord(x, z); if (Math.abs(c.s) < 44 && c.d < 4) return false; }
+  if (LOOKOUT && Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 17) return false;
   if (HILL && Math.hypot(x - HILL.x, z - HILL.z) < HILL.r * 0.9 && hash2(x * 3.1, z * 1.7) < 0.8) return false; // 언덕은 탁 트이게
   if (place.work && Math.hypot(x - place.work.g.x, z - place.work.g.z) < 34) return false; // 일의 들판: 나무 없는 넓은 들
   for (const g of groups) {
@@ -569,7 +583,7 @@ function cairnLabel(c) {
     if (c.count) { g.fillStyle = "rgba(235,200,119,.85)"; g.font = "500 30px " + FONT; g.fillText("돌 " + c.count + "개", w / 2, 270); }
   });
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
-  sp.scale.set(4.4, 1.72, 1);
+  sp.scale.set(4, 1.56, 1);
   return sp;
 }
 function label(text, { size = 1, color = "#F3F4F8", sub = "", accent = "#EBC877" } = {}) {
@@ -676,8 +690,8 @@ for (const g of groups) {
   glow.position.set(g.x, heightAt(g.x, g.z) + 3.5, g.z);
   g.glow = glow;
   g.words.forEach((w, i) => { // 돌탑 4개: 숲 가운데를 바라보는 반원
-    const a = g.angle + Math.PI + (i - 1.5) * 0.62;
-    const x = g.x + Math.sin(a) * 4.8, z = g.z - Math.cos(a) * 4.8;
+    const a = g.angle + Math.PI + (i - (g.words.length - 1) / 2) * 0.6;
+    const x = g.x + Math.sin(a) * 6, z = g.z - Math.cos(a) * 6;
     const grp = new THREE.Group();
     grp.position.set(x, heightAt(x, z), z);
     scene.add(grp);
@@ -745,6 +759,69 @@ function addFire(x, z, light, seatAngles) {
   fires.push({ x, z, flames, embers, ep, seed, N, light, base: light ? light.intensity : 0 });
 }
 for (const g of groups) addFire(g.x, g.z, g.glow, [g.angle - 0.45, g.angle + 0.45]); // 돌탑 반대편(바깥쪽)에 의자
+
+// ---------- 장소마다 하나씩: 오두막, 돌담길, 골짜기 바위, 전망대 ----------
+if (CABIN) { // 배움의 오두막: 창에 불이 켜진 작은 통나무집
+  const g = new THREE.Group(), y = heightAt(CABIN.x, CABIN.z);
+  g.position.set(CABIN.x, y, CABIN.z); g.rotation.y = -CABIN.face;
+  const logM = mat(0x7a5232), darkM = mat(0x3d2a1c), roofM = mat(0x5a3a2a, { flatShading: true }), stoneM = mat(0x77716a, { flatShading: true });
+  const walls = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.7, 3.6), logM); walls.position.y = 1.35; g.add(walls);
+  for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 4.8, 6), i % 2 ? logM : darkM); l.rotation.z = Math.PI / 2; l.position.set(0, 0.2 + i * 0.4, 1.82); g.add(l); }
+  for (const side of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.18, 2.6), roofM); r.position.set(0, 3.45, side * 1.0); r.rotation.x = side * 0.62; g.add(r); }
+  const tri = new THREE.Shape(); tri.moveTo(-1.85, 0); tri.lineTo(1.85, 0); tri.lineTo(0, 1.25); tri.lineTo(-1.85, 0);
+  const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 4.5, bevelEnabled: false }), logM); // 지붕 밑 세모 벽
+  gable.rotation.y = Math.PI / 2; gable.position.set(-2.25, 2.7, 0); g.add(gable);
+  const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 0.5), stoneM); ch.position.set(1.5, 3.8, -0.6); g.add(ch);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.7, 0.08), darkM); door.position.set(-0.9, 0.85, 1.84); g.add(door);
+  const winM = new THREE.MeshBasicMaterial({ color: 0xffcf7a });
+  for (const wx of [0.9]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), winM); w.position.set(wx, 1.5, 1.85); g.add(w); const f = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.08, 0.1), darkM); f.position.set(wx, 1.5, 1.87); g.add(f); }
+  const w2 = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.6), winM); w2.rotation.y = Math.PI / 2; w2.position.set(2.31, 1.5, 0); g.add(w2);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xffc070, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.position.set(0.9, 1.5, 2.3); glow.scale.setScalar(2.4); g.add(glow);
+  // 문 앞 책 더미와 등불
+  const bookM = [0x8a3b32, 0x2f5a7a, 0xc9a24b, 0x4a6b3a].map(c => mat(c));
+  for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.36), bookM[i % 4]); b.position.set(-2.0, 0.05 + i * 0.1, 2.4); b.rotation.y = i * 0.35; g.add(b); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(g);
+  const l = vlight(0xffc070, 12, 14, 1.5); l.position.set(CABIN.x - Math.sin(CABIN.face) * 0, y + 1.8, CABIN.z);
+  const fx = Math.sin(-CABIN.face), fz = Math.cos(-CABIN.face); l.position.x += fx * 2.6; l.position.z += fz * 2.6;
+  obstacles.push({ x: CABIN.x, z: CABIN.z, r: 2.6 });
+  const sign = label("배움의 오두막", { size: 1.1 }); sign.position.set(CABIN.x, y + 5.2, CABIN.z); scene.add(sign);
+}
+if (LANE) { // 기억의 옛길: 낮은 돌담이 길을 따라 이어짐
+  const P = LANE, wallGeo = new THREE.DodecahedronGeometry(0.42, 0), r = rng("lane");
+  const spots = [];
+  for (let sv = -40; sv <= 40; sv += 0.55) {
+    if (Math.abs(sv) < 9) continue; // 빈터는 비움
+    const o = 2.5 + Math.sin(sv * 0.08) * 2;
+    for (const side of [-1, 1]) for (let k = 0; k < 2; k++) {
+      const off = o + side * 2.3;
+      const x = P.g.x + P.ux * off + P.tx * sv, z = P.g.z + P.uz * off + P.tz * sv;
+      if (r() < 0.12) continue;
+      spots.push([x, z, k]);
+    }
+  }
+  const im = new THREE.InstancedMesh(wallGeo, mat(0xffffff, { flatShading: true }), spots.length), d = new THREE.Object3D(), c = new THREE.Color();
+  spots.forEach(([x, z, k], i) => {
+    d.position.set(x, heightAt(x, z) + 0.2 + k * 0.42, z); d.rotation.set(r() * 3, r() * 3, r() * 3);
+    const s2 = 0.8 + r() * 0.5; d.scale.set(s2, s2 * 0.75, s2); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+    im.setColorAt(i, c.setHSL(0.08, 0.08, 0.32 + r() * 0.14));
+  });
+  im.castShadow = im.receiveShadow = true; scene.add(im);
+}
+{ // 골짜기와 전망대의 바위
+  const rockGeo = new THREE.DodecahedronGeometry(1, 0), r = rng("rocks2"), list = [];
+  if (VALLEY) for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2, dd = 15 + r() * 14; list.push([VALLEY.x + Math.sin(a) * dd, VALLEY.z + Math.cos(a) * dd, 0.8 + r() * 1.6]); }
+  if (LOOKOUT) for (let i = 0; i < 20; i++) { const a = r() * Math.PI * 2, dd = 13 + r() * 6; list.push([LOOKOUT.x + Math.sin(a) * dd, LOOKOUT.z + Math.cos(a) * dd, 1 + r() * 1.8]); }
+  const im = new THREE.InstancedMesh(rockGeo, mat(0xffffff, { flatShading: true }), list.length), d = new THREE.Object3D(), c = new THREE.Color();
+  list.forEach(([x, z, sc], i) => {
+    if (place.heart && Math.hypot(x - place.heart.g.x, z - place.heart.g.z) < 12) sc *= 0.4;
+    d.position.set(x, heightAt(x, z) + sc * 0.25, z); d.rotation.set(r() * 3, r() * 3, r() * 3); d.scale.set(sc * 1.2, sc * 0.8, sc); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+    im.setColorAt(i, c.setHSL(0.66, 0.06, 0.34 + r() * 0.12));
+    if (sc > 0.9) obstacles.push({ x, z, r: sc * 0.9 });
+  });
+  im.castShadow = im.receiveShadow = true; scene.add(im);
+}
 { // 나루터 앞 물가에도 작은 불
   const light = vlight(0xff9a4a, 10, 16, 1.6);
   addFire(-4.2, DOCK.z0 - 1.5, light, [-Math.PI / 2 - 0.2, Math.PI - 0.3]);
