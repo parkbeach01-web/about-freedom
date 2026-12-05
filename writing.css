@@ -16,7 +16,7 @@
 .post-item { border-bottom: 1px solid var(--line); }
 .post-item a { display: block; padding: 28px 0; color: var(--ink); text-decoration: none; }
 
-.post-item h2 { font-size: clamp(20px, 2.4vw, 24px); margin-top: 6px; transition: color .15s ease; }
+.post-item h3 { font-size: clamp(20px, 2.4vw, 24px); margin-top: 6px; transition: color .15s ease; }
 .post-item p { margin-top: 8px; color: var(--muted); font-size: 16px; }
 .post-item a:hover h2 { color: var(--accent); }
 .post-empty { padding: 40px 0; color: var(--muted); border-top: 1px solid var(--line); }

@@ -3,11 +3,11 @@ document.documentElement.classList.add("js");
 // Google Apps Script 웹앱 주소를 배포한 뒤 아래 ENDPOINT에 넣습니다. (apps-script/README.md 참고)
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRPlT3pdbz9k34oN9cJsy3rhwRkS1bmRV5avsNGuZnQz2myz5w/exec";
 
-(function () {
-  const form = document.getElementById("apply-form");
-  if (!form) return;
-  const status = document.getElementById("form-status");
+document.querySelectorAll("form.apply-form").forEach(function (form) {
+  const isNotify = form.dataset.kind === "notify";
+  const status = form.querySelector(".form-status");
   const button = form.querySelector('button[type="submit"]');
+  const label = button.textContent;
 
   const messages = {
     name: "이름을 적어주세요.",
@@ -18,6 +18,7 @@ const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRP
     concern: "지금 가장 큰 고민을 적어주세요.",
     mode: "희망 방식을 선택해 주세요.",
     callTime: "통화 가능한 시간대를 적어주세요.",
+    interest: "관심 있는 프로그램을 하나 이상 골라 주세요.",
     consent: "개인정보 수집과 이용에 동의해 주셔야 신청할 수 있습니다."
   };
 
@@ -30,7 +31,7 @@ const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRP
     form.querySelectorAll(".has-error").forEach(el => el.classList.remove("has-error"));
     for (const el of form.elements) {
       if (!el.name || !el.required) continue;
-      if (el.type === "radio") {
+      if (el.type === "radio" || (el.type === "checkbox" && el.name !== "consent")) {
         const group = form.querySelectorAll(`input[name="${el.name}"]`);
         if (![...group].some(r => r.checked)) return el;
         continue;
@@ -52,13 +53,17 @@ const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRP
     }
     if (form.website.value) return; // 스팸 방지용 숨은 칸
 
-    if (!ENDPOINT) {
-      setStatus("신청 접수를 준비하고 있습니다. 곧 열겠습니다.", "error");
-      return;
-    }
-
     const data = new URLSearchParams();
-    for (const [k, v] of new FormData(form)) if (k !== "website") data.append(k, v);
+    if (isNotify) {
+      // 기존 신청 시트에 함께 기록: 고민 칸에 알림 신청 내용을 적음
+      const interests = [...form.querySelectorAll('input[name="interest"]:checked')].map(i => i.value).join(", ");
+      data.append("name", form.elements.namedItem("name").value);
+      data.append("phone", form.elements.namedItem("phone").value);
+      data.append("concern", "[알림 신청] " + interests);
+      data.append("consent", form.elements.namedItem("consent").checked ? "동의" : "");
+    } else {
+      for (const [k, v] of new FormData(form)) if (k !== "website") data.append(k, v);
+    }
     data.append("page", location.href);
 
     button.disabled = true;
@@ -67,15 +72,17 @@ const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRP
     try {
       await fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: data });
       form.reset();
-      setStatus("신청서를 받았습니다. 읽어 보고 적어주신 번호로 직접 문자 드리겠습니다.", "ok");
+      setStatus(isNotify
+        ? "알림 신청을 받았습니다. 일정이 정해지면 적어주신 번호로 문자 드리겠습니다."
+        : "신청서를 받았습니다. 읽어 보고 적어주신 번호로 직접 문자 드리겠습니다.", "ok");
     } catch (err) {
       setStatus("신청서를 보내지 못했습니다. 인터넷 연결을 확인하고 다시 보내주세요.", "error");
     } finally {
       button.disabled = false;
-      button.textContent = "신청서 보내기";
+      button.textContent = label;
     }
   });
-})();
+});
 
 // 강의와 워크숍 사진 캐러셀
 (function () {

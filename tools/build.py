@@ -1,0 +1,281 @@
+"""사이트 빌드 스크립트
+
+실행: python3 tools/build.py   (pip install markdown 필요)
+
+1) src/pages/*.html (머리말 + 본문 조각)  → 공통 머리글·바닥글을 붙여 각 주소에 index.html 생성
+   home → /, about → /about/, programs → /programs/, coaching → /programs/coaching/
+2) posts/*.md (머리말 + 마크다운)          → /writing/ 목록, /writing/essay/, /writing/diary/, /writing/<slug>/
+
+posts/ 머리말 예시:
+---
+title: 글 제목
+date: 2026-12-05
+category: essay           # essay(에세이, 남을 위한 글) 또는 diary(일기, 나를 위한 글)
+slug: first-post          # 주소에 쓰일 영문 이름 (writing/first-post/)
+summary: 목록에 보일 한두 줄 소개
+linebreaks: true          # 원문 줄바꿈을 그대로 살릴 때 (선택)
+draft: false              # true면 사이트에 올리지 않음
+---
+
+프로그램 카드는 아래 PROGRAMS에서 고칩니다.
+"""
+import html
+import re
+import shutil
+from pathlib import Path
+
+import markdown
+
+ROOT = Path(__file__).resolve().parent.parent
+POSTS = ROOT / "posts"
+PAGES = ROOT / "src" / "pages"
+OUT = ROOT / "writing"
+CATS = {"essay": "에세이", "diary": "일기"}
+
+PROGRAMS = [
+    {
+        "id": "coaching", "name": "1:1 라이프 코칭", "status": "open", "label": "신청 가능",
+        "desc": "나의 자유로운 삶을 위한 정리와 설계. 지금의 고민을 함께 들여다보고 나만의 기준과 다음 걸음을 찾습니다.",
+        "meta": "90분 · 회당 55,000원 · 서울 오프라인 / 온라인",
+        "href": "/programs/coaching/", "cta": "자세히 보고 신청하기",
+    },
+    {
+        "id": "workshop", "name": "워크숍: 경계", "status": "soon", "label": "준비 중",
+        "desc": "나를 지키면서도 관계를 잃지 않는 법. 내 경계가 어디까지인지 알아보고, 그것을 말로 꺼내는 연습을 소규모로 함께합니다.",
+        "meta": "소규모 · 오프라인",
+        "href": "/programs/#notify", "cta": "열리면 알림 받기",
+    },
+    {
+        "id": "bookclub", "name": "독서모임", "status": "soon", "label": "준비 중",
+        "desc": "자기 이해와 자유에 관한 책을 함께 읽고, 각자의 삶에 비추어 이야기 나눕니다.",
+        "meta": "소규모 · 오프라인",
+        "href": "/programs/#notify", "cta": "열리면 알림 받기",
+    },
+]
+
+NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("programs", "프로그램", "/programs/")]
+
+BRAND_SVG = ('<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">'
+             '<path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/>'
+             '<path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'
+             '<path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>')
+
+
+def front_matter(text, name):
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n(.*)$", text, re.S)
+    if not m:
+        raise SystemExit(f"{name}: 맨 위에 --- 머리말이 없습니다")
+    meta = {}
+    for line in m.group(1).splitlines():
+        line = line.split(" #", 1)[0].strip()
+        if ":" in line:
+            k, v = line.split(":", 1)
+            meta[k.strip()] = v.strip().strip('"').strip("'")
+    return meta, m.group(2)
+
+
+def page(title, desc, body, nav, extra_css=(), og_image=None):
+    links = "\n      ".join(
+        f'<a href="{href}"{" aria-current=\"page\"" if key == nav else ""}>{label}</a>'
+        for key, label, href in NAV)
+    css = "".join(f'\n<link rel="stylesheet" href="{c}">' for c in extra_css)
+    og = f'\n<meta property="og:image" content="{og_image}">' if og_image else ""
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(desc)}">
+<!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
+<meta name="robots" content="noindex">
+<meta property="og:title" content="{html.escape(title)}">
+<meta property="og:description" content="{html.escape(desc)}">{og}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">{css}
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      {BRAND_SVG}<span class="brand-name">About Freedom</span>
+      <span class="brand-sub">어바웃 프리덤</span>
+    </a>
+    <nav class="header-nav" aria-label="주요 메뉴">
+      {links}
+      <a class="nav-cta" href="/programs/">신청하기</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+{body}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-brand">{BRAND_SVG}About Freedom</p>
+      <p>자유롭게 살아가는 것에 대하여</p>
+    </div>
+    <div class="footer-info">
+      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 136-13-71653</p>
+      <p>이메일 <a href="mailto:parkbeach01@gmail.com">parkbeach01@gmail.com</a></p>
+      <!-- TODO: 전화번호, 통신판매업 신고번호, 공정위 사업자정보 확인 링크 추가 (주소는 보류) -->
+      <!-- TODO: 블로그, 유튜브 주소가 생기면 링크 추가 -->
+      <p>호스팅 서비스 제공자 Cloudflare, Inc.</p>
+      <p><a href="/terms.html">이용약관</a> &nbsp; <a href="/privacy.html">개인정보처리방침</a></p>
+    </div>
+  </div>
+</footer>
+
+<script src="/app.js" defer></script>
+</body>
+</html>
+"""
+
+
+def fmt_date(d):
+    y, mo, da = d.split("-")
+    return f"{y}. {int(mo)}. {int(da)}."
+
+
+# ---------- 글 ----------
+
+def parse_post(path):
+    meta, body = front_matter(path.read_text(encoding="utf-8"), path.name)
+    for key in ("title", "date", "slug"):
+        if not meta.get(key):
+            raise SystemExit(f"{path.name}: 머리말에 {key}가 없습니다")
+    meta.setdefault("category", "essay")
+    if meta["category"] not in CATS:
+        raise SystemExit(f"{path.name}: category는 essay 또는 diary입니다")
+    if meta["slug"] in CATS or not re.fullmatch(r"[a-z0-9-]+", meta["slug"]):
+        raise SystemExit(f"{path.name}: slug는 영문 소문자, 숫자, 하이픈만 쓰고 essay/diary는 쓸 수 없습니다")
+    exts = ["extra", "sane_lists"]
+    if meta.get("linebreaks", "false").lower() == "true":
+        exts.append("nl2br")  # 블로그식 줄바꿈 유지: 한 줄 바꿈 = 줄바꿈, 빈 줄 = 문단
+    meta["body"] = markdown.markdown(body, extensions=exts)
+    return meta
+
+
+def post_items(posts):
+    if not posts:
+        return '    <p class="post-empty">첫 글을 준비하고 있습니다.</p>'
+    items = "\n".join(
+        f"""      <li class="post-item">
+        <a href="/writing/{p['slug']}/">
+          <span class="post-meta"><time datetime="{p['date']}">{fmt_date(p['date'])}</time> · {CATS[p['category']]}</span>
+          <h3>{html.escape(p['title'])}</h3>
+          {f'<p>{html.escape(p["summary"])}</p>' if p.get("summary") else ''}
+        </a>
+      </li>""" for p in posts)
+    return f'    <ul class="post-list">\n{items}\n    </ul>'
+
+
+CTA = """
+  <aside class="post-cta">
+    <p class="post-cta-kicker">1:1 라이프 코칭</p>
+    <p class="post-cta-text">글을 읽으며 떠오른 고민이 있다면, 90분 동안 함께 정리해 볼 수 있습니다.</p>
+    <a class="btn" href="/programs/coaching/">코칭 알아보기</a>
+  </aside>"""
+
+
+def build_writing(posts):
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    css = ["/writing.css"]
+    for p in posts:
+        body = f"""  <article class="post wrap-narrow">
+    <header class="post-head">
+      <p class="post-kicker"><a href="/writing/">글</a> · <a href="/writing/{p['category']}/">{CATS[p['category']]}</a></p>
+      <h1>{html.escape(p['title'])}</h1>
+      <p class="post-date"><time datetime="{p['date']}">{fmt_date(p['date'])}</time> · 박규진</p>
+    </header>
+    <div class="post-body">
+{p['body']}
+    </div>
+{CTA}
+    <p class="post-back"><a href="/writing/">← 글 목록으로</a></p>
+  </article>"""
+        d = OUT / p["slug"]
+        d.mkdir()
+        (d / "index.html").write_text(
+            page(f"{p['title']} | 박규진, About Freedom", p.get("summary") or p["title"], body, "writing", css),
+            encoding="utf-8")
+
+    leads = {
+        None: "나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.",
+        "essay": "읽는 분과 나누고 싶은 생각을 정리한 글입니다.",
+        "diary": "나를 위해 남겨 둔 기억과 감정의 기록입니다.",
+    }
+    for sel in [None, *CATS]:
+        shown = [p for p in posts if sel is None or p["category"] == sel]
+        tabs = [(None, "전체", "/writing/"), ("essay", "에세이", "/writing/essay/"), ("diary", "일기", "/writing/diary/")]
+        tab_html = "".join(
+            f'<a href="{href}"{" aria-current=\"page\"" if key == sel else ""}>{label}</a>' for key, label, href in tabs)
+        body = f"""  <section class="writing-hero wrap-narrow">
+    <p class="post-kicker">글</p>
+    <h1>글</h1>
+    <p class="writing-lead">{leads[sel]}</p>
+    <nav class="writing-tabs" aria-label="글 분류">{tab_html}</nav>
+  </section>
+  <section class="wrap-narrow writing-list">
+{post_items(shown)}
+  </section>"""
+        out = OUT if sel is None else OUT / sel
+        out.mkdir(exist_ok=True)
+        title = "글" if sel is None else CATS[sel]
+        (out / "index.html").write_text(
+            page(f"{title} | 박규진, About Freedom", "박규진이 자유롭게 살아가는 것에 대해 쓴 에세이와 일기", body, "writing", css),
+            encoding="utf-8")
+
+
+# ---------- 페이지 ----------
+
+def program_cards():
+    cards = "\n".join(
+        f"""        <li class="prog-card is-{p['status']}" id="{p['id']}">
+          <span class="prog-status">{p['label']}</span>
+          <h3>{html.escape(p['name'])}</h3>
+          <p class="prog-desc">{html.escape(p['desc'])}</p>
+          {f'<p class="prog-meta">{html.escape(p["meta"])}</p>' if p.get("meta") else ''}
+          <a class="{'btn' if p['status'] == 'open' else 'text-link'}" href="{p['href']}">{p['cta']}{'' if p['status'] == 'open' else ' →'}</a>
+        </li>""" for p in PROGRAMS)
+    return f'      <ul class="prog-cards">\n{cards}\n      </ul>'
+
+
+def build_pages(posts):
+    recent = post_items(posts[:3]).replace("    <", "      <", 1)
+    for src in sorted(PAGES.glob("*.html")):
+        meta, body = front_matter(src.read_text(encoding="utf-8"), src.name)
+        body = body.replace("{{RECENT_POSTS}}", recent).replace("{{PROGRAM_CARDS}}", program_cards())
+        out = ROOT / meta.get("path", "").strip("/")
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "index.html").write_text(
+            page(meta["title"], meta.get("description", ""), body.rstrip("\n"), meta.get("nav"),
+                 ["/writing.css"] if "{{RECENT_POSTS}}" in src.read_text(encoding="utf-8") else (),
+                 og_image=meta.get("og_image")),
+            encoding="utf-8")
+
+
+def main():
+    posts = [parse_post(p) for p in sorted(POSTS.glob("*.md"))] if POSTS.exists() else []
+    posts = [p for p in posts if p.get("draft", "false").lower() != "true"]
+    slugs = [p["slug"] for p in posts]
+    if len(slugs) != len(set(slugs)):
+        raise SystemExit("slug가 겹치는 글이 있습니다")
+    posts.sort(key=lambda p: p["date"], reverse=True)
+    build_writing(posts)
+    build_pages(posts)
+    print(f"글 {len(posts)}편, 페이지 {len(list(PAGES.glob('*.html')))}개 빌드 완료")
+
+
+if __name__ == "__main__":
+    main()
