@@ -522,9 +522,9 @@ const stoneGeo = new THREE.SphereGeometry(1, 22, 14); // 강가의 매끈한 조
 }
 const stoneMats = [0xc2bcb0, 0xa9a398, 0xd3ccbe, 0x95978f, 0xb7ab9c, 0x8c8781].map(c => mat(c, { roughness: 0.42 }));
 const BASE = 3;    // 처음부터 있는 바닥돌
-const STACK = 16;  // 쌓이는 높이 (넘으면 주변에 작은 돌무더기)
+const STACK = 40;  // 쌓이는 높이: 돌이 많이 모인 돌탑일수록 높아짐 (넘으면 주변에 작은 돌무더기)
 const falling = [];
-const stackS = k => 0.34 - k * 0.012;
+const stackS = k => 0.34 * Math.pow(0.972, k);
 const stackY = [];
 { let y = 0.3; for (let k = 0; k < STACK; k++) { stackY.push(y); y += (stackS(k) + stackS(k + 1)) * 0.5 * 0.92; } }
 
@@ -554,6 +554,25 @@ function addStone(c, i, drop) {
   c.group.add(m);
   c.stones.push(m);
   if (drop) falling.push(m);
+}
+// '나도 그래'가 쌓이면 돌이 조금씩(최대 1.5배) 커지고 따뜻한 빛을 띰
+const warmMats = [0.18, 0.38, 0.6].map(e => mat(0xf1dcae, { emissive: 0xc98a3b, emissiveIntensity: e }));
+function metooLook(m) { return { f: 1 + 0.5 * (1 - Math.exp(-m / 6)), mat: m >= 12 ? warmMats[2] : m >= 5 ? warmMats[1] : m >= 1 ? warmMats[0] : null }; }
+function applyMetoo(c) {
+  const notes = (window.ROOM_NOTES && window.ROOM_NOTES(c.id)) || [];
+  notes.forEach((n, k) => {
+    const mesh = c.stones[BASE + k];
+    if (!mesh) return;
+    const p = stonePlace(c, BASE + k), L = metooLook(n.m || 0);
+    mesh.scale.set(p.s[0] * L.f, p.s[1] * L.f, p.s[2] * L.f);
+    if (!mesh.userData.baseMat) mesh.userData.baseMat = mesh.material;
+    if (mesh.material !== glowStone) mesh.material = L.mat || mesh.userData.baseMat;
+  });
+}
+function popStone(mesh) {
+  const s0 = mesh.scale.clone(); let k = 0;
+  const step = () => { k += 0.04; mesh.scale.copy(s0).multiplyScalar(1 + Math.sin(Math.min(k, 1) * Math.PI) * 0.3); if (k < 1) requestAnimationFrame(step); else mesh.scale.copy(s0); };
+  step();
 }
 function placeLabel(c) {
   const top = c.stones[Math.min(c.stones.length, BASE + STACK) - 1];
@@ -899,7 +918,7 @@ loadGeo("boat").then(geo => {
   if (!geo) return;
   for (const o of boat.userData.simple) boat.remove(o);
   const m = new THREE.Mesh(geo, vcol({ side: THREE.DoubleSide }));
-  m.position.y = -0.38; m.castShadow = true;
+  m.position.y = -0.22; m.castShadow = true; // 배 안쪽 바닥이 물보다 위에 오게 (물 찬 배처럼 보이지 않게)
   boat.add(m);
 });
 for (const m of MODELS) {
@@ -1028,17 +1047,27 @@ function readStone(c, i) {
   const notes = (window.ROOM_NOTES && window.ROOM_NOTES(c.id)) || [];
   let k = i - BASE;
   if (k < 0 || k >= notes.length) k = notes.length - 1;
-  const note = notes[k], mesh = note ? c.stones[BASE + k] : null, old = mesh && mesh.material;
-  if (mesh) mesh.material = glowStone;
+  const note = notes[k], mesh = note ? c.stones[BASE + k] : null;
+  if (mesh) { if (!mesh.userData.baseMat) mesh.userData.baseMat = mesh.material; mesh.material = glowStone; }
   reading3 = { c, k, note };
   if (!note) return whisper({ meta: c.word, text: "아직 비어 있어요.", by: "", acts: [{ label: "내 돌 올리기", cls: "whisper-cheer", on: () => writeStone(c) }], ms: 6000 });
   const acts = [];
+  if (window.ROOM_METOO) {
+    const done = window.ROOM_METOO_DONE(note.id);
+    acts.push({ label: "나도 그래 " + (note.m || 0), cls: "whisper-cheer" + (done ? " is-on" : ""), title: "공감하기", on: b => {
+      const n = window.ROOM_METOO(note.id);
+      if (n == null) return;
+      b.textContent = "나도 그래 " + n; b.classList.add("is-on");
+      applyMetoo(c);
+      if (mesh) popStone(mesh); // 살짝 부풀었다가 자리 잡음
+    } });
+  }
   if (!(window.ROOM_MINE && window.ROOM_MINE(note.id))) acts.push({ label: "신고", cls: "whisper-faint", on: b => {
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 신고돼요"; return; }
     window.ROOM_REPORT(note.id); b.disabled = true; b.textContent = "신고했어요. 살펴볼게요.";
   } });
   whisper({ meta: c.word, text: note.text, by: (note.name || "이름 없이") + " · " + ago(note.t), acts, ms: 8000,
-    onEnd: () => { if (mesh && mesh.material === glowStone) mesh.material = old; } });
+    onEnd: () => { if (mesh && mesh.material === glowStone) { mesh.material = mesh.userData.baseMat || stoneMats[0]; applyMetoo(c); } } });
 }
 
 // 화면에 잠깐 떠오르는 글귀
@@ -1099,6 +1128,7 @@ document.addEventListener("room:counts", e => { // room.js가 정의를 불러�
   for (const [id, n] of Object.entries(e.detail)) {
     const c = cairnById[id];
     if (c && c.count !== n && !pendingDrop.has(id)) setCount(c, n);
+    if (c) applyMetoo(c);
   }
 });
 document.addEventListener("room:note", e => { // 방금 올린 돌은 위에서 떨어지게
@@ -1111,6 +1141,7 @@ document.addEventListener("room:note", e => { // 방금 올린 돌은 위에서 
     c.count++;
     refreshLabel(c);
     placeLabel(c);
+    applyMetoo(c);
     pendingDrop.delete(c.id);
   }, 350);
 });
@@ -2046,7 +2077,7 @@ renderer.setAnimationLoop(() => {
   if (!reduce) wishStar.material.rotation = Math.sin(t * 0.3) * 0.1;
   if (world.star) for (const pl of planets) { pl.mesh.rotation.y += dt * pl.spin; if (pl.mesh.userData.clouds) pl.mesh.userData.clouds.rotation.y += dt * pl.spin * 1.4; }
   if (!world.star) {
-    boat.position.y = WATER_Y + 0.25 + Math.sin(t * 1.1) * 0.05;
+    boat.position.y = WATER_Y + 0.25 + Math.sin(t * 1.1) * 0.025;
     boat.rotation.z = Math.sin(t * 0.9) * 0.04; boat.rotation.x = Math.sin(t * 0.7 + 1) * 0.02;
     for (const d of dockLights) { const f = 1 + Math.sin(t * 7 + d.p * 5) * 0.06 + Math.sin(t * 13 + d.p) * 0.04; d.light.intensity = 9 * f * (1 - dayK * 0.6); d.glow.material.opacity = 0.5 * f * (1 - dayK * 0.5); }
   }

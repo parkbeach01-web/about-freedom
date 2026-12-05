@@ -84,6 +84,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (SB) {
       if (params.kind === "note") return sb("notes", { id: params.id, concept: params.concept, body: params.text, name: params.name || "" });
       if (params.kind === "report") return sb("rpc/report_note", { note_id: params.id });
+      if (params.kind === "metoo") return sb("rpc/metoo_note", { note_id: params.id });
       if (params.kind === "suggest") return sb("suggestions", { word: params.word, why: params.why || "" });
     }
     if (typeof ENDPOINT === "undefined") return Promise.resolve();
@@ -181,6 +182,17 @@ document.addEventListener("DOMContentLoaded", function () {
   // 숲에서는 정의를 한꺼번에 보여 주지 않고, 돌을 하나씩 눌러 읽음 (room3d.js)
   window.ROOM_NOTES = c => visible(c).slice().reverse(); // 오래된 돌부터 = 아래 돌부터
   window.ROOM_MINE = id => mine().some(m => m.id === id);
+  // '나도 그래' 공감: 한 사람이 돌 하나에 한 번
+  window.ROOM_METOO_DONE = id => store.get("room-metoo").includes(id);
+  window.ROOM_METOO = id => {
+    if (window.ROOM_METOO_DONE(id)) return null;
+    const n = notes.find(x => x.id === id) || mine().find(x => x.id === id);
+    if (!n) return null;
+    store.set("room-metoo", store.get("room-metoo").concat(id));
+    n.m = (n.m || 0) + 1;
+    post({ kind: "metoo", id }).catch(() => {});
+    return n.m;
+  };
   window.ROOM_REPORT = id => { store.set("room-reported", reported().concat(id)); post({ kind: "report", id }); updateCounts(); };
   $("just-look").addEventListener("click", () => {
     if (!FOREST) return showNotes(false);
@@ -239,12 +251,12 @@ document.addEventListener("DOMContentLoaded", function () {
     };
     let k = 0;
     for (const [c, arr] of Object.entries(sample))
-      arr.forEach((txt, i) => notes.push({ id: "demo" + k++, c, text: txt, name: i % 2 ? "" : ["봄", "J", "산책하는 사람", "하루"][k % 4], t: Date.now() - k * 6e6 }));
+      arr.forEach((txt, i) => notes.push({ id: "demo" + k++, c, text: txt, name: i % 2 ? "" : ["봄", "J", "산책하는 사람", "하루"][k % 4], t: Date.now() - k * 6e6, m: (k * 7) % 13 }));
     updateCounts();
   } else if (SB) {
-    sb("notes?select=id,concept,body,name,created_at&order=created_at.desc&limit=1000")
+    sb("notes?select=id,concept,body,name,created_at,metoo&order=created_at.desc&limit=1000")
       .then(rows => {
-        notes = rows.map(r => ({ id: r.id, c: r.concept, text: r.body, name: r.name, t: Date.parse(r.created_at) }));
+        notes = rows.map(r => ({ id: r.id, c: r.concept, text: r.body, name: r.name, t: Date.parse(r.created_at), m: r.metoo || 0 }));
         // 서버에 이미 있는 내 포스트잇은 로컬 목록에서 정리
         updateCounts();
       })

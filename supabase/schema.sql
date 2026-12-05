@@ -137,3 +137,13 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.cheer_wish(text, text) from public;
 grant execute on function public.cheer_wish(text, text) to anon;
+
+-- 돌에 '나도 그래' 공감: 사이트는 metoo_note 함수로 1씩만 올릴 수 있음 (공감이 쌓이면 돌이 살짝 커지고 따뜻하게 빛남)
+alter table public.notes add column if not exists metoo int not null default 0;
+grant select (metoo) on public.notes to anon;
+create or replace function public.metoo_note(note_id text) returns void
+language sql security definer set search_path = public as $$
+  update public.notes set metoo = metoo + 1 where id = note_id and not hidden;
+$$;
+revoke all on function public.metoo_note(text) from public;
+grant execute on function public.metoo_note(text) to anon;
