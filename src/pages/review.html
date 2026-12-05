@@ -1,0 +1,60 @@
+---
+title: 코칭 후기 남기기 | About Freedom
+description: 1:1 라이프 코칭을 받으신 분께 드리는 후기 작성 화면입니다.
+path: review
+noindex: always
+---
+  <section class="apply review-write" aria-labelledby="review-title">
+    <div class="wrap apply-grid">
+      <div class="apply-intro">
+        <p class="eyebrow">코칭 후기</p>
+        <h2 id="review-title">함께한 시간을<br>들려주세요</h2>
+        <p>코칭을 받으며 느낀 것을 편하게 적어 주세요. 보내 주신 글은 고치지 않고 그대로 사이트에 실립니다.</p>
+        <p>쓰는 데 5분이면 충분합니다.</p>
+      </div>
+      <form class="apply-form" id="review-form" data-kind="review" novalidate>
+        <div class="field">
+          <label for="r-before">코칭을 받기 전에 어떤 고민이 있었나요?</label>
+          <textarea id="r-before" name="before" rows="3" required></textarea>
+        </div>
+        <div class="field">
+          <label for="r-after">코칭을 받고 달라진 생각이나 행동이 있다면 들려주세요.</label>
+          <textarea id="r-after" name="after" rows="5" required></textarea>
+        </div>
+        <div class="field">
+          <label for="r-moment">기억에 남는 질문이나 순간이 있었나요? <span class="optional">(선택)</span></label>
+          <textarea id="r-moment" name="moment" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="r-recommend">어떤 분께 이 코칭을 권하고 싶나요? <span class="optional">(선택)</span></label>
+          <textarea id="r-recommend" name="recommend" rows="2"></textarea>
+        </div>
+        <fieldset class="field">
+          <legend>받은 회차</legend>
+          <div class="choices">
+            <label><input type="radio" name="sessions" value="1회" required> 1회</label>
+            <label><input type="radio" name="sessions" value="3회"> 3회</label>
+            <label><input type="radio" name="sessions" value="5회"> 5회</label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="r-name">이름</label>
+          <input id="r-name" name="name" type="text" autocomplete="name" required>
+        </div>
+        <fieldset class="field">
+          <legend>사이트에 이름을 어떻게 보여 드릴까요?</legend>
+          <div class="choices">
+            <label><input type="radio" name="display" value="실명" required> 실명으로</label>
+            <label><input type="radio" name="display" value="익명"> 익명으로</label>
+          </div>
+        </fieldset>
+        <label class="consent">
+          <input type="checkbox" name="consent" value="동의" required>
+          <span>작성한 후기가 고치지 않은 그대로 어바웃 프리덤 사이트에 게재되는 데 동의합니다. 실명을 고르면 이름이 함께 실리고, 익명을 고르면 이름은 실리지 않습니다. 언제든 문자나 이메일로 요청하시면 바로 내리고 삭제합니다. <a href="/privacy.html">개인정보처리방침</a></span>
+        </label>
+        <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn-block" type="submit">후기 보내기</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
