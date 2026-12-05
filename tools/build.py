@@ -60,7 +60,7 @@ PROGRAMS = [
     },
 ]
 
-NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("programs", "프로그램", "/programs/")]
+NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("programs", "프로그램", "/programs/"), ("forest", "생각의 숲", "/forest/")]
 
 BRAND_SVG = ('<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">'
              '<path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/>'
@@ -267,11 +267,30 @@ def program_cards():
     return f'      <ul class="prog-cards">\n{cards}\n      </ul>'
 
 
+def room_words():
+    """src/room-words.json → 생각의 숲 단어 버튼 목록 (빈터별로 묶음)"""
+    import json
+    src = ROOT / "src" / "room-words.json"
+    if not src.exists():
+        return ""
+    data = json.loads(src.read_text(encoding="utf-8"))
+    out = []
+    for h in data["groups"]:
+        items = "".join(
+            f'<li><button class="concept" type="button" data-id="{w["id"]}" data-house="{h["id"]}" data-q="{html.escape(w["q"])}">{html.escape(w["word"])}</button></li>'
+            for w in h["words"])
+        out.append(f'        <li class="word-house" data-house="{h["id"]}" data-name="{html.escape(h["name"])}" data-color="{h["color"]}">'
+                   f'<span class="word-house-name">{html.escape(h["name"])}</span><ul>{items}</ul></li>')
+    return "\n".join(out)
+
+
 def build_pages(posts):
     recent = post_items(posts[:3]).replace("    <", "      <", 1)
     for src in sorted(PAGES.glob("*.html")):
         meta, body = front_matter(src.read_text(encoding="utf-8"), src.name)
-        body = body.replace("{{RECENT_POSTS}}", recent).replace("{{PROGRAM_CARDS}}", program_cards())
+        body = body.replace("{{RECENT_POSTS}}", recent).replace("{{PROGRAM_CARDS}}", program_cards()).replace("{{ROOM_WORDS}}", room_words())
+        for a in ("/room.css", "/room.js", "/room3d.js"):
+            body = body.replace(f'"{a}"', f'"{asset(a)}"')
         out = ROOT / meta.get("path", "").strip("/")
         out.mkdir(parents=True, exist_ok=True)
         (out / "index.html").write_text(

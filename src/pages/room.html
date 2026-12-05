@@ -1,0 +1,76 @@
+---
+title: 생각의 방 | About Freedom
+description: 하나의 개념을 두고 사람들은 저마다 다르게, 또 비슷하게 생각합니다. 포스트잇 한 장으로 내 생각을 남기고 다른 사람의 생각을 둘러보세요.
+path: room
+---
+<link rel="stylesheet" href="/room.css">
+  <section class="room" aria-labelledby="room-title">
+    <div class="room-sky" aria-hidden="true"></div>
+    <div class="room-window" aria-hidden="true"><span></span></div>
+    <div class="room-lamp" aria-hidden="true"></div>
+
+    <div class="room-door" id="room-door">
+      <p class="room-door-line">조용한 방이 하나 있어요.<br>여기선 서두르지 않아도 됩니다.</p>
+      <button class="btn btn-ghost" type="button" id="enter">문 열고 들어가기</button>
+    </div>
+
+    <div class="wrap room-inner">
+      <header class="room-head">
+        <p class="eyebrow">생각의 방</p>
+        <h1 id="room-title">같은 말,<br>다른 생각</h1>
+        <p class="room-lead">벽에 붙은 단어 하나를 골라 보세요. 사람들은 같은 말을 두고 저마다 다르게, 그러면서도 어딘가 비슷하게 생각합니다. 그러니 나도 내 마음대로 생각해도 되고, 원한다면 생각을 바꿔도 됩니다.</p>
+      </header>
+
+      <ul class="room-wall word-groups" id="room-wall">
+{{ROOM_WORDS}}
+      </ul>
+      <p class="room-3d-link"><a href="/forest/">숲을 걸으며 보기 (3D) →</a></p>
+
+      <details class="room-suggest">
+        <summary>벽에 붙었으면 하는 단어가 있나요?</summary>
+        <form id="suggest-form" class="room-suggest-form" novalidate>
+          <label for="s-word">단어</label>
+          <input id="s-word" name="word" maxlength="20" required placeholder="예: 외로움">
+          <label for="s-why">왜 궁금한지 (선택)</label>
+          <input id="s-why" name="why" maxlength="120">
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn btn-star" type="submit">제안하기</button>
+          <p class="room-status" role="status"></p>
+        </form>
+      </details>
+    </div>
+    <div class="room-floor" aria-hidden="true"></div>
+  </section>
+
+  <dialog class="board" id="board" aria-labelledby="board-word">
+    <div class="board-inner">
+      <button class="board-close" type="button" aria-label="닫기">×</button>
+      <p class="eyebrow">생각의 방</p>
+      <h2 id="board-word"></h2>
+      <p class="board-q" id="board-q"></p>
+
+      <form class="note-form" id="note-form" novalidate>
+        <label class="sr" for="n-text">내 생각</label>
+        <textarea id="n-text" name="text" maxlength="140" rows="4" placeholder="떠오르는 대로 한두 줄이면 충분해요"></textarea>
+        <div class="note-form-row">
+          <label class="sr" for="n-name">이름</label>
+          <input id="n-name" name="name" maxlength="12" placeholder="이름 또는 별명 (비워 두면 익명)">
+          <span class="note-count" id="n-count">0 / 140</span>
+        </div>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="note-hint">포스트잇은 바로 벽에 붙고 누구나 볼 수 있어요. 연락처나 링크는 붙일 수 없어요.</p>
+        <p class="room-status" role="status" id="n-status"></p>
+        <div class="note-actions">
+          <button class="btn btn-star" type="submit">붙이기</button>
+          <button class="text-btn" type="button" id="just-look">먼저 둘러볼래요</button>
+        </div>
+      </form>
+
+      <div class="notes-area" id="notes-area" hidden>
+        <p class="notes-lead" id="notes-lead"></p>
+        <ul class="notes" id="notes"></ul>
+        <button class="text-btn" type="button" id="again">생각이 바뀌었나요? 한 장 더 붙이기</button>
+      </div>
+    </div>
+  </dialog>
+<script src="/room.js" defer></script>

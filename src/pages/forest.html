@@ -1,0 +1,104 @@
+---
+title: 생각의 숲 | About Freedom
+description: 가치마다 돌탑이 하나씩 서 있는 숲. 돌 하나는 한 사람의 정의입니다. 걸어 다니며 다른 사람의 정의를 읽고, 나의 돌을 올려 보세요.
+path: forest
+nav: forest
+og_image: /images/vision-pier.jpg
+---
+<link rel="stylesheet" href="/room.css">
+  <section class="room room3d forest" aria-labelledby="room-title">
+    <canvas class="room3d-canvas" id="room3d-canvas" aria-hidden="true"></canvas>
+
+    <div class="room-door" id="room-door">
+      <p class="room-door-line">가치마다 돌탑이 하나씩 서 있는 숲이에요.<br>돌 하나는 누군가가 내린 정의예요.<br>천천히 걸으며 읽어 보고, 원하면 내 돌도 올려 주세요.</p>
+      <form class="door-nick" id="door-nick" novalidate>
+        <label for="nick">숲에서 불릴 이름</label>
+        <input id="nick" name="nick" maxlength="12" autocomplete="nickname" placeholder="별명 (비워 두면 익명)">
+        <p class="room-status" role="status" id="nick-status"></p>
+        <button class="btn btn-ghost" type="submit" id="enter">숲으로 들어가기</button>
+      </form>
+    </div>
+
+    <div class="room3d-ui room-inner">
+      <header class="room3d-head">
+        <p class="eyebrow">생각의 숲</p>
+        <h1 id="room-title">같은 말, 다른 정의</h1>
+        <button class="nick-chip" type="button" id="nick-chip" hidden></button>
+        <p class="forest-online" id="forest-online" hidden></p>
+        <p class="room3d-hint" id="room3d-hint"><span class="hint-key">WASD·방향키</span>로 걷고 <span class="hint-key">Shift</span>로 달려요. 끌어서 둘러보고, 돌탑 가까이에서 <span class="hint-key">E</span>를 누르세요. 오른쪽 아래 버튼이나 <span class="hint-key">Space</span>(날기·오르기) <span class="hint-key">C</span>(내리기) <span class="hint-key">R</span><span class="hint-key">F</span><span class="hint-key">G</span>로 영혼이 움직여요.</p>
+      </header>
+
+      <button class="forest-prompt btn btn-star" type="button" id="forest-prompt" hidden></button>
+
+      <div class="room3d-foot">
+        <details class="forest-map" id="forest-map">
+          <summary>돌탑 목록</summary>
+          <div class="forest-map-body">
+            <p class="forest-map-lead">단어를 누르면 그 돌탑 앞으로 가요.</p>
+            <ul class="word-groups" id="room-wall">
+{{ROOM_WORDS}}
+            </ul>
+            <details class="room-suggest">
+              <summary>새로 세웠으면 하는 돌탑이 있나요?</summary>
+              <form id="suggest-form" class="room-suggest-form" novalidate>
+                <label for="s-word">단어</label>
+                <input id="s-word" name="word" maxlength="20" required placeholder="예: 우정">
+                <label for="s-why">왜 궁금한지 (선택)</label>
+                <input id="s-why" name="why" maxlength="120">
+                <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <button class="btn btn-star" type="submit">제안하기</button>
+                <p class="room-status" role="status"></p>
+              </form>
+            </details>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="joy" id="joy" aria-hidden="true"><span class="joy-knob"></span></div>
+    <div class="soul-actions" id="soul-actions" aria-label="영혼 행동">
+      <button type="button" data-act="fly" title="날기 (Space 누르고 있으면 오르기, C 내리기)"><span>☁</span>날기<kbd>Space</kbd></button>
+      <button type="button" data-act="rest" title="쉬기 (R)"><span>☾</span>쉬기<kbd>R</kbd></button>
+      <button type="button" data-act="glow" title="빛 퍼뜨리기 (F)"><span>✦</span>빛<kbd>F</kbd></button>
+      <button type="button" data-act="wave" title="인사 (G)"><span>✧</span>인사<kbd>G</kbd></button>
+    </div>
+    <div class="soul-updown" id="soul-updown" hidden>
+      <button type="button" data-dir="1" aria-label="위로">▲</button>
+      <button type="button" data-dir="-1" aria-label="아래로">▼</button>
+    </div>
+    <p class="room3d-fallback" id="room3d-fallback" hidden>이 기기에서는 3D 숲을 열 수 없어요. <a href="/room/">2D로 보기</a></p>
+  </section>
+
+  <dialog class="board" id="board" aria-labelledby="board-word">
+    <div class="board-inner">
+      <button class="board-close" type="button" aria-label="닫기">×</button>
+      <p class="eyebrow" id="board-group">생각의 숲</p>
+      <h2 id="board-word"></h2>
+      <p class="board-q" id="board-q"></p>
+
+      <form class="note-form" id="note-form" novalidate>
+        <label class="sr" for="n-text">나의 정의</label>
+        <textarea id="n-text" name="text" maxlength="140" rows="4" placeholder="나에게 이 단어는... 한두 줄이면 충분해요"></textarea>
+        <div class="note-form-row">
+          <label class="sr" for="n-name">이름</label>
+          <input id="n-name" name="name" maxlength="12" placeholder="이름 또는 별명 (비워 두면 익명)">
+          <span class="note-count" id="n-count">0 / 140</span>
+        </div>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="note-hint">올린 돌은 바로 돌탑에 쌓이고 누구나 읽을 수 있어요. 연락처나 링크는 적을 수 없어요.</p>
+        <p class="room-status" role="status" id="n-status"></p>
+        <div class="note-actions">
+          <button class="btn btn-star" type="submit">돌 올리기</button>
+          <button class="text-btn" type="button" id="just-look">먼저 다른 돌 읽어 볼래요</button>
+        </div>
+      </form>
+
+      <div class="notes-area" id="notes-area" hidden>
+        <p class="notes-lead" id="notes-lead"></p>
+        <ul class="notes stones" id="notes"></ul>
+        <button class="text-btn" type="button" id="again">생각이 바뀌었나요? 돌 하나 더 올리기</button>
+      </div>
+    </div>
+  </dialog>
+<script src="/room.js" defer></script>
+<script type="module" src="/room3d.js"></script>
