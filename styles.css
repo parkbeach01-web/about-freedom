@@ -105,6 +105,11 @@ p { margin: 0; }
   .brand-name { font-size: 16px; }
   .brand-sub { display: none; }
 }
+@media (max-width: 480px) {
+  /* 메뉴가 다섯 개라 좁은 폰에서는 로고 글자를 숨기고 별 표시만 남김 */
+  .brand-name { display: none; }
+  .header-nav { gap: 14px; font-size: 14px; }
+}
 
 /* 첫 화면 */
 .hero { padding: clamp(48px, 7vw, 96px) 0 clamp(72px, 9vw, 112px); }

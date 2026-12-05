@@ -4,6 +4,7 @@
 
 1) src/pages/*.html (머리말 + 본문 조각)  → 공통 머리글·바닥글을 붙여 각 주소에 index.html 생성
    home → /, about → /about/, programs → /programs/, coaching → /programs/coaching/
+   library → /library/ (서재 목록은 src/library.md 한 파일만 고치면 됩니다)
 2) posts/*.md (머리말 + 마크다운)          → /writing/ 목록, /writing/essay/, /writing/diary/, /writing/<slug>/
 
 posts/ 머리말 예시:
@@ -60,7 +61,7 @@ PROGRAMS = [
     },
 ]
 
-NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("programs", "프로그램", "/programs/"), ("forest", "생각의 숲", "/forest/")]
+NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("library", "서재", "/library/"), ("programs", "프로그램", "/programs/"), ("forest", "생각의 숲", "/forest/")]
 
 BRAND_SVG = ('<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">'
              '<path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/>'
@@ -284,12 +285,125 @@ def room_words():
     return "\n".join(out)
 
 
+# ---------- 서재 ----------
+
+LIB_FIELDS = {"종류": "kind", "만든 이": "by", "주제": "topics", "이럴 때": "moments",
+              "함께": "links", "한 줄": "line", "추천": "for"}
+LIB_KINDS = ["책", "영화", "드라마", "웹툰", "영상", "강연", "음악", "인물"]
+
+
+def parse_library():
+    """src/library.md → 서재 항목 목록. '## 제목' 아래 '- 항목: 내용' 줄들."""
+    src = ROOT / "src" / "library.md"
+    if not src.exists():
+        return []
+    items, cur = [], None
+    for n, raw in enumerate(src.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if line.startswith("## "):
+            cur = {"title": line[3:].strip()}
+            items.append(cur)
+        elif line.startswith("#") or not line:
+            continue
+        elif cur is not None and line.startswith("-") and ":" in line:
+            k, v = line.lstrip("- ").split(":", 1)
+            key = LIB_FIELDS.get(k.strip())
+            if not key:
+                raise SystemExit(f"src/library.md {n}번째 줄: '{k.strip()}'은 모르는 항목입니다 ({', '.join(LIB_FIELDS)})")
+            v = v.strip()
+            cur[key] = [t.strip() for t in v.split(",") if t.strip()] if key in ("topics", "moments", "links") else v
+    titles = {i["title"] for i in items}
+    for i, it in enumerate(items):
+        it["id"] = f"i{i + 1}"
+        it.setdefault("kind", "")
+        for key in ("topics", "moments", "links"):
+            it.setdefault(key, [])
+        if it["kind"] and it["kind"] not in LIB_KINDS:
+            raise SystemExit(f"src/library.md '{it['title']}': 종류는 {', '.join(LIB_KINDS)} 중 하나입니다")
+        for l in it["links"]:
+            if l not in titles:
+                raise SystemExit(f"src/library.md '{it['title']}': 함께에 쓴 '{l}'이 목록에 없습니다")
+    return items
+
+
+def library_html():
+    import json
+    items = parse_library()
+    if not items:
+        return '<p class="post-empty">목록을 준비하고 있습니다.</p>'
+    by_title = {i["title"]: i for i in items}
+    # 서로 이어진 콘텐츠: 함께(양방향) + 같은 주제 수가 많은 순
+    for it in items:
+        rel = {}
+        for o in items:
+            if o is it:
+                continue
+            score = len(set(it["topics"]) & set(o["topics"])) + len(set(it["moments"]) & set(o["moments"]))
+            if o["title"] in it["links"] or it["title"] in o["links"]:
+                score += 10
+            if score:
+                rel[o["title"]] = score
+        it["related"] = [t for t, _ in sorted(rel.items(), key=lambda x: -x[1])[:4]]
+
+    def chips(name, values, cls):
+        b = "".join(f'<button type="button" class="lib-chip {cls}" data-{name}="{html.escape(v)}">{html.escape(v)}</button>'
+                    for v in values)
+        return b
+
+    def ordered(key):
+        seen = []
+        for it in items:
+            for v in it[key]:
+                if v not in seen:
+                    seen.append(v)
+        return seen
+
+    kinds = [k for k in LIB_KINDS if any(i["kind"] == k for i in items)]
+    topics, moments = ordered("topics"), ordered("moments")
+    filt = f"""    <div class="lib-filters" id="lib-filters">
+      <div class="lib-row"><span class="lib-row-label">종류</span><div class="lib-chips">
+        <button type="button" class="lib-chip is-on" data-kind="">전체</button>{chips("kind", kinds, "")}</div></div>
+      <div class="lib-row"><span class="lib-row-label">주제</span><div class="lib-chips">{chips("tag", topics, "is-topic")}</div></div>
+      {f'<div class="lib-row"><span class="lib-row-label">이럴 때</span><div class="lib-chips">{chips("tag", moments, "is-moment")}</div></div>' if moments else ''}
+      <div class="lib-row lib-tools">
+        <input type="search" id="lib-q" placeholder="제목이나 이름으로 찾기" aria-label="서재 검색">
+        <div class="lib-view" role="tablist" aria-label="보기 방식">
+          <button type="button" class="is-on" data-view="list">목록</button><button type="button" data-view="map">연결 지도</button>
+        </div>
+      </div>
+      <p class="lib-state" id="lib-state" aria-live="polite"></p>
+    </div>"""
+    cards = []
+    for it in items:
+        tags = "".join(f'<button type="button" class="lib-tag is-topic" data-tag="{html.escape(t)}">#{html.escape(t)}</button>' for t in it["topics"])
+        tags += "".join(f'<button type="button" class="lib-tag is-moment" data-tag="{html.escape(t)}">{html.escape(t)}</button>' for t in it["moments"])
+        rel = "".join(f'<a href="#{by_title[t]["id"]}" data-goto="{by_title[t]["id"]}">{html.escape(t)}</a>' for t in it["related"])
+        cards.append(f"""      <li class="lib-card" id="{it['id']}" data-kind="{html.escape(it['kind'])}" data-tags="{html.escape('|'.join(it['topics'] + it['moments']))}">
+        <p class="lib-kind">{html.escape(it['kind'])}{f' · {html.escape(it["by"])}' if it.get('by') else ''}</p>
+        <h3>{html.escape(it['title'])}</h3>
+        {f'<p class="lib-line">{html.escape(it["line"])}</p>' if it.get('line') else ''}
+        {f'<p class="lib-for"><span>이런 분께</span>{html.escape(it["for"])}</p>' if it.get('for') else ''}
+        {f'<div class="lib-tags">{tags}</div>' if tags else ''}
+        {f'<p class="lib-rel"><span>함께 보면 좋은</span>{rel}</p>' if rel else ''}
+      </li>""")
+    data = json.dumps([{k: it[k] for k in ("id", "title", "kind", "topics", "moments", "links")} for it in items], ensure_ascii=False).replace("</", "<\\/")
+    return f"""{filt}
+    <ul class="lib-list" id="lib-list">
+{chr(10).join(cards)}
+    </ul>
+    <div class="lib-map" id="lib-map" hidden><svg id="lib-svg" role="img" aria-label="콘텐츠와 주제의 연결 지도"></svg>
+      <p class="lib-map-hint">주제(금색)를 누르면 그 주제의 콘텐츠만 보이고, 콘텐츠를 누르면 목록에서 찾아 줍니다. 끌어서 옮길 수 있습니다.</p></div>
+    <script id="lib-data" type="application/json">{data}</script>"""
+
+
 def build_pages(posts):
     recent = post_items(posts[:3]).replace("    <", "      <", 1)
     for src in sorted(PAGES.glob("*.html")):
         meta, body = front_matter(src.read_text(encoding="utf-8"), src.name)
         body = body.replace("{{RECENT_POSTS}}", recent).replace("{{PROGRAM_CARDS}}", program_cards()).replace("{{ROOM_WORDS}}", room_words())
-        for a in ("/room.css", "/room.js", "/room3d.js"):
+        if "{{LIBRARY}}" in body:
+            body = body.replace("{{LIBRARY}}", library_html())
+        for a in ("/room.css", "/room.js", "/room3d.js", "/library.css", "/library.js"):
             body = body.replace(f'"{a}"', f'"{asset(a)}"')
         out = ROOT / meta.get("path", "").strip("/")
         out.mkdir(parents=True, exist_ok=True)
