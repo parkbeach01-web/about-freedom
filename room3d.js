@@ -136,6 +136,10 @@ function riverCenter(s) { const P = RIVER, o = P.off + Math.sin(s * 0.055) * 4.5
 const POND = place.self && { x: place.self.g.x + place.self.ux * 15 + place.self.tx * 4, z: place.self.g.z + place.self.uz * 15 + place.self.tz * 4, r: 6.5 };
 function inRiver(x, z, pad = 0) { if (!RIVER) return false; const c = riverCoord(x, z); return Math.abs(c.s) < RIVER.len && c.d < RIVER.half + pad; }
 function inPond(x, z, pad = 0) { return POND && Math.hypot(x - POND.x, z - POND.z) < POND.r + pad; }
+// 나루터 남쪽은 바다: 물가를 지나면 땅이 물 아래로 내려감. 바다 끝(SEA_END)에 나의 북극성
+const SHORE = x => 66 + Math.sin(x * 0.045) * 5 + Math.abs(x) * 0.06;
+const SEA_END = 470;
+const seaK = (x, z) => sstep((z - SHORE(x)) / 16);
 function features(x, z) {
   let h = 0;
   if (HILL) h += HILL.h * sstep(1 - Math.hypot(x - HILL.x, z - HILL.z) / HILL.r);
@@ -147,7 +151,9 @@ function heightAt(x, z) {
   const r = Math.hypot(x, z);
   let h = (noise(x * 0.05, z * 0.05) - 0.5) * 3.2 + (noise(x * 0.13 + 9, z * 0.13) - 0.5) * 0.9;
   h += Math.max(0, r - 105) * 0.18 * (0.6 + noise(x * 0.03, z * 0.03)); // 바깥은 언덕
-  return h * flatness(x, z) * Math.min(1, Math.hypot(x - 0, z - 57) / 7) - basin(x, z) + features(x, z);
+  const land = h * flatness(x, z) * Math.min(1, Math.hypot(x - 0, z - 57) / 7) - basin(x, z) + features(x, z);
+  const k = seaK(x, z);
+  return k ? land * (1 - k) + (WATER_Y - 4) * k : land;
 }
 function groundAt(x, z, star = world.star) { // 소원의 별 위에서는 살짝 둥근 평평한 섬
   if (!star) return onDock(x, z) ? Math.max(heightAt(x, z), DOCK.y) : heightAt(x, z);
@@ -457,7 +463,7 @@ const obstacles = []; // { x, z, r }
 function freeSpot(x, z, clear) {
   if (Math.hypot(x, z) < 22) return false;
   if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || (Math.abs(x) < 4.5 && z > 0 && z < 60)) return false;
-  if (inRiver(x, z, 2.5) || inPond(x, z, 2.5)) return false;
+  if (inRiver(x, z, 2.5) || inPond(x, z, 2.5) || seaK(x, z) > 0.01) return false;
   if (HILL && Math.hypot(x - HILL.x, z - HILL.z) < HILL.r * 0.9 && hash2(x * 3.1, z * 1.7) < 0.8) return false; // 언덕은 탁 트이게
   if (place.work && Math.hypot(x - place.work.g.x, z - place.work.g.z) < 34) return false; // 일의 들판: 나무 없는 넓은 들
   for (const g of groups) {
@@ -531,7 +537,7 @@ function freeSpot(x, z, clear) {
   let gi = 0;
   for (let i = 0; i < N * 3 && gi < N; i++) {
     const a = r() * Math.PI * 2, d = 4 + r() * 100, x = Math.sin(a) * d, z = Math.cos(a) * d;
-    if (pathAmount(x, z) > 0.4 || (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 && heightAt(x, z) < WATER_Y + 0.15) || inRiver(x, z, 0.3) || inPond(x, z, 0.3)) continue;
+    if (pathAmount(x, z) > 0.4 || ((Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || seaK(x, z) > 0) && heightAt(x, z) < WATER_Y + 0.15) || inRiver(x, z, 0.3) || inPond(x, z, 0.3)) continue;
     const field = place.work ? sstep(1 - Math.hypot(x - place.work.g.x, z - place.work.g.z) / 38) : 0;
     const hill = HILL ? sstep(1 - Math.hypot(x - HILL.x, z - HILL.z) / HILL.r) : 0;
     const s = (0.5 + r() * 0.8) * (1 + field * 0.9 + hill * 0.5);
@@ -1087,6 +1093,7 @@ canvas.addEventListener("pointermove", e => {
 canvas.addEventListener("pointerup", e => {
   if (drag && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) {
     if (world.star) { const w = pickWish(e); if (w) readWish(w); }
+    else if (sail.on) { const v = pickVision(e); if (v) readVision(v); }
     else {
       const h = pickStone(e);
       if (h) Math.hypot(h.c.x - state.x, h.c.z - state.z) < 9 ? readStone(h.c, h.i) : goToCairn(h.c);
@@ -1286,6 +1293,7 @@ function doAction(a) {
     }
   }
   else if (a === "dash") { action.dash = !action.dash; }
+  else if (a === "fly" && sail.on) { return; }
   else if (a === "fly") {
     action.resting = false;
     action.flying = !action.flying;
@@ -1699,6 +1707,161 @@ function onOtherWish() {
   if (wishesLoaded) setTimeout(loadWishes, 900);
 }
 
+// ---------- 바다와 배, 바다 끝의 나의 북극성 ----------
+const sail = { on: false, reached: false, visionsLoaded: false };
+{ // 바다: 나루터 남쪽으로 끝없이 펼쳐진 물
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(760, 560, 1, 1), new THREE.MeshPhongMaterial({ color: 0x173050, specular: 0x6a86b0, shininess: 60, transparent: true, opacity: 0.93 }));
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.set(0, WATER_Y - 0.01, 62 + 280);
+  sea.receiveShadow = true;
+  scene.add(sea);
+  // 물결에 반짝이는 별빛 (배를 따라 다님)
+  const N = coarse ? 300 : 700, pos = new Float32Array(N * 3), seed = [];
+  for (let i = 0; i < N; i++) seed.push([(Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120, Math.random() * 10]);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({ map: glowTex, color: 0xcfe0ff, size: 0.45, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  sail.sparkle = { pts: new THREE.Points(g, m), pos, seed, N };
+  scene.add(sail.sparkle.pts);
+}
+// 북극성: 바다로 나갈수록 앞 하늘에서 밝아짐 (sky 안 → 늘 지평선 위에 보임)
+const polarTex = canvasTex(256, 256, (g, w) => {
+  const c = w / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.08, "rgba(255,246,215,.95)"); gr.addColorStop(0.3, "rgba(200,220,255,.3)"); gr.addColorStop(1, "rgba(200,220,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, w);
+  g.strokeStyle = "rgba(255,250,230,.7)"; g.lineWidth = 2;
+  for (const [dx, dy, L] of [[1, 0, 0.48], [0, 1, 0.48], [0.7, 0.7, 0.22], [-0.7, 0.7, 0.22]]) { g.beginPath(); g.moveTo(c - dx * w * L, c - dy * w * L); g.lineTo(c + dx * w * L, c + dy * w * L); g.stroke(); }
+});
+const polar = new THREE.Sprite(new THREE.SpriteMaterial({ map: polarTex, fog: false, depthWrite: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending }));
+polar.position.set(0, 58, 340); polar.scale.setScalar(40);
+sky.add(polar);
+const visionStars = [], visionClickable = [], visionIds = new Set();
+function addVision(v, fresh) {
+  if (visionIds.has(v.id)) return;
+  visionIds.add(v.id);
+  const r = rng(v.id), a = r() * Math.PI * 2, d = 18 + Math.sqrt(r()) * 95;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color().setHSL(0.1 + r() * 0.5, 0.5, 0.85), fog: false, depthWrite: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending }));
+  sp.position.set(polar.position.x + Math.cos(a) * d * 1.5, Math.max(14, polar.position.y + Math.sin(a) * d * 0.45), polar.position.z - 10);
+  sp.scale.setScalar(fresh ? 16 : 7 + r() * 4);
+  sp.userData.vision = v; v.sprite = sp; v.base = sp.scale.x; v.p = r() * 10;
+  sky.add(sp); visionStars.push(v); visionClickable.push(sp);
+}
+async function loadVisions() {
+  if (sail.visionsLoaded) return; sail.visionsLoaded = true;
+  if (DEMO) {
+    [["누군가에게 기댈 수 있는 사람이 되는 것", "별"], ["내 속도로 걸어도 괜찮다고 믿는 삶", ""], ["좋아하는 사람들과 작은 가게를 여는 것", "바다"], ["매일 조금씩 나를 아끼는 사람", ""]]
+      .forEach(([body, name], i) => addVision({ id: "dv" + i, body, name, t: Date.now() - i * 5e7 }));
+    return;
+  }
+  if (!SB || !SB.url) return;
+  try {
+    const r = await fetch(SB.url + "/rest/v1/visions?select=id,body,name,created_at&order=created_at.desc&limit=200", { headers: sbHeaders() });
+    if (!r.ok) throw new Error(r.status);
+    (await r.json()).forEach(v => addVision({ id: v.id, body: v.body, name: v.name, t: Date.parse(v.created_at) }));
+  } catch (e) { console.warn("북극성을 불러오지 못했어요", e); }
+}
+function pickVision(e) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(visionClickable, false)[0];
+  return hit && hit.object.material.opacity > 0.2 ? hit.object.userData.vision : null;
+}
+const reportedVisions = () => { try { return JSON.parse(localStorage.getItem("room-vision-reported")) || []; } catch (e) { return []; } };
+function readVision(v) {
+  const acts = [];
+  if (!reportedVisions().includes(v.id) && !String(v.id).startsWith("dv")) acts.push({ label: "신고", cls: "whisper-faint", on: b => {
+    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 신고돼요"; return; }
+    b.disabled = true; b.textContent = "신고했어요. 살펴볼게요.";
+    try { localStorage.setItem("room-vision-reported", JSON.stringify(reportedVisions().concat(v.id))); } catch (e) {}
+    fetch(SB.url + "/rest/v1/rpc/report_vision", { method: "POST", headers: { ...sbHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ vision_id: v.id }) }).catch(() => {});
+  } });
+  v.bump = 1;
+  whisper({ meta: "누군가의 북극성", text: v.body, by: (v.name || "이름 없이") + " · " + ago(v.t), acts, ms: 9000 });
+}
+const visionDone = () => { try { return localStorage.getItem("room-vision") === "1"; } catch (e) { return false; } };
+function boardBoat() {
+  if (!boat || sail.on) return;
+  sail.on = true; sail.reached = false;
+  keys.clear(); closeStone();
+  action.flying = false; action.alt = action.altTarget = 0; action.resting = false; action.seated = false;
+  state.x = boat.position.x; state.z = boat.position.z; state.vx = state.vz = 0;
+  state.heading = cam.yaw = Math.PI; // 바다(남쪽)를 바라봄
+  promptKey = "-"; setPrompt("", "");
+  loadVisions();
+  actButtons.forEach(b => { if (b.dataset.act === "fly") b.disabled = true; });
+}
+function leaveBoat(home) {
+  if (!sail.on) return;
+  sail.on = false;
+  boat.position.set(DOCK.x1 + 1.3, WATER_Y + 0.25, DOCK.z1 - 1.5); boat.rotation.set(0, 0.12, 0);
+  state.x = 0; state.z = DOCK.z1 - 1.2; state.vx = state.vz = 0; state.heading = cam.yaw = 0;
+  if (home) { wisps.reset(new THREE.Vector3(state.x, 1, state.z)); camera.position.set(state.x, 6, state.z + cam.dist); }
+  promptKey = "-"; setPrompt("", "");
+  actButtons.forEach(b => { if (b.dataset.act === "fly") b.disabled = false; });
+}
+function updateSail(dt) {
+  boat.position.x = state.x; boat.position.z = state.z;
+  boat.rotation.y = state.heading + Math.PI;
+  if (!sail.reached && state.z > SEA_END - 12) { sail.reached = true; if (!visionDone()) setTimeout(openVision, 1400); }
+}
+function updateSea(dt, t) {
+  const k = sstep((state.z - 70) / 300) * (world.star ? 0 : 1);
+  polar.material.opacity = k * (1 - dayK * 0.7);
+  polar.scale.setScalar(26 + k * 34 + (reduce ? 0 : Math.sin(t * 1.3) * 2 * k));
+  for (const v of visionStars) {
+    if (v.bump) v.bump = Math.max(0, v.bump - dt * 0.7);
+    v.sprite.material.opacity = sstep((state.z - 200) / 200) * (world.star ? 0 : 1) * (0.7 + 0.3 * Math.sin(t * 1.7 + v.p));
+    v.sprite.scale.setScalar(v.base * (1 + (v.bump || 0)));
+  }
+  const S = sail.sparkle, near = state.z > 50;
+  S.pts.material.opacity = near ? 0.6 * (1 - dayK * 0.6) : 0;
+  if (near) {
+    for (let i = 0; i < S.N; i++) {
+      const q = S.seed[i];
+      let x = q[0] - ((state.x * 0.0 + 0) % 1), z = q[1];
+      x = ((x - state.x) % 120 + 180) % 120 - 60 + state.x; z = ((z - state.z) % 120 + 180) % 120 - 60 + state.z;
+      const tw = 0.5 + 0.5 * Math.sin(t * 2 + q[2]);
+      S.pos[i * 3] = x; S.pos[i * 3 + 1] = heightAt(x, z) < WATER_Y ? WATER_Y + 0.04 : -99; S.pos[i * 3 + 2] = z;
+      if (tw < 0.2) S.pos[i * 3 + 1] = -99;
+    }
+    S.pts.geometry.attributes.position.needsUpdate = true;
+  }
+}
+const visionDlg = $("vision"), vForm = $("vision-form"), vText = $("v-text"), vName = $("v-name"), vStatus = $("v-status");
+function openVision() {
+  if (!sail.on || visionDlg.open) return;
+  keys.clear();
+  vName.value = myNick; vStatus.textContent = ""; vStatus.className = "room-status";
+  visionDlg.showModal();
+  setTimeout(() => vText.focus(), 50);
+}
+vText.addEventListener("input", () => { $("v-count").textContent = vText.value.length + " / 120"; });
+visionDlg.querySelector(".board-close").addEventListener("click", () => visionDlg.close());
+$("v-look").addEventListener("click", () => visionDlg.close());
+vForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (vForm.website.value) return;
+  const body = vText.value.trim(), name = vName.value.trim().slice(0, 12);
+  const fail = msg => { vStatus.textContent = msg; vStatus.className = "room-status is-error"; };
+  if (body.length < 2) return fail("두 글자 이상 적어 주세요.");
+  for (const [re, msg] of BAD) if (re.test(body + " " + name)) return fail(msg);
+  const btn = vForm.querySelector("button[type=submit]");
+  btn.disabled = true; vStatus.className = "room-status"; vStatus.textContent = "별을 띄우는 중이에요…";
+  const id = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 20);
+  try {
+    if (!DEMO) {
+      const r = await fetch(SB.url + "/rest/v1/visions", { method: "POST", headers: { ...sbHeaders(), "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ id, body, name }) });
+      if (!r.ok) throw new Error(r.status);
+    }
+    try { localStorage.setItem("room-vision", "1"); } catch (err) {}
+    vText.value = ""; visionDlg.close();
+    addVision({ id, body, name, t: Date.now() }, true);
+    shootingStar(true);
+    toast("나의 북극성이 떴어요 ✦");
+  } catch (err) { fail("별을 띄우지 못했어요. 잠시 뒤 다시 해 주세요."); }
+  btn.disabled = false;
+});
+
 // 별똥별: 하늘(카메라를 따라다니는 sky) 안에서 그어짐 → 숲에서도 별에서도 보임
 const shots = [];
 function shootingStar(big) {
@@ -1791,6 +1954,10 @@ leaveBtn.addEventListener("click", () => { leaveBtn.blur(); warp(false); });
 let nearWish = null, nearWell = false, promptKey = "";
 function usePrompt() {
   if (world.star) { if (nearWish) readWish(nearWish); else if (nearWell) openWishForm(); }
+  else if (promptKey === "boat") boardBoat();
+  else if (promptKey === "land") leaveBoat(false);
+  else if (promptKey === "home") leaveBoat(true);
+  else if (promptKey === "vision") openVision();
   else if (near) openCairn(near);
 }
 function setPrompt(key, text) {
@@ -1983,7 +2150,7 @@ renderer.setAnimationLoop(() => {
   last = now; t += dt;
 
   let f = 0, s = 0;
-  if (!board.open && !wishDlg.open && !warping) {
+  if (!board.open && !wishDlg.open && !visionDlg.open && !warping) {
     if (keys.has("w") || keys.has("arrowup")) f += 1;
     if (keys.has("s") || keys.has("arrowdown")) f -= 1;
     if (keys.has("a") || keys.has("arrowleft")) s -= 1;
@@ -2001,7 +2168,7 @@ renderer.setAnimationLoop(() => {
   const act = updateActions(dt);
   const flyK = Math.min(1, action.alt / 4);
   const fast = keys.has("shift") || action.dash;
-  const speed = (fast ? 13 + flyK * 13 : 5.5 + flyK * 4) * mag;
+  const speed = (fast ? 13 + flyK * 13 : 5.5 + flyK * 4) * mag * (sail.on ? 1.6 : 1);
   dashK += ((fast && mag > 0.2 ? 1 : 0) - dashK) * Math.min(1, dt * 4); // 빠르게 움직이면 화면이 살짝 넓어짐
   const fov = baseFov + dashK * 9;
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -2010,7 +2177,7 @@ renderer.setAnimationLoop(() => {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
     const n = Math.hypot(f, s);
     tx = ((fx * f + rx * s) / n) * speed; tz = ((fz * f + rz * s) / n) * speed;
-    if (action.alt < 6 && speed > 0.1) { // 앞에 나무가 있으면 미리 살짝 비켜 감
+    if (action.alt < 6 && speed > 0.1 && !sail.on) { // 앞에 나무가 있으면 미리 살짝 비켜 감
       let dx = tx / speed, dz = tz / speed;
       const px = -dz, pz = dx, look = 2.6 + speed * 0.12;
       let steer = 0;
@@ -2037,14 +2204,18 @@ renderer.setAnimationLoop(() => {
   state.vz += (tz - state.vz) * Math.min(1, dt * 6);
   const px = state.x, pz = state.z;
   state.x += state.vx * dt; state.z += state.vz * dt;
-  const wet = (x, z) => !world.star && action.alt < 1 && !onDock(x, z) && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 && heightAt(x, z) < WATER_Y + 0.25; // 호수에서만 (숲의 낮은 땅은 막지 않음)
+  const wet = (x, z) => !world.star && !sail.on && action.alt < 1 && !onDock(x, z) && (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || seaK(x, z) > 0) && heightAt(x, z) < WATER_Y + 0.25;
+  if (sail.on) { // 배는 물 위에서만: 물가에 닿으면 미끄러지듯 비껴감
+    const dry = (x, z) => heightAt(x, z) > WATER_Y - 0.45 && !onDock(x, z);
+    if (dry(state.x, state.z)) { if (!dry(state.x, pz)) { state.z = pz; state.vz *= 0.4; } else if (!dry(px, state.z)) { state.x = px; state.vx *= 0.4; } else { state.x = px; state.z = pz; state.vx *= 0.2; state.vz *= 0.2; } }
+  } // 호수에서만 (숲의 낮은 땅은 막지 않음)
   if (wet(state.x, state.z)) { // 물가에서는 멈추지 않고 물가를 따라 미끄러짐 (선착장은 됨)
     if (!wet(state.x, pz)) { state.z = pz; state.vz *= 0.5; }
     else if (!wet(px, state.z)) { state.x = px; state.vx *= 0.5; }
     else { state.x = px; state.z = pz; state.vx *= 0.3; state.vz *= 0.3; }
   }
   const obs = world.star ? starObstacles : obstacles;
-  if (action.alt < 6) for (let pass = 0; pass < 2; pass++) for (const o of obs) { // 나무 위로 날 때는 부딪히지 않음
+  if (action.alt < 6 && !sail.on) for (let pass = 0; pass < 2; pass++) for (const o of obs) { // 나무 위로 날 때는 부딪히지 않음
     const dx = state.x - o.x, dz = state.z - o.z;
     if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
     const d = Math.hypot(dx, dz), min = o.r + 0.3;
@@ -2061,13 +2232,15 @@ renderer.setAnimationLoop(() => {
     }
   }
   const R = Math.hypot(state.x, state.z), maxR = world.star ? ISLAND_R + 14 : FOREST_R;
-  if (R > maxR) { state.x *= maxR / R; state.z *= maxR / R; }
+  if (sail.on) { state.x = Math.max(-260, Math.min(260, state.x)); state.z = Math.min(SEA_END + 8, state.z); }
+  else if (R > maxR) { state.x *= maxR / R; state.z *= maxR / R; }
   // 별 가장자리 밖으로 내려앉으면 숲으로 떨어짐
   if (world.star && !warping && R > ISLAND_R - 0.4 && action.alt < 1.2) warp(false);
 
   const moving = Math.hypot(state.vx, state.vz);
-  const gy = groundAt(state.x, state.z);
-  const bob = reduce ? 0 : Math.sin(t * 2.2) * 0.12;
+  const gy = sail.on ? WATER_Y - 0.3 : groundAt(state.x, state.z);
+  const bob = reduce || sail.on ? 0 : Math.sin(t * 2.2) * 0.12;
+  if (sail.on) updateSail(dt);
   soul.position.set(state.x, gy + 1.05 - action.rest * 0.7 + bob * (1 - action.rest * 0.7) + act.lift, state.z);
   body.rotation.y = state.heading + act.spin;
   body.rotation.x = -Math.min(0.35 + flyK * 0.25, moving * (0.035 + flyK * 0.03));
@@ -2106,7 +2279,7 @@ renderer.setAnimationLoop(() => {
     }
     camPos.x = ax + bx * k; camPos.z = az + bz * k; camPos.y = soul.position.y + (camPos.y - soul.position.y) * (0.6 + 0.4 * k);
   }
-  camPos.y = Math.max(camPos.y, groundAt(camPos.x, camPos.z) + 0.8);
+  camPos.y = Math.max(camPos.y, Math.max(groundAt(camPos.x, camPos.z), WATER_Y) + 0.8);
   camera.position.lerp(camPos, Math.min(1, dt * 6));
   const up = skyLook * 7 + cam.tilt * 6;
   lookAt.set(state.x - Math.sin(cam.yaw) * (skyLook * 6 + action.rest * 1.5 + cam.tilt * 3), soul.position.y + 0.8 + up - (action.seated ? 0.6 : 0), state.z - Math.cos(cam.yaw) * (skyLook * 6 + action.rest * 1.5 + cam.tilt * 3));
@@ -2122,8 +2295,12 @@ renderer.setAnimationLoop(() => {
       if (d < bd) { bd = d; best = c; }
       c.label.material.opacity = Math.max(0, Math.min(1, (24 - d) / 10));
     }
-    near = best;
-    setPrompt(near ? "c:" + near.id : "", near ? "‘" + near.word + "’에 내 돌 올리기" : "");
+    near = sail.on ? null : best;
+    if (sail.on) {
+      const atEnd = state.z > SEA_END - 12, nearDock = Math.hypot(state.x, state.z - DOCK.z1) < 6;
+      setPrompt(atEnd && !visionDone() ? "vision" : nearDock ? "land" : "home", atEnd && !visionDone() ? "나의 북극성 남기기" : nearDock ? "배에서 내리기" : "나루터로 돌아가기");
+    } else if (!near && boat && action.alt < 1.5 && Math.hypot(boat.position.x - state.x, boat.position.z - state.z) < 4) setPrompt("boat", "배 타기");
+    else setPrompt(near ? "c:" + near.id : "", near ? "‘" + near.word + "’에 내 돌 올리기" : "");
     if (near) nudge("돌을 눌러 보세요");
     if (reading3 && Math.hypot(reading3.c.x - state.x, reading3.c.z - state.z) > 14) closeStone(); // 멀어지면 사라짐
   } else {
@@ -2182,9 +2359,10 @@ renderer.setAnimationLoop(() => {
   }
   if (!reduce) wishStar.material.rotation = Math.sin(t * 0.3) * 0.1;
   if (riverTex && !reduce) riverTex.offset.x -= dt * 0.12;
+  updateSea(dt, t);
   if (world.star) for (const pl of planets) { pl.mesh.rotation.y += dt * pl.spin; if (pl.mesh.userData.clouds) pl.mesh.userData.clouds.rotation.y += dt * pl.spin * 1.4; }
   if (!world.star) {
-    boat.position.y = WATER_Y + 0.25 + Math.sin(t * 1.1) * 0.025;
+    boat.position.y = WATER_Y + 0.25 + Math.sin(t * 1.1) * (sail.on ? 0.06 : 0.025);
     boat.rotation.z = Math.sin(t * 0.9) * 0.04; boat.rotation.x = Math.sin(t * 0.7 + 1) * 0.02;
     for (const d of dockLights) { const f = 1 + Math.sin(t * 7 + d.p * 5) * 0.06 + Math.sin(t * 13 + d.p) * 0.04; d.light.intensity = 9 * f * (1 - dayK * 0.6); d.glow.material.opacity = 0.5 * f * (1 - dayK * 0.5); }
   }
@@ -2220,4 +2398,4 @@ renderer.setAnimationLoop(() => {
 });
 
 if (document.fonts) document.fonts.ready.then(() => cairns.forEach(refreshLabel));
-if (DEMO) window.__forest = { renderer, obstacles, warp, state, action, world, shootingStar, toast, cam, readWish, readStone, cairns, lanterns, goToCairn }; // 미리보기(?demo) 시험용
+if (DEMO) window.__forest = { renderer, obstacles, sail, boardBoat, leaveBoat, openVision, warp, state, action, world, shootingStar, toast, cam, readWish, readStone, cairns, lanterns, goToCairn }; // 미리보기(?demo) 시험용

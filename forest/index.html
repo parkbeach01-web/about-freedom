@@ -37,7 +37,7 @@
 
 <main id="main">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
-<link rel="stylesheet" href="/room.css?v=a182404f">
+<link rel="stylesheet" href="/room.css?v=97463670">
   <section class="room room3d forest" aria-labelledby="room-title">
     <canvas class="room3d-canvas" id="room3d-canvas" aria-hidden="true"></canvas>
 
@@ -173,8 +173,32 @@
       </div>
     </div>
   </dialog>
+  <dialog class="board vision-board forest-board" id="vision" aria-labelledby="vision-title">
+    <div class="board-inner">
+      <button class="board-close" type="button" aria-label="닫기">×</button>
+      <p class="eyebrow">바다 끝</p>
+      <h2 id="vision-title">나의 북극성</h2>
+      <p class="board-q">길을 잃을 때마다 바라볼 별 하나, 내 삶이 향하고 싶은 곳은 어디인가요?</p>
+      <form class="note-form" id="vision-form" novalidate>
+        <label class="sr" for="v-text">나의 북극성</label>
+        <textarea id="v-text" name="text" maxlength="120" rows="3" placeholder="나는 ... 사람으로 살고 싶어요"></textarea>
+        <div class="note-form-row">
+          <label class="sr" for="v-name">이름</label>
+          <input id="v-name" name="name" maxlength="12" placeholder="이름 또는 별명 (비워 두면 익명)">
+          <span class="note-count" id="v-count">0 / 120</span>
+        </div>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="note-hint">연락처·링크는 적을 수 없어요.</p>
+        <p class="room-status" role="status" id="v-status"></p>
+        <div class="note-actions">
+          <button class="btn btn-star" type="submit">별 띄우기</button>
+          <button class="text-btn" type="button" id="v-look">다른 사람의 별 먼저 볼래요</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
 <script src="/room.js?v=c1ac99e4" defer></script>
-<script type="module" src="/room3d.js?v=3c63905b"></script>
+<script type="module" src="/room3d.js?v=4f8518d1"></script>
 </main>
 
 <footer class="site-footer">

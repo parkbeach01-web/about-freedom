@@ -370,3 +370,5 @@
 .forest-board .btn-star { border-radius: 999px; padding-inline: 28px; box-shadow: 0 0 24px rgba(235,200,119,.35); }
 .forest-board .board-close { top: 10px; right: 10px; font-size: 24px; }
 @media (prefers-reduced-motion: reduce) { .forest-board[open], .forest-board h2 { animation: none; } }
+.forest-board.vision-board .board-inner { background: radial-gradient(ellipse at 50% 0%, rgba(150,190,255,.2), transparent 65%); }
+.soul-actions button:disabled { opacity: .35; cursor: default; }
