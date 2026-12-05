@@ -196,3 +196,34 @@
   .room.is-in .room-wall li:nth-child(n+6) { animation-delay: 2.45s; }
 }
 @keyframes fadein { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- 3D 시험판 (/room/3d/) ---------- */
+.room3d { min-height: 0; height: calc(100svh - 64px); padding: 0; background: #070B17; }
+.room3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.room3d-canvas.is-hover { cursor: pointer; }
+.room3d-ui { position: absolute; inset: 0; pointer-events: none; padding: clamp(18px, 3vw, 32px); display: flex; flex-direction: column; justify-content: space-between; }
+.room3d-ui > * { pointer-events: auto; }
+.room3d-head { max-width: 420px; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.room3d-head h1 { font-size: clamp(22px, 2.6vw, 30px); margin: 4px 0 6px; }
+.room3d-hint { font-size: 14px; color: var(--on-dark-muted); transition: opacity 1s; }
+.room3d-words { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.room3d .concept {
+  aspect-ratio: auto; width: auto; padding: 8px 14px; font-size: 15px; font-weight: 600;
+  color: var(--on-dark); background: rgba(10,16,34,.55); backdrop-filter: blur(6px);
+  border: 1px solid rgba(235,200,119,.35); border-radius: 999px; box-shadow: none; transform: none;
+  display: inline-flex; gap: 6px; align-items: center;
+}
+.room3d .room-wall li .concept, .room3d .concept { --tilt: 0deg; }
+.room3d .concept::before { display: none; }
+.room3d .concept:hover, .room3d .concept:focus-visible { transform: none; background: rgba(235,200,119,.18); box-shadow: none; }
+.room3d .concept-count { position: static; font-size: 12px; color: var(--star); }
+.room3d .concept-count:empty { display: none; }
+.room3d .room-suggest { margin-top: 10px; font-size: 14px; }
+.room3d .room-suggest[open] { background: rgba(10,16,34,.8); padding: 14px; border-radius: var(--r-md); }
+.room3d-fallback { position: absolute; z-index: 3; left: 50%; top: 45%; transform: translate(-50%, -50%); text-align: center; }
+.room3d-fallback a { color: var(--star); }
+.js .room3d:not(.is-in) .room-inner { opacity: 0; }
+@media (max-width: 640px) {
+  .room3d-words { gap: 6px; }
+  .room3d .concept { padding: 6px 11px; font-size: 14px; }
+}
