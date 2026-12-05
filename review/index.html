@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코칭 후기 남기기 | About Freedom</title>
+<meta name="description" content="1:1 라이프 코칭을 받으신 분께 드리는 후기 작성 화면입니다.">
+<meta name="robots" content="noindex"><!-- 공개 후에도 유지 -->
+<!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
+<meta name="robots" content="noindex">
+<meta property="og:title" content="코칭 후기 남기기 | About Freedom">
+<meta property="og:description" content="1:1 라이프 코칭을 받으신 분께 드리는 후기 작성 화면입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/><path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg><span class="brand-name">About Freedom</span>
+      <span class="brand-sub">어바웃 프리덤</span>
+    </a>
+    <nav class="header-nav" aria-label="주요 메뉴">
+      <a href="/about/">소개</a>
+      <a href="/writing/">글</a>
+      <a href="/programs/">프로그램</a>
+      <a class="nav-cta" href="/programs/">신청하기</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="apply review-write" aria-labelledby="review-title">
+    <div class="wrap apply-grid">
+      <div class="apply-intro">
+        <p class="eyebrow">코칭 후기</p>
+        <h2 id="review-title">함께한 시간을<br>들려주세요</h2>
+        <p>코칭을 받으며 느낀 것을 편하게 적어 주세요. 보내 주신 글은 고치지 않고 그대로 사이트에 실립니다.</p>
+        <p>쓰는 데 5분이면 충분합니다.</p>
+      </div>
+      <form class="apply-form" id="review-form" data-kind="review" novalidate>
+        <div class="field">
+          <label for="r-before">코칭을 받기 전에 어떤 고민이 있었나요?</label>
+          <textarea id="r-before" name="before" rows="3" required></textarea>
+        </div>
+        <div class="field">
+          <label for="r-after">코칭을 받고 달라진 생각이나 행동이 있다면 들려주세요.</label>
+          <textarea id="r-after" name="after" rows="5" required></textarea>
+        </div>
+        <div class="field">
+          <label for="r-moment">기억에 남는 질문이나 순간이 있었나요? <span class="optional">(선택)</span></label>
+          <textarea id="r-moment" name="moment" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="r-recommend">어떤 분께 이 코칭을 권하고 싶나요? <span class="optional">(선택)</span></label>
+          <textarea id="r-recommend" name="recommend" rows="2"></textarea>
+        </div>
+        <fieldset class="field">
+          <legend>받은 회차</legend>
+          <div class="choices">
+            <label><input type="radio" name="sessions" value="1회" required> 1회</label>
+            <label><input type="radio" name="sessions" value="3회"> 3회</label>
+            <label><input type="radio" name="sessions" value="5회"> 5회</label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="r-name">이름</label>
+          <input id="r-name" name="name" type="text" autocomplete="name" required>
+        </div>
+        <fieldset class="field">
+          <legend>사이트에 이름을 어떻게 보여 드릴까요?</legend>
+          <div class="choices">
+            <label><input type="radio" name="display" value="실명" required> 실명으로</label>
+            <label><input type="radio" name="display" value="익명"> 익명으로</label>
+          </div>
+        </fieldset>
+        <label class="consent">
+          <input type="checkbox" name="consent" value="동의" required>
+          <span>작성한 후기가 고치지 않은 그대로 어바웃 프리덤 사이트에 게재되는 데 동의합니다. 실명을 고르면 이름이 함께 실리고, 익명을 고르면 이름은 실리지 않습니다. 언제든 문자나 이메일로 요청하시면 바로 내리고 삭제합니다. <a href="/privacy.html">개인정보처리방침</a></span>
+        </label>
+        <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn-block" type="submit">후기 보내기</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/><path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>About Freedom</p>
+      <p>자유롭게 살아가는 것에 대하여</p>
+    </div>
+    <div class="footer-info">
+      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 136-13-71653</p>
+      <p>이메일 <a href="mailto:parkbeach01@gmail.com">parkbeach01@gmail.com</a></p>
+      <!-- TODO: 전화번호, 통신판매업 신고번호, 공정위 사업자정보 확인 링크 추가 (주소는 보류) -->
+      <!-- TODO: 블로그, 유튜브 주소가 생기면 링크 추가 -->
+      <p>호스팅 서비스 제공자 Cloudflare, Inc.</p>
+      <p><a href="/terms.html">이용약관</a> &nbsp; <a href="/privacy.html">개인정보처리방침</a></p>
+    </div>
+  </div>
+</footer>
+
+<script src="/app.js" defer></script>
+</body>
+</html>
