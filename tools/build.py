@@ -74,11 +74,13 @@ def front_matter(text, name):
     return meta, m.group(2)
 
 
-def page(title, desc, body, nav, extra_css=(), og_image=None):
+def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=False):
     links = "\n      ".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == nav else ""}>{label}</a>'
         for key, label, href in NAV)
     css = "".join(f'\n<link rel="stylesheet" href="{c}">' for c in extra_css)
+    # 후기 작성 화면처럼 공개 후에도 검색에 안 잡혀야 하는 페이지
+    robots = '\n<meta name="robots" content="noindex"><!-- 공개 후에도 유지 -->' if noindex_always else ""
     og = f'\n<meta property="og:image" content="{og_image}">' if og_image else ""
     return f"""<!DOCTYPE html>
 <html lang="ko">
@@ -86,7 +88,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
-<meta name="description" content="{html.escape(desc)}">
+<meta name="description" content="{html.escape(desc)}">{robots}
 <!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
 <meta name="robots" content="noindex">
 <meta property="og:title" content="{html.escape(title)}">
@@ -261,7 +263,7 @@ def build_pages(posts):
         (out / "index.html").write_text(
             page(meta["title"], meta.get("description", ""), body.rstrip("\n"), meta.get("nav"),
                  ["/writing.css"] if "{{RECENT_POSTS}}" in src.read_text(encoding="utf-8") else (),
-                 og_image=meta.get("og_image")),
+                 og_image=meta.get("og_image"), noindex_always=meta.get("noindex") == "always"),
             encoding="utf-8")
 
 

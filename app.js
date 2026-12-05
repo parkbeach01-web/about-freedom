@@ -5,6 +5,7 @@ const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRP
 
 document.querySelectorAll("form.apply-form").forEach(function (form) {
   const isNotify = form.dataset.kind === "notify";
+  const isReview = form.dataset.kind === "review";
   const status = form.querySelector(".form-status");
   const button = form.querySelector('button[type="submit"]');
   const label = button.textContent;
@@ -19,7 +20,11 @@ document.querySelectorAll("form.apply-form").forEach(function (form) {
     mode: "희망 방식을 선택해 주세요.",
     callTime: "통화 가능한 시간대를 적어주세요.",
     interest: "관심 있는 프로그램을 하나 이상 골라 주세요.",
-    consent: "개인정보 수집과 이용에 동의해 주셔야 신청할 수 있습니다."
+    consent: isReview ? "게재에 동의해 주셔야 후기를 보낼 수 있습니다." : "개인정보 수집과 이용에 동의해 주셔야 신청할 수 있습니다.",
+    before: "코칭을 받기 전의 고민을 적어주세요.",
+    after: "달라진 생각이나 행동을 적어주세요.",
+    sessions: "받은 회차를 골라 주세요.",
+    display: "이름을 어떻게 보여 드릴지 골라 주세요."
   };
 
   function setStatus(text, type) {
@@ -64,6 +69,7 @@ document.querySelectorAll("form.apply-form").forEach(function (form) {
     } else {
       for (const [k, v] of new FormData(form)) if (k !== "website") data.append(k, v);
     }
+    if (isReview) data.append("kind", "review");
     data.append("page", location.href);
 
     button.disabled = true;
@@ -72,7 +78,9 @@ document.querySelectorAll("form.apply-form").forEach(function (form) {
     try {
       await fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: data });
       form.reset();
-      setStatus(isNotify
+      setStatus(isReview
+        ? "후기를 받았습니다. 시간 내어 적어 주셔서 고맙습니다."
+        : isNotify
         ? "알림 신청을 받았습니다. 일정이 정해지면 적어주신 번호로 문자 드리겠습니다."
         : "신청서를 받았습니다. 읽어 보고 적어주신 번호로 직접 문자 드리겠습니다.", "ok");
     } catch (err) {
@@ -83,6 +91,60 @@ document.querySelectorAll("form.apply-form").forEach(function (form) {
     }
   });
 });
+
+// 코칭 후기: 시트에서 '게재' 체크한 후기를 불러와 보여줌. 후기가 없으면 섹션은 계속 숨김
+(function () {
+  const sections = document.querySelectorAll("[data-reviews]");
+  if (!sections.length) return;
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function card(r) {
+    const li = el("li", "review-card is-collapsed");
+    const before = el("p", "review-before");
+    before.append(el("span", "review-label", "코칭 전"), el("span", "", r.before));
+    li.append(before);
+    li.append(el("p", "review-after", r.after));
+    const extra = el("div", "review-extra");
+    if (r.moment) extra.append(el("p", "review-label", "기억에 남는 순간"), el("p", "review-text", r.moment));
+    if (r.recommend) extra.append(el("p", "review-label", "이런 분께 권하고 싶어요"), el("p", "review-text", r.recommend));
+    if (extra.childNodes.length) li.append(extra);
+    const more = el("button", "review-more", "더보기");
+    more.type = "button";
+    more.hidden = true;
+    more.addEventListener("click", () => {
+      const open = li.classList.toggle("is-collapsed") === false;
+      more.textContent = open ? "접기" : "더보기";
+    });
+    li.append(more);
+    li.append(el("p", "review-meta", [r.name, r.sessions && r.sessions + " 코칭", r.month].filter(Boolean).join(" · ")));
+    li._more = more;
+    li._hasExtra = extra.childNodes.length > 0;
+    return li;
+  }
+
+  fetch(ENDPOINT + "?action=reviews")
+    .then(res => res.json())
+    .then(list => {
+      if (!Array.isArray(list) || !list.length) return;
+      sections.forEach(sec => {
+        const limit = Number(sec.dataset.limit) || list.length;
+        const ul = sec.querySelector(".review-list");
+        list.slice(0, limit).forEach(r => ul.append(card(r)));
+        sec.hidden = false;
+        ul.querySelectorAll(".review-card").forEach(li => {
+          const after = li.querySelector(".review-after");
+          li._more.hidden = !(li._hasExtra || after.scrollHeight > after.clientHeight + 2);
+        });
+      });
+    })
+    .catch(() => {}); // 불러오지 못하면 섹션을 숨긴 채로 둠
+})();
 
 // 강의와 워크숍 사진 캐러셀
 (function () {
