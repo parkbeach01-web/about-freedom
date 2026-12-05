@@ -61,10 +61,14 @@ document.querySelectorAll("form.apply-form").forEach(function (form) {
     const data = new URLSearchParams();
     if (isNotify) {
       // 기존 신청 시트에 함께 기록: 고민 칸에 알림 신청 내용을 적음
-      const interests = [...form.querySelectorAll('input[name="interest"]:checked')].map(i => i.value).join(", ");
+      // 프로그램 상세페이지는 숨은 칸(type=hidden)으로 프로그램을 지정
+      const interests = [...form.querySelectorAll('input[name="interest"]:checked, input[type="hidden"][name="interest"]')].map(i => i.value).join(", ");
       data.append("name", form.elements.namedItem("name").value);
       data.append("phone", form.elements.namedItem("phone").value);
       data.append("concern", "[알림 신청] " + interests);
+      const mode = form.querySelector('input[name="mode"]:checked');
+      if (mode) data.append("mode", mode.value);
+      if (form.elements.namedItem("callTime")) data.append("callTime", form.elements.namedItem("callTime").value);
       data.append("consent", form.elements.namedItem("consent").checked ? "동의" : "");
     } else {
       for (const [k, v] of new FormData(form)) if (k !== "website") data.append(k, v);
