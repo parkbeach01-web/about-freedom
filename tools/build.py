@@ -289,6 +289,8 @@ def build_pages(posts):
     for src in sorted(PAGES.glob("*.html")):
         meta, body = front_matter(src.read_text(encoding="utf-8"), src.name)
         body = body.replace("{{RECENT_POSTS}}", recent).replace("{{PROGRAM_CARDS}}", program_cards()).replace("{{ROOM_WORDS}}", room_words())
+        for a in ("/room.css", "/room.js", "/room3d.js"):
+            body = body.replace(f'"{a}"', f'"{asset(a)}"')
         out = ROOT / meta.get("path", "").strip("/")
         out.mkdir(parents=True, exist_ok=True)
         (out / "index.html").write_text(
