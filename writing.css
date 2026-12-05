@@ -27,7 +27,8 @@
 .post-head h1 { font-size: clamp(28px, 4vw, 40px); }
 .post-date { margin-top: 16px; font-size: 15px; color: var(--muted); }
 
-.post-body { font-size: 18px; line-height: 1.9; }
+.post-body { font-size: 18px; line-height: 1.9; word-break: keep-all; }
+.post-body p { text-wrap: pretty; }
 .post-body > * + * { margin-top: 1.4em; }
 .post-body h2 { font-size: clamp(22px, 2.6vw, 26px); margin-top: 2.4em; }
 .post-body h3 { font-size: 20px; margin-top: 2em; }

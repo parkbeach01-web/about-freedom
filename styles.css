@@ -124,7 +124,7 @@ p { margin: 0; }
 /* 코치 소개 */
 .letter { padding: var(--section) 0; border-top: 1px solid var(--line); }
 .letter-grid { display: grid; grid-template-columns: 4fr 7fr; gap: clamp(32px, 6vw, 96px); align-items: start; }
-.letter-photo { margin: 0; position: sticky; top: 96px; }
+.letter-photo { margin: 0; }
 .letter-photo img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 20%; border-radius: var(--r-lg); background: var(--surface); }
 .letter-photo figcaption { display: grid; margin-top: 20px; }
 .letter-photo figcaption span { font-size: 15px; font-weight: 600; padding: 12px 0; border-top: 1px solid var(--line); }
