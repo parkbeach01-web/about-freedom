@@ -125,7 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const others = shown.filter(n => !mine().some(m => m.id === n.id)).length;
     $("notes-lead").textContent = others
       ? (afterWriting ? (document.querySelector(".forest") ? "이 돌탑에 쌓인 정의들이에요. 나와 비슷한 것도, 전혀 다른 것도 있을 거예요." : "다른 사람들은 이렇게 생각했어요. 나와 비슷한 생각도, 전혀 다른 생각도 있을 거예요.") : "다른 사람들은 이렇게 생각했어요.")
-      : (document.querySelector(".forest") ? "아직 이 돌탑엔 다른 사람의 돌이 없어요. " : "아직 다른 사람의 포스트잇이 없어요. ") + (afterWriting ? "첫 번째로 붙여 주셔서 고마워요." : "첫 번째가 되어 주세요.");
+      : (document.querySelector(".forest") ? "아직 이 돌탑엔 다른 사람의 돌이 없어요. " : "아직 다른 사람의 포스트잇이 없어요. ") + (afterWriting ? (document.querySelector(".forest") ? "첫 돌을 올려 주셔서 고마워요." : "첫 번째로 붙여 주셔서 고마워요.") : "첫 번째가 되어 주세요.");
     form.hidden = true;
     area.hidden = false;
     $("again").hidden = !afterWriting && !shown.some(n => mine().some(m => m.id === n.id));
