@@ -27,6 +27,13 @@ from pathlib import Path
 import markdown
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def asset(path):
+    """CSS·JS 주소 뒤에 파일 내용 해시를 붙여, 고칠 때마다 브라우저가 새 파일을 받게 합니다."""
+    import hashlib
+    data = (ROOT / path.lstrip("/")).read_bytes()
+    return f"{path}?v={hashlib.md5(data).hexdigest()[:8]}"
 POSTS = ROOT / "posts"
 PAGES = ROOT / "src" / "pages"
 OUT = ROOT / "writing"
@@ -78,7 +85,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
     links = "\n      ".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == nav else ""}>{label}</a>'
         for key, label, href in NAV)
-    css = "".join(f'\n<link rel="stylesheet" href="{c}">' for c in extra_css)
+    css = "".join(f'\n<link rel="stylesheet" href="{asset(c)}">' for c in extra_css)
     # 후기 작성 화면처럼 공개 후에도 검색에 안 잡혀야 하는 페이지
     robots = '\n<meta name="robots" content="noindex"><!-- 공개 후에도 유지 -->' if noindex_always else ""
     og = f'\n<meta property="og:image" content="{og_image}">' if og_image else ""
@@ -95,7 +102,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
 <meta property="og:description" content="{html.escape(desc)}">{og}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css">{css}
+<link rel="stylesheet" href="{asset('/styles.css')}">{css}
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -136,7 +143,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
   </div>
 </footer>
 
-<script src="/app.js" defer></script>
+<script src="{asset('/app.js')}" defer></script>
 </body>
 </html>
 """
