@@ -237,30 +237,35 @@ function getSuggestSheet_() {
 }
 
 // ---------- 서재 추천 (/library/) ----------
-// 방문자가 남긴 추천은 '서재 추천' 시트에 쌓이고, '게재'를 체크한 것만 서재 아래 '함께 채우는 서재'에 보입니다. (2분 안에 반영)
+// 방문자가 남긴 추천은 '서재 추천' 시트에 쌓이고 바로 서재 아래 '함께 채우는 서재'에 보입니다.
+// 내리려면 '숨김'을 체크, 다시 올리려면 체크를 풉니다. (1분 안에 반영) 링크·전화번호·이메일이 들어간 추천은 받지 않습니다.
 
 const REC_SHEET = "서재 추천";
-const REC_HEADERS = ["접수 시각", "제목", "종류", "만든 이", "추천 이유", "이럴 때", "이름", "게재", "메모"];
-const REC_PUBLISH_COL = 8; // '게재' 체크박스 열 (H)
+const REC_HEADERS = ["접수 시각", "제목", "종류", "만든 이", "추천 이유", "이럴 때", "이름", "숨김", "메모"];
+const REC_HIDE_COL = 8; // '숨김' 체크박스 열 (H)
 
 function saveRecommend_(p) {
-  const title = String(p.title || "").trim().slice(0, 80);
-  const why = String(p.why || "").trim().slice(0, 300);
-  if (!title || why.length < 2) return ok_();
+  const f = {
+    title: String(p.title || "").trim().slice(0, 80), type: String(p.type || "").trim().slice(0, 10),
+    by: String(p.by || "").trim().slice(0, 60), why: String(p.why || "").trim().slice(0, 300),
+    moment: String(p.moment || "").trim().slice(0, 100), name: String(p.name || "").trim().slice(0, 20)
+  };
+  if (!f.title || f.why.length < 2) return ok_();
+  if (Object.values(f).some(v => BLOCK.some(re => re.test(v)))) return ok_();
   const sheet = getRecSheet_();
-  const row = [new Date(), clean_(title), clean_(String(p.type || "").slice(0, 10)), clean_(String(p.by || "").slice(0, 60)),
-    clean_(why), clean_(String(p.moment || "").slice(0, 100)), clean_(String(p.name || "").trim().slice(0, 20)), false, ""];
+  const row = [new Date(), clean_(f.title), clean_(f.type), clean_(f.by), clean_(f.why), clean_(f.moment), clean_(f.name), false, ""];
   sheet.appendRow(row);
-  sheet.getRange(sheet.getLastRow(), REC_PUBLISH_COL).insertCheckboxes();
+  sheet.getRange(sheet.getLastRow(), REC_HIDE_COL).insertCheckboxes();
+  CacheService.getScriptCache().remove("recs");
   if (NOTIFY) {
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃 프리덤] 서재 추천: " + title,
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃 프리덤] 서재 추천: " + f.title,
       REC_HEADERS.slice(1, 7).map((h, i) => h + ": " + row[i + 1]).join("\n") +
-      "\n\n사이트에 올리려면 '서재 추천' 시트에서 '게재'를 체크하세요.\n" + SpreadsheetApp.getActive().getUrl());
+      "\n\n사이트에 바로 올라갔습니다. 내리려면 '서재 추천' 시트 " + sheet.getLastRow() + "행의 '숨김'을 체크하세요.\n" + SpreadsheetApp.getActive().getUrl());
   }
   return ok_();
 }
 
-// 사이트가 읽어 가는 주소: ENDPOINT?action=recs  (게재 체크한 추천의 제목·종류·만든 이·이유·상황·이름·작성 월만 공개)
+// 사이트가 읽어 가는 주소: ENDPOINT?action=recs  (숨기지 않은 추천의 제목·종류·만든 이·이유·상황·이름·작성 월만 공개)
 function recsJson_() {
   const cache = CacheService.getScriptCache();
   let json = cache.get("recs");
@@ -269,15 +274,15 @@ function recsJson_() {
     const rows = sheet.getLastRow() > 1
       ? sheet.getRange(2, 1, sheet.getLastRow() - 1, REC_HEADERS.length).getValues() : [];
     const list = rows
-      .filter(r => r[REC_PUBLISH_COL - 1] === true && r[1])
+      .filter(r => r[REC_HIDE_COL - 1] !== true && r[1])
       .map(r => ({
         title: unclean_(r[1]), type: unclean_(r[2]), by: unclean_(r[3]), why: unclean_(r[4]),
         moment: unclean_(r[5]), name: unclean_(r[6]),
         month: Utilities.formatDate(new Date(r[0]), "Asia/Seoul", "yyyy. M.")
       }))
       .reverse();
-    json = JSON.stringify(list);
-    cache.put("recs", json, 120);
+    json = JSON.stringify(list.slice(0, 300));
+    cache.put("recs", json, 60);
   }
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
 }

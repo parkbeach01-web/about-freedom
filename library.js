@@ -164,9 +164,10 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
   let ready = false;
-  fetch(ENDPOINT + "?action=recs").then(r => r.json()).then(recs => {
+  const loadRecs = () => fetch(ENDPOINT + "?action=recs&t=" + Date.now()).then(r => r.json()).then(recs => {
     if (!Array.isArray(recs)) throw 0;
     ready = true;
+    list.replaceChildren();
     if (!recs.length) return;
     const SHOW = 6;
     recs.forEach((r, i) => {
@@ -184,7 +185,8 @@
       list.append(more);
     }
     list.hidden = false;
-  }).catch(() => {
+  });
+  loadRecs().catch(() => {
     // 아직 추천 받기가 준비되지 않은 상태(서버 업데이트 전)면 폼을 잠가 둠
     form.classList.add("is-off");
     say("추천 받기를 준비하고 있습니다.", "");
@@ -207,7 +209,8 @@
     try {
       await fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: data });
       form.reset();
-      say("추천을 받았습니다. 고맙습니다. 읽어 보고 이곳에 소개할게요.", "ok");
+      say("추천이 올라갔습니다. 고맙습니다.", "ok");
+      setTimeout(loadRecs, 1500);
     } catch {
       say("보내지 못했습니다. 인터넷 연결을 확인하고 다시 보내 주세요.", "error");
     } finally { button.disabled = false; }
