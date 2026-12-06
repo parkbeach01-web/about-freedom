@@ -11,7 +11,7 @@ posts/ 머리말 예시:
 ---
 title: 글 제목
 date: 2026-12-05
-category: essay           # essay(에세이, 남을 위한 글) 또는 diary(일기, 나를 위한 글)
+category: essay           # essay(에세이), reading(읽기, 책을 읽고 쓴 글), diary(일기/기타)
 slug: first-post          # 주소에 쓰일 영문 이름 (writing/first-post/)
 summary: 목록에 보일 한두 줄 소개
 linebreaks: true          # 블로그 원문처럼 문장마다 줄을 바꾼 글: 문단으로 이어 붙이고 인용만 줄바꿈 유지 (선택)
@@ -38,7 +38,7 @@ def asset(path):
 POSTS = ROOT / "posts"
 PAGES = ROOT / "src" / "pages"
 OUT = ROOT / "writing"
-CATS = {"essay": "에세이", "diary": "일기"}
+CATS = {"essay": "에세이", "reading": "읽기", "diary": "일기/기타"}
 
 PROGRAMS = [
     {
@@ -78,7 +78,10 @@ def front_matter(text, name):
         line = line.split(" #", 1)[0].strip()
         if ":" in line:
             k, v = line.split(":", 1)
-            meta[k.strip()] = v.strip().strip('"').strip("'")
+            v = v.strip()
+            if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":  # 양끝이 같은 따옴표일 때만 벗김
+                v = v[1:-1]
+            meta[k.strip()] = v
     return meta, m.group(2)
 
 
@@ -164,9 +167,9 @@ def parse_post(path):
             raise SystemExit(f"{path.name}: 머리말에 {key}가 없습니다")
     meta.setdefault("category", "essay")
     if meta["category"] not in CATS:
-        raise SystemExit(f"{path.name}: category는 essay 또는 diary입니다")
+        raise SystemExit(f"{path.name}: category는 essay, reading, diary 중 하나입니다")
     if meta["slug"] in CATS or not re.fullmatch(r"[a-z0-9-]+", meta["slug"]):
-        raise SystemExit(f"{path.name}: slug는 영문 소문자, 숫자, 하이픈만 쓰고 essay/diary는 쓸 수 없습니다")
+        raise SystemExit(f"{path.name}: slug는 영문 소문자, 숫자, 하이픈만 쓰고 essay/reading/diary는 쓸 수 없습니다")
     exts = ["extra", "sane_lists"]
     if meta.get("linebreaks", "false").lower() == "true":
         # 블로그 원문은 문장마다 줄을 바꿔 두었는데, 화면 폭보다 긴 줄이 다시 꺾이면서
@@ -230,11 +233,12 @@ def build_writing(posts):
     leads = {
         None: "나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.",
         "essay": "읽는 분과 나누고 싶은 생각을 정리한 글입니다.",
-        "diary": "나를 위해 남겨 둔 기억과 감정의 기록입니다.",
+        "reading": "읽은 책을 내 삶에 비추어 정리한 글입니다.",
+        "diary": "나를 위해 남겨 둔 기록과 그 밖의 글입니다.",
     }
     for sel in [None, *CATS]:
         shown = [p for p in posts if sel is None or p["category"] == sel]
-        tabs = [(None, "전체", "/writing/"), ("essay", "에세이", "/writing/essay/"), ("diary", "일기", "/writing/diary/")]
+        tabs = [(None, "전체", "/writing/"), ("essay", "에세이", "/writing/essay/"), ("reading", "읽기", "/writing/reading/"), ("diary", "일기/기타", "/writing/diary/")]
         tab_html = "".join(
             f'<a href="{href}"{" aria-current=\"page\"" if key == sel else ""}>{label}</a>' for key, label, href in tabs)
         body = f"""  <section class="writing-hero wrap-narrow">
