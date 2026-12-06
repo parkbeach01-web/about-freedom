@@ -603,3 +603,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .season-cover { width: 120px; height: auto; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.35); background: #22305a; }
 .season-note { margin-top: 20px; font-size: 14px; color: var(--on-dark-muted); }
 @media (max-width: 860px) { .season-cover { width: 88px; } }
+/* 독서모임: 첫 화면 요약, 진행자 글 인용 */
+.hero-facts { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.hero-facts li { font-size: 14px; font-weight: 600; color: var(--accent); background: var(--surface); padding: 6px 12px; border-radius: 999px; }
+.bc-quote { margin: 48px 0 0; padding: 32px 36px; border-left: 3px solid var(--star-deep); background: var(--card); border-radius: 0 var(--r-lg) var(--r-lg) 0; }
+.bc-quote blockquote { margin: 0; font-size: clamp(18px, 2.2vw, 21px); font-weight: 600; line-height: 1.6; letter-spacing: -0.02em; color: var(--ink); }
+.bc-quote figcaption { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.bc-quote figcaption a { color: var(--accent); }
+.host-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
