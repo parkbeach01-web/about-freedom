@@ -30,7 +30,7 @@
 
 ## 참을 수 없는 존재의 가벼움
 - 종류: 책
-- 만든 이: 밀란 쿤데라
+- 만든 이: Milan Kundera
 - 주제: 자유, 사랑, 선택
 - 이럴 때:
 - 한 줄:
@@ -40,7 +40,7 @@
 
 ## J. Krishnamurti - Official Channel
 - 종류: 유튜브
-- 만든 이: 지두 크리슈나무르티
+- 만든 이: Jiddu Krishnamurti
 - 주제: 자유, 깨달음, 자아
 - 이럴 때:
 - 한 줄:
@@ -50,7 +50,7 @@
 
 ## Peter Ralston
 - 종류: 유튜브
-- 만든 이: 피터 랄스턴
+- 만든 이: Peter Ralston
 - 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
@@ -60,7 +60,7 @@
 
 ## Sadhguru
 - 종류: 유튜브
-- 만든 이: 사드구루
+- 만든 이: Sadhguru
 - 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
@@ -68,19 +68,19 @@
 - 링크: https://www.youtube.com/@sadhguru
 - 이미지: https://yt3.googleusercontent.com/EbRymLUk6FjOmb2ulpqDo81fgiBTSCf0-WfjWWWtE9lpawiD6wf-rzZgA3ghrAG5AfYmN3l5VA=s240-c-k-c0x00ffffff-no-rj
 
-## 의미 있는 삶을 위하여
-- 종류: 책
-- 만든 이: 알렉스 룽구
-- 주제:
+## HigherSelfKorea
+- 종류: 유튜브
+- 만든 이: Alex Lungu
+- 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
 - 추천:
-- 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=268053219
-- 이미지: https://image.aladin.co.kr/product/26805/32/cover500/k562730990_2.jpg
+- 링크: https://www.youtube.com/@HigherSelfKorea
+- 이미지: https://yt3.googleusercontent.com/ytc/AIdro_l6YQopx6jM_Fh0HtV882VPG-rhjk665B5eMMSFu3CGVrs=s240-c-k-c0x00ffffff-no-rj
 
 ## Actualized.org
 - 종류: 유튜브
-- 만든 이: 레오 구라
+- 만든 이: Leo Gura
 - 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
@@ -136,7 +136,7 @@
 
 ## 다크 나이트
 - 종류: 영화
-- 만든 이: 크리스토퍼 놀란
+- 만든 이: Christopher Nolan
 - 주제: 선과 악, 책임
 - 이럴 때:
 - 한 줄:
@@ -146,7 +146,7 @@
 
 ## 오디세이
 - 종류: 영화
-- 만든 이: 크리스토퍼 놀란
+- 만든 이: Christopher Nolan
 - 주제: 책임
 - 이럴 때:
 - 한 줄:
@@ -156,7 +156,7 @@
 
 ## 싯다르타
 - 종류: 책
-- 만든 이: 헤르만 헤세
+- 만든 이: Hermann Hesse
 - 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
@@ -166,7 +166,7 @@
 
 ## 데미안
 - 종류: 책
-- 만든 이: 헤르만 헤세
+- 만든 이: Hermann Hesse
 - 주제: 자아, 선과 악
 - 이럴 때:
 - 한 줄:
