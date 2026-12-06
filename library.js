@@ -74,7 +74,7 @@
     const NS = "http://www.w3.org/2000/svg";
     const nodes = [], edges = [], byKey = {};
     const add = (key, o) => (byKey[key] ||= (nodes.push({ key, x: 0, y: 0, vx: 0, vy: 0, deg: 0, ...o }), nodes[nodes.length - 1]));
-    data.forEach(d => add(d.id, { label: d.title, item: d, type: d.kind === "인물" ? "person" : "item" }));
+    data.forEach(d => add(d.id, { label: d.title, item: d, type: d.kind === "유튜브" ? "person" : "item" }));
     data.forEach(d => {
       d.topics.forEach(t => edges.push([add("t:" + t, { label: t, tag: t, type: "tag" }), byKey[d.id], false]));
       d.moments.forEach(t => edges.push([add("m:" + t, { label: t, tag: t, type: "moment" }), byKey[d.id], false]));
@@ -150,4 +150,69 @@
   fromHash();
   if (/^#i\d+$/.test(location.hash)) setTimeout(() => goTo(location.hash.slice(1)), 100);
   apply();
+})();
+
+/* 함께 채우는 서재: 방문자 추천 보내기 + '게재' 체크된 추천 보여 주기 (Apps Script '서재 추천' 시트) */
+(() => {
+  const form = document.getElementById("rec-form");
+  if (!form) return;
+  const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRPlT3pdbz9k34oN9cJsy3rhwRkS1bmRV5avsNGuZnQz2myz5w/exec";
+  const list = document.getElementById("recs-list");
+  const status = form.querySelector(".form-status");
+  const button = form.querySelector('button[type="submit"]');
+  const say = (t, type) => { status.textContent = t; status.className = "form-status" + (type ? " is-" + type : ""); };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+  let ready = false;
+  const loadRecs = () => fetch(ENDPOINT + "?action=recs&t=" + Date.now()).then(r => r.json()).then(recs => {
+    if (!Array.isArray(recs)) throw 0;
+    ready = true;
+    list.replaceChildren();
+    if (!recs.length) return;
+    const SHOW = 6;
+    recs.forEach((r, i) => {
+      const li = el("li", "rec-card");
+      li.append(el("p", "lib-kind", [r.type, r.by].filter(Boolean).join(" · ")), el("h3", "", r.title), el("p", "rec-why", r.why));
+      if (r.moment) li.append(el("p", "rec-moment", "이럴 때: " + r.moment));
+      li.append(el("p", "rec-meta", (r.name || "익명") + " · " + r.month));
+      if (i >= SHOW) li.hidden = true;
+      list.append(li);
+    });
+    if (recs.length > SHOW) {
+      const more = el("button", "rec-more", `추천 ${recs.length - SHOW}개 더 보기`);
+      more.type = "button";
+      more.onclick = () => { list.querySelectorAll(".rec-card[hidden]").forEach(li => li.hidden = false); more.remove(); };
+      list.append(more);
+    }
+    list.hidden = false;
+  });
+  loadRecs().catch(() => {
+    // 아직 추천 받기가 준비되지 않은 상태(서버 업데이트 전)면 폼을 잠가 둠
+    form.classList.add("is-off");
+    say("추천 기능을 준비 중입니다.", "");
+  });
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!ready) return;
+    form.querySelectorAll(".has-error").forEach(x => x.classList.remove("has-error"));
+    for (const name of ["title", "why"]) {
+      const f = form.elements.namedItem(name);
+      if (!f.value.trim()) { f.closest(".rec-field").classList.add("has-error"); say(name === "title" ? "제목이나 이름을 적어 주세요." : "추천하는 이유를 적어 주세요.", "error"); f.focus(); return; }
+    }
+    if (form.website.value) return;
+    const data = new URLSearchParams();
+    for (const [k, v] of new FormData(form)) if (k !== "website") data.append(k, v);
+    data.append("kind", "recommend");
+    button.disabled = true;
+    say("보내는 중입니다");
+    try {
+      await fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: data });
+      form.reset();
+      say("등록되었습니다. 감사합니다.", "ok");
+      setTimeout(loadRecs, 1500);
+    } catch {
+      say("전송하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.", "error");
+    } finally { button.disabled = false; }
+  });
 })();

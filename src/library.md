@@ -5,11 +5,11 @@
 # 빈칸으로 둔 항목은 사이트에 보이지 않습니다. # 로 시작하는 줄은 메모라 사이트에 안 나옵니다.
 #
 # ## 제목
-# - 종류: 책 / 영화 / 웹툰 / 영상 / 인물 / 드라마 / 강연 / 음악 중 하나
-# - 만든 이: 작가·감독 이름 (인물이면 비워 둠)
+# - 종류: 책 / 영화 / 드라마 / 웹툰 / 유튜브 / 영상 / 강연 / 음악 중 하나
+# - 만든 이: 작가·감독 이름 (유튜브면 채널 주인)
 # - 주제: 쉼표로 여러 개. 같은 주제끼리 서로 이어집니다
 # - 이럴 때: 쉼표로 여러 개. "이럴 때 보세요" 상황 태그
-# - 함께: 이 목록 안의 다른 제목(주로 인물)과 직접 잇고 싶을 때, 쉼표로 여러 개
+# - 함께: 이 목록 안의 다른 제목과 직접 잇고 싶을 때, 쉼표로 여러 개
 # - 한 줄: 규진의 한 줄 평
 # - 추천: 추천 대상
 # - 링크: 더 알아볼 곳 주소(알라딘·웹툰·유튜브 등). 카드에 '보러 가기' 버튼으로 나옵니다
@@ -26,10 +26,11 @@
 - 한 줄:
 - 추천:
 - 링크: https://pedia.watcha.com/ko/contents/mOl4nEg
+- 이미지: https://upload.wikimedia.org/wikipedia/en/6/63/Right_Now%2C_Wrong_Then_%28poster%29.jpg
 
 ## 참을 수 없는 존재의 가벼움
 - 종류: 책
-- 만든 이: 밀란 쿤데라
+- 만든 이: Milan Kundera
 - 주제: 자유, 사랑, 선택
 - 이럴 때:
 - 한 줄:
@@ -37,45 +38,55 @@
 - 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=6103061
 - 이미지: https://image.aladin.co.kr/product/610/30/cover500/s772137205_1.jpg
 
-## 지두 크리슈나무르티
-- 종류: 인물
+## J. Krishnamurti - Official Channel
+- 종류: 유튜브
+- 만든 이: Jiddu Krishnamurti
 - 주제: 자유, 깨달음, 자아
 - 이럴 때:
 - 한 줄:
 - 추천:
 - 링크: https://www.youtube.com/@KFoundation
+- 이미지: https://yt3.googleusercontent.com/H1k69zHrKg3ri3xadTwBU5nsH7cKcfJbEgi5fSjFqvnvEGPCfACsmEXG-HJp8DPdWj6yDHxB0MA=s240-c-k-c0x00ffffff-no-rj
 
-## 피터 랄스턴
-- 종류: 인물
+## Peter Ralston
+- 종류: 유튜브
+- 만든 이: Peter Ralston
 - 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
 - 추천:
 - 링크: https://www.youtube.com/@PeterRalston
+- 이미지: https://yt3.googleusercontent.com/ytc/AIdro_kJy1i1NaJA0tivUf5rZdsnWS790xD79TI7ApkaKkH2F54=s240-c-k-c0x00ffffff-no-rj
 
-## 사드구루
-- 종류: 인물
+## Sadhguru
+- 종류: 유튜브
+- 만든 이: Sadhguru
 - 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
 - 추천:
 - 링크: https://www.youtube.com/@sadhguru
+- 이미지: https://yt3.googleusercontent.com/EbRymLUk6FjOmb2ulpqDo81fgiBTSCf0-WfjWWWtE9lpawiD6wf-rzZgA3ghrAG5AfYmN3l5VA=s240-c-k-c0x00ffffff-no-rj
 
-## 알렉스 룽구
-- 종류: 인물
-- 주제:
+## HigherSelfKorea
+- 종류: 유튜브
+- 만든 이: Alex Lungu
+- 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
 - 추천:
-- 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=268053219
+- 링크: https://www.youtube.com/@HigherSelfKorea
+- 이미지: https://yt3.googleusercontent.com/ytc/AIdro_l6YQopx6jM_Fh0HtV882VPG-rhjk665B5eMMSFu3CGVrs=s240-c-k-c0x00ffffff-no-rj
 
-## 레오 구라
-- 종류: 인물
+## Actualized.org
+- 종류: 유튜브
+- 만든 이: Leo Gura
 - 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
 - 추천:
 - 링크: https://www.youtube.com/@ActualizedOrg
+- 이미지: https://yt3.googleusercontent.com/ytc/AIdro_mhdbh9HwrRvJOObXQ4PGMpEfrOh7Z3sH7FecEgoR-fVT4=s240-c-k-c0x00ffffff-no-rj
 
 ## 더 복서
 - 종류: 웹툰
@@ -85,8 +96,27 @@
 - 한 줄:
 - 추천:
 - 링크: https://comic.naver.com/webtoon/list?titleId=736989
+- 이미지: https://upload.wikimedia.org/wikipedia/en/1/1e/The_Boxer_Vol_1.jpeg
 
-## 버닝이펙트 (시리즈 전체)
+## 생존고백
+- 종류: 웹툰
+- 만든 이: 박태현
+- 주제: 선과 악
+- 이럴 때:
+- 한 줄:
+- 추천:
+- 링크: https://comic.naver.com/webtoon/list?titleId=786262
+
+## 지배
+- 종류: 웹툰
+- 만든 이: 박태현
+- 주제: 선과 악
+- 이럴 때:
+- 한 줄:
+- 추천:
+- 링크: https://comic.naver.com/webtoon/list?titleId=837635
+
+## 버닝 이펙트
 - 종류: 웹툰
 - 만든 이: 박태현
 - 주제: 선과 악
@@ -95,27 +125,38 @@
 - 추천:
 - 링크: https://comic.naver.com/webtoon/list?titleId=829011
 
+## 그레이마크
+- 종류: 웹툰
+- 만든 이: 박태현
+- 주제: 선과 악
+- 이럴 때:
+- 한 줄:
+- 추천:
+- 링크: https://comic.naver.com/webtoon/list?titleId=829462
+
 ## 다크 나이트
 - 종류: 영화
-- 만든 이: 크리스토퍼 놀란
+- 만든 이: Christopher Nolan
 - 주제: 선과 악, 책임
 - 이럴 때:
 - 한 줄:
 - 추천:
 - 링크: https://pedia.watcha.com/ko/contents/mJOVXR5
+- 이미지: https://upload.wikimedia.org/wikipedia/en/1/1c/The_Dark_Knight_%282008_film%29.jpg
 
 ## 오디세이
 - 종류: 영화
-- 만든 이: 크리스토퍼 놀란
+- 만든 이: Christopher Nolan
 - 주제: 책임
 - 이럴 때:
 - 한 줄:
 - 추천:
 - 링크: https://pedia.watcha.com/ko/contents/m5X2zwA
+- 이미지: https://upload.wikimedia.org/wikipedia/en/9/90/The_Odyssey_%282026_film%29_poster.jpg
 
 ## 싯다르타
 - 종류: 책
-- 만든 이: 헤르만 헤세
+- 만든 이: Hermann Hesse
 - 주제: 깨달음, 자아
 - 이럴 때:
 - 한 줄:
@@ -125,7 +166,7 @@
 
 ## 데미안
 - 종류: 책
-- 만든 이: 헤르만 헤세
+- 만든 이: Hermann Hesse
 - 주제: 자아, 선과 악
 - 이럴 때:
 - 한 줄:

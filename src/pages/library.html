@@ -1,16 +1,54 @@
 ---
 title: 서재 | About Freedom
-description: 자아, 깨달음, 자유에 대해 깊이 다루는 책과 영화, 웹툰, 사람들. 지금 궁금한 주제나 놓인 상황에서 하나씩 골라 보세요.
+description: 박규진이 직접 읽고 보며 인상 깊었던, 나와 자유와 삶의 본질에 관한 책·영화·웹툰·유튜브.
 path: library
 nav: library
 ---
 <link rel="stylesheet" href="/library.css">
   <section class="lib-hero wrap">
     <p class="lib-kicker">서재</p>
-    <h1>자유에 관한 이야기들</h1>
-    <p class="lib-lead">자아, 깨달음, 자유에 대해 깊이 다루는 책과 영화, 웹툰, 그리고 사람들을 모읍니다. 지금 궁금한 주제나 놓인 상황을 골라 하나씩 꺼내 보세요.</p>
+    <h1>인상 깊었던 콘텐츠</h1>
+    <p class="lib-lead">직접 읽고 본 것 가운데 인상 깊었던 콘텐츠를 모았습니다. 객관적인 추천 목록이 아니라 개인적인 기록입니다. 주제나 종류로 골라 볼 수 있습니다.</p>
+    <div class="lib-criteria">
+      <p class="lib-criteria-title">고르는 기준</p>
+      <ul>
+        <li>제가 직접 읽거나 본 것만</li>
+        <li>깊이가 있다고 느낀 것</li>
+        <li>나와 자유, 삶의 본질을 다루는 것</li>
+      </ul>
+    </div>
   </section>
   <section class="lib wrap">
 {{LIBRARY}}
+  </section>
+  <section class="lib-recs wrap" id="recommend" aria-labelledby="recs-title">
+    <div class="lib-recs-head">
+      <p class="lib-kicker">방문자 추천</p>
+      <h2 id="recs-title">추천 남기기</h2>
+      <p class="lib-lead">인상 깊었던 콘텐츠를 추천해 주세요. 남긴 내용은 바로 이 페이지에 공개됩니다.</p>
+    </div>
+    <ul class="lib-recs-list" id="recs-list" hidden></ul>
+    <form class="lib-rec-form" id="rec-form" novalidate>
+      <div class="rec-row">
+        <label class="rec-field"><span class="rec-label">제목 또는 이름</span><input name="title" type="text" maxlength="80" required></label>
+        <label class="rec-field rec-kind"><span class="rec-label">종류</span>
+          <select name="type">
+            <option value="">고르기</option><option>책</option><option>영화</option><option>드라마</option><option>웹툰</option><option>영상</option><option>강연</option><option>유튜브</option><option>음악</option><option>기타</option>
+          </select>
+        </label>
+        <label class="rec-field"><span class="rec-label">만든 이 <span class="optional">(선택)</span></span><input name="by" type="text" maxlength="60"></label>
+      </div>
+      <label class="rec-field"><span class="rec-label">추천하는 이유</span><textarea name="why" rows="3" maxlength="300" required placeholder="한두 문장"></textarea></label>
+      <div class="rec-row">
+        <label class="rec-field"><span class="rec-label">이럴 때 추천 <span class="optional">(선택)</span></span><input name="moment" type="text" maxlength="100" placeholder="예: 내가 뭘 원하는지 모르겠을 때"></label>
+        <label class="rec-field rec-name"><span class="rec-label">보여 줄 이름 <span class="optional">(선택)</span></span><input name="name" type="text" maxlength="20" placeholder="비우면 익명"></label>
+      </div>
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="rec-submit">
+        <button class="btn" type="submit">추천 보내기</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </div>
+      <p class="rec-note">위 목록은 제가 직접 읽거나 본 것만 담습니다. 이 섹션은 방문자의 추천입니다. 링크, 연락처, 이메일이 포함된 글은 등록되지 않습니다.</p>
+    </form>
   </section>
 <script src="/library.js" defer></script>

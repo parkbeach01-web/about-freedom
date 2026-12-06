@@ -289,7 +289,7 @@ def room_words():
 
 LIB_FIELDS = {"종류": "kind", "만든 이": "by", "주제": "topics", "이럴 때": "moments",
               "함께": "links", "한 줄": "line", "추천": "for", "이미지": "img", "링크": "url"}
-LIB_KINDS = ["책", "영화", "드라마", "웹툰", "영상", "강연", "음악", "인물"]
+LIB_KINDS = ["책", "영화", "드라마", "웹툰", "유튜브", "영상", "강연", "음악"]
 
 
 def parse_library():
@@ -409,7 +409,7 @@ def library_html():
         {f'<p class="lib-for"><span>이런 분께</span>{html.escape(it["for"])}</p>' if it.get('for') else ''}
         {f'<div class="lib-tags">{tags}</div>' if tags else ''}
         {link_btn(it.get("url", ""))}
-        {f'<p class="lib-rel"><span>함께 보면 좋은</span>{rel}</p>' if rel else ''}
+        {f'<p class="lib-rel"><span>관련 콘텐츠</span>{rel}</p>' if rel else ''}
       </li>""")
     data = json.dumps([{k: it[k] for k in ("id", "title", "kind", "topics", "moments", "links")} for it in items], ensure_ascii=False).replace("</", "<\\/")
     return f"""{filt}
