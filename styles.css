@@ -584,7 +584,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .review-meta { margin: 0; font-size: 14px; color: var(--muted); }
 .field .optional { font-weight: 400; color: var(--muted); }
 
-/* 홈: 생각의 숲 소개 띠 */
+/* 홈: 사색의 숲 소개 띠 */
 .home-forest {
   padding: clamp(72px, 9vw, 112px) 0; color: var(--on-dark);
   background: radial-gradient(900px 420px at 80% 20%, rgba(235,200,119,.14), transparent 60%), linear-gradient(180deg, #16223F, var(--accent-dark));

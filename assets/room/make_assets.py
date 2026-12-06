@@ -1,4 +1,4 @@
-# 생각의 숲 3D 모델 만들기 (Blender 5.x)
+# 사색의 숲 3D 모델 만들기 (Blender 5.x)
 # - 블렌더 Scripting 탭에서 그대로 실행하거나, 터미널에서: blender -b -P assets/room/make_assets.py
 # - 만든 모델은 이 파일 옆에 .glb로 저장됨: tree_pine, tree_round, log_seat, pebble, boat
 # - 색은 정점 색(Col)으로 칠해서 사이트(room3d.js)에서 재질 하나로 가볍게 그림

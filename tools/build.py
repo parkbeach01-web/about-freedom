@@ -61,7 +61,7 @@ PROGRAMS = [
     },
 ]
 
-NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("library", "서재", "/library/"), ("programs", "프로그램", "/programs/"), ("forest", "생각의 숲", "/forest/")]
+NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("library", "서재", "/library/"), ("programs", "프로그램", "/programs/"), ("forest", "사색의 숲", "/forest/")]
 
 BRAND_SVG = ('<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">'
              '<path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/>'
@@ -273,7 +273,7 @@ def program_cards():
 
 
 def room_words():
-    """src/room-words.json → 생각의 숲 단어 버튼 목록 (빈터별로 묶음)"""
+    """src/room-words.json → 사색의 숲 단어 버튼 목록 (빈터별로 묶음)"""
     import json
     src = ROOT / "src" / "room-words.json"
     if not src.exists():

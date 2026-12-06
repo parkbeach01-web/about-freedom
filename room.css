@@ -228,7 +228,7 @@
   .room3d .concept { padding: 6px 11px; font-size: 14px; }
 }
 
-/* ---------- 생각의 숲 (/forest/) ---------- */
+/* ---------- 사색의 숲 (/forest/) ---------- */
 .forest .room3d-head { max-width: 460px; }
 .hint-key { display: inline-block; padding: 0 6px; margin: 0 1px; border: 1px solid rgba(243,244,248,.3); border-radius: 5px; font-size: 12px; color: var(--on-dark); }
 .forest-prompt { position: absolute; left: 50%; bottom: clamp(90px, 14vh, 130px); transform: translateX(-50%); box-shadow: 0 8px 30px rgba(0,0,0,.4); white-space: nowrap; }
