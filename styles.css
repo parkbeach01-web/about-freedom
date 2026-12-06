@@ -611,3 +611,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .bc-quote figcaption { margin-top: 14px; font-size: 14px; color: var(--muted); }
 .bc-quote figcaption a { color: var(--accent); }
 .host-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.bc-why { margin: -16px 0 48px; padding: 28px 32px; border: 1px solid rgba(255,255,255,.14); border-radius: var(--r-lg); background: rgba(255,255,255,.04); }
+.bc-why h3 { margin: 0 0 18px; font-size: 18px; font-weight: 700; color: var(--star); letter-spacing: -0.02em; }
+.bc-why ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 40px; }
+.bc-why strong { display: block; font-size: 17px; font-weight: 700; color: var(--on-dark); }
+.bc-why p { margin-top: 6px; color: var(--on-dark-muted); line-height: 1.7; }
+@media (max-width: 720px) { .bc-why ul { grid-template-columns: 1fr; } .bc-why { padding: 24px; } }
