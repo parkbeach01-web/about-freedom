@@ -151,3 +151,65 @@
   if (/^#i\d+$/.test(location.hash)) setTimeout(() => goTo(location.hash.slice(1)), 100);
   apply();
 })();
+
+/* 함께 채우는 서재: 방문자 추천 보내기 + '게재' 체크된 추천 보여 주기 (Apps Script '서재 추천' 시트) */
+(() => {
+  const form = document.getElementById("rec-form");
+  if (!form) return;
+  const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRPlT3pdbz9k34oN9cJsy3rhwRkS1bmRV5avsNGuZnQz2myz5w/exec";
+  const list = document.getElementById("recs-list");
+  const status = form.querySelector(".form-status");
+  const button = form.querySelector('button[type="submit"]');
+  const say = (t, type) => { status.textContent = t; status.className = "form-status" + (type ? " is-" + type : ""); };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+  let ready = false;
+  fetch(ENDPOINT + "?action=recs").then(r => r.json()).then(recs => {
+    if (!Array.isArray(recs)) throw 0;
+    ready = true;
+    if (!recs.length) return;
+    const SHOW = 6;
+    recs.forEach((r, i) => {
+      const li = el("li", "rec-card");
+      li.append(el("p", "lib-kind", [r.type, r.by].filter(Boolean).join(" · ")), el("h3", "", r.title), el("p", "rec-why", r.why));
+      if (r.moment) li.append(el("p", "rec-moment", "이럴 때: " + r.moment));
+      li.append(el("p", "rec-meta", (r.name || "익명") + " 님의 추천 · " + r.month));
+      if (i >= SHOW) li.hidden = true;
+      list.append(li);
+    });
+    if (recs.length > SHOW) {
+      const more = el("button", "rec-more", `추천 ${recs.length - SHOW}개 더 보기`);
+      more.type = "button";
+      more.onclick = () => { list.querySelectorAll(".rec-card[hidden]").forEach(li => li.hidden = false); more.remove(); };
+      list.append(more);
+    }
+    list.hidden = false;
+  }).catch(() => {
+    // 아직 추천 받기가 준비되지 않은 상태(서버 업데이트 전)면 폼을 잠가 둠
+    form.classList.add("is-off");
+    say("추천 받기를 준비하고 있습니다.", "");
+  });
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!ready) return;
+    form.querySelectorAll(".has-error").forEach(x => x.classList.remove("has-error"));
+    for (const name of ["title", "why"]) {
+      const f = form.elements.namedItem(name);
+      if (!f.value.trim()) { f.closest(".rec-field").classList.add("has-error"); say(name === "title" ? "제목이나 이름을 적어 주세요." : "추천하는 이유를 적어 주세요.", "error"); f.focus(); return; }
+    }
+    if (form.website.value) return;
+    const data = new URLSearchParams();
+    for (const [k, v] of new FormData(form)) if (k !== "website") data.append(k, v);
+    data.append("kind", "recommend");
+    button.disabled = true;
+    say("보내는 중입니다");
+    try {
+      await fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: data });
+      form.reset();
+      say("추천을 받았습니다. 고맙습니다. 읽어 보고 이곳에 소개할게요.", "ok");
+    } catch {
+      say("보내지 못했습니다. 인터넷 연결을 확인하고 다시 보내 주세요.", "error");
+    } finally { button.disabled = false; }
+  });
+})();

@@ -1,6 +1,6 @@
 ---
 title: 서재 | About Freedom
-description: 자아, 깨달음, 자유에 대해 깊이 다루는 책과 영화, 웹툰, 사람들. 지금 궁금한 주제나 놓인 상황에서 하나씩 골라 보세요.
+description: 박규진이 직접 읽고 보며 인상 깊었던, 나와 자유와 삶의 본질에 관한 책·영화·웹툰·사람들.
 path: library
 nav: library
 ---
@@ -8,9 +8,47 @@ nav: library
   <section class="lib-hero wrap">
     <p class="lib-kicker">서재</p>
     <h1>자유에 관한 이야기들</h1>
-    <p class="lib-lead">자아, 깨달음, 자유에 대해 깊이 다루는 책과 영화, 웹툰, 그리고 사람들을 모읍니다. 지금 궁금한 주제나 놓인 상황을 골라 하나씩 꺼내 보세요.</p>
+    <p class="lib-lead">제가 직접 읽고 보며 인상 깊었던 이야기를 모읍니다. 누구에게나 좋은 작품이라기보다, 저에게 오래 남은 것들입니다. 지금 궁금한 주제나 놓인 상황을 골라 하나씩 꺼내 보세요.</p>
+    <div class="lib-criteria">
+      <p class="lib-criteria-title">고르는 기준</p>
+      <ul>
+        <li>직접 읽거나 본 것</li>
+        <li>깊이가 있다고 느낀 것</li>
+        <li>나와 자유, 삶의 본질을 다루는 것</li>
+      </ul>
+    </div>
   </section>
   <section class="lib wrap">
 {{LIBRARY}}
+  </section>
+  <section class="lib-recs wrap" id="recommend" aria-labelledby="recs-title">
+    <div class="lib-recs-head">
+      <p class="lib-kicker">함께 채우는 서재</p>
+      <h2 id="recs-title">당신의 추천을 들려주세요</h2>
+      <p class="lib-lead">당신에게 오래 남은 책, 영화, 웹툰, 사람이 있다면 남겨 주세요. 읽어 보고 이곳에 소개합니다.</p>
+    </div>
+    <ul class="lib-recs-list" id="recs-list" hidden></ul>
+    <form class="lib-rec-form" id="rec-form" novalidate>
+      <div class="rec-row">
+        <label class="rec-field"><span class="rec-label">제목 또는 이름</span><input name="title" type="text" maxlength="80" required></label>
+        <label class="rec-field rec-kind"><span class="rec-label">종류</span>
+          <select name="type">
+            <option value="">고르기</option><option>책</option><option>영화</option><option>드라마</option><option>웹툰</option><option>영상</option><option>강연</option><option>음악</option><option>인물</option><option>기타</option>
+          </select>
+        </label>
+        <label class="rec-field"><span class="rec-label">만든 이 <span class="optional">(선택)</span></span><input name="by" type="text" maxlength="60"></label>
+      </div>
+      <label class="rec-field"><span class="rec-label">추천하는 이유</span><textarea name="why" rows="3" maxlength="300" required placeholder="한두 문장이면 충분해요"></textarea></label>
+      <div class="rec-row">
+        <label class="rec-field"><span class="rec-label">이럴 때 권하고 싶어요 <span class="optional">(선택)</span></span><input name="moment" type="text" maxlength="100" placeholder="예: 내가 뭘 원하는지 모르겠을 때"></label>
+        <label class="rec-field rec-name"><span class="rec-label">보여 줄 이름 <span class="optional">(선택)</span></span><input name="name" type="text" maxlength="20" placeholder="비우면 익명"></label>
+      </div>
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="rec-submit">
+        <button class="btn" type="submit">추천 보내기</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </div>
+      <p class="rec-note">보내 주신 추천은 확인한 뒤 이 페이지에 실립니다. 연락처나 개인정보는 적지 말아 주세요.</p>
+    </form>
   </section>
 <script src="/library.js" defer></script>
