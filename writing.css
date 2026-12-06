@@ -59,3 +59,11 @@
 .writing-tabs a:hover { color: var(--ink); border-color: var(--ink); }
 .writing-tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .post-meta { font-size: 14px; color: var(--muted); }
+/* 글 안 책 목록: 작은 표지 */
+.post-body li:has(.book-thumbs) { list-style: none; display: flex; align-items: center; gap: 14px; margin-left: -1.3em; }
+.post-body li:has(.book-thumbs) + li { margin-top: 10px; }
+.book-thumbs { display: flex; gap: 6px; flex-shrink: 0; }
+.post-body img.book-thumb { width: 40px; height: 58px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 4px rgba(17,27,52,.18); background: var(--surface); }
+@media (max-width: 480px) { .post-body img.book-thumb { width: 34px; height: 50px; } .post-body li:has(.book-thumbs) { gap: 10px; } }
+.book-thumb-empty { display: block; width: 40px; height: 58px; border-radius: 3px; background: var(--surface); border: 1px dashed var(--line); }
+@media (max-width: 480px) { .book-thumb-empty { width: 34px; height: 50px; } }
