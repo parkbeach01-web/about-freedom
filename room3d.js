@@ -56,7 +56,7 @@ function mergeStatic(root, skip = () => false) {
   root.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || !o.geometry || o.material.map || skip(o)) return;
     const plain = o.material.isMeshLambertMaterial && !o.material.transparent && !o.material.vertexColors && o.material.emissive.getHex() === 0;
-    const key = plain ? (o.material.flatShading ? "lamF" : "lam") : o.material.uuid;
+    const key = plain ? (o.material.flatShading ? "lamF" : "lam") + o.material.side : o.material.uuid;
     if (!buckets.has(key)) buckets.set(key, { plain, mat: o.material, list: [] });
     buckets.get(key).list.push(o);
   });
@@ -75,7 +75,7 @@ function mergeStatic(root, skip = () => false) {
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     if (plain) geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-    const mesh = new THREE.Mesh(geo, plain ? lam({ vertexColors: true, flatShading: mt.flatShading }) : mt);
+    const mesh = new THREE.Mesh(geo, plain ? lam({ vertexColors: true, flatShading: mt.flatShading, side: mt.side }) : mt);
     mesh.castShadow = mesh.receiveShadow = true;
     root.add(mesh);
   }
@@ -170,9 +170,9 @@ function riverCenter(s) { const P = RIVER, o = P.off + Math.sin(s * 0.055) * 4.5
 const POND = place.self && { x: place.self.g.x + place.self.ux * 15 + place.self.tx * 4, z: place.self.g.z + place.self.uz * 15 + place.self.tz * 4, r: 6.5 };
 const VALLEY = place.heart && { x: place.heart.g.x, z: place.heart.g.z };       // 마음의 골짜기: 움푹 팬 땅
 const LOOKOUT = place.tomorrow && { x: place.tomorrow.g.x, z: place.tomorrow.g.z }; // 내일의 전망대: 높은 바위 언덕
-const CABIN = place.learn && { x: place.learn.g.x + place.learn.ux * 10, z: place.learn.g.z + place.learn.uz * 10, rot: Math.atan2(-place.learn.ux, -place.learn.uz), W: 7.2, D: 5.6, floor: null };
-function cabinLocal(x, z) { const c = Math.cos(CABIN.rot), s = Math.sin(CABIN.rot), dx = x - CABIN.x, dz = z - CABIN.z; return [dx * c - dz * s, dx * s + dz * c]; }
-function cabinWorld(lx, lz) { const c = Math.cos(CABIN.rot), s = Math.sin(CABIN.rot); return [CABIN.x + lx * c + lz * s, CABIN.z - lx * s + lz * c]; }
+const CABIN = place.learn && { x: place.learn.g.x + place.learn.ux * 15, z: place.learn.g.z + place.learn.uz * 15, rot: Math.atan2(-place.learn.ux, -place.learn.uz), W: 7.2, D: 5.6, S: 2, floor: null, pad: null }; // S: 오두막 전체 배율
+function cabinLocal(x, z) { const c = Math.cos(CABIN.rot), s = Math.sin(CABIN.rot), dx = (x - CABIN.x) / CABIN.S, dz = (z - CABIN.z) / CABIN.S; return [dx * c - dz * s, dx * s + dz * c]; }
+function cabinWorld(lx, lz) { const c = Math.cos(CABIN.rot), s = Math.sin(CABIN.rot), S = CABIN.S; return [CABIN.x + (lx * c + lz * s) * S, CABIN.z + (-lx * s + lz * c) * S]; }
 function inCabin(x, z, pad = 0) { if (!CABIN || CABIN.floor == null) return false; const [lx, lz] = cabinLocal(x, z); return Math.abs(lx) < CABIN.W / 2 - 0.1 + pad && Math.abs(lz) < CABIN.D / 2 - 0.1 + pad; }
 const LANE = place.memory; // 기억의 옛길: 빈터를 가로지르는 돌담길
 function laneCoord(x, z) { const P = LANE, dx = x - P.g.x, dz = z - P.g.z; return { s: dx * P.tx + dz * P.tz, d: Math.abs(dx * P.ux + dz * P.uz - 2.5 - Math.sin((dx * P.tx + dz * P.tz) * 0.08) * 2) }; }
@@ -192,12 +192,19 @@ function features(x, z) {
   return h;
 }
 function heightAt(x, z) {
+  let land = baseLand(x, z);
+  if (CABIN) { // 오두막 자리는 평평하게 다져 둠 (받침돌이 드러나지 않게)
+    const d = Math.hypot(x - CABIN.x, z - CABIN.z), k = sstep((CABIN.S * 5.2 + 6 - d) / 6);
+    if (k > 0) { if (CABIN.pad == null) CABIN.pad = baseLand(CABIN.x, CABIN.z); land = land * (1 - k) + CABIN.pad * k; }
+  }
+  const k = seaK(x, z);
+  return k ? land * (1 - k) + (WATER_Y - 4) * k : land;
+}
+function baseLand(x, z) {
   const r = Math.hypot(x, z);
   let h = (noise(x * 0.05, z * 0.05) - 0.5) * 3.2 + (noise(x * 0.13 + 9, z * 0.13) - 0.5) * 0.9;
   h += Math.max(0, r - 105) * 0.18 * (0.6 + noise(x * 0.03, z * 0.03)); // 바깥은 언덕
-  const land = h * flatness(x, z) * Math.min(1, Math.hypot(x - 0, z - 57) / 7) - basin(x, z) + features(x, z);
-  const k = seaK(x, z);
-  return k ? land * (1 - k) + (WATER_Y - 4) * k : land;
+  return h * flatness(x, z) * Math.min(1, Math.hypot(x - 0, z - 57) / 7) - basin(x, z) + features(x, z);
 }
 function groundAt(x, z, star = world.star) { // 소원의 별 위에서는 살짝 둥근 평평한 섬
   if (!star) return inCabin(x, z) ? CABIN.floor : onDock(x, z) ? Math.max(heightAt(x, z), DOCK.y) : heightAt(x, z);
@@ -508,7 +515,7 @@ function freeSpot(x, z, clear) {
   if (Math.hypot(x, z) < 22) return false;
   if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || (Math.abs(x) < 4.5 && z > 0 && z < 60)) return false;
   if (inRiver(x, z, 2.5) || inPond(x, z, 2.5) || seaK(x, z) > 0.01) return false;
-  if (CABIN && Math.hypot(x - CABIN.x, z - CABIN.z) < 8) return false;
+  if (CABIN && Math.hypot(x - CABIN.x, z - CABIN.z) < CABIN.S * 5.5 + 2) return false;
   if (LANE) { const c = laneCoord(x, z); if (Math.abs(c.s) < 44 && c.d < 4) return false; }
   if (LOOKOUT && Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 17) return false;
   if (HILL && Math.hypot(x - HILL.x, z - HILL.z) < HILL.r * 0.9 && hash2(x * 3.1, z * 1.7) < 0.8) return false; // 언덕은 탁 트이게
@@ -662,6 +669,11 @@ const stackY = [];
 
 function stonePlace(c, i) { // i번째 돌의 자리 (같은 돌탑이면 늘 같은 자리)
   const r = rng(c.id + ":" + i);
+  if (c.board) { // 보드의 포스트잇: 7칸 × 5줄, 넘치면 겹쳐 붙임
+    const k = Math.max(0, i - BASE), col = k % 7, row = Math.floor(k / 7);
+    const x = row < 5 ? -0.75 + col * 0.25 + (r() - 0.5) * 0.04 : (r() - 0.5) * 1.6, yy = row < 5 ? 0.46 - row * 0.23 + (r() - 0.5) * 0.04 : (r() - 0.5) * 1.0;
+    return { x, y: yy, z: 0.012 + k * 0.0004, s: [1, 1, 1], ry: (r() - 0.5) * 0.18 };
+  }
   if (i < BASE) {
     const a = (i / BASE) * Math.PI * 2 + r();
     return { x: Math.cos(a) * 0.34, y: 0.13, z: Math.sin(a) * 0.34, s: [0.36, 0.17, 0.3], ry: r() * 6 };
@@ -675,7 +687,14 @@ function stonePlace(c, i) { // i번째 돌의 자리 (같은 돌탑이면 늘 �
   return { x: Math.cos(a) * d, y: s * 0.35, z: Math.sin(a) * d, s: [s, s * 0.5, s * 0.85], ry: r() * 6 };
 }
 let stoneShape = stoneGeo; // 블렌더 조약돌이 오면 바뀜
+const noteGeo = new THREE.PlaneGeometry(0.21, 0.21), noteMats = [0xf6e27a, 0xf4b6c2, 0xb7e3c6, 0xb9d7f2, 0xf7ead0].map(c => mat(c));
 function addStone(c, i, drop) {
+  if (c.board) {
+    if (i < BASE) { const o = new THREE.Object3D(); o.userData.targetY = 0; c.group.add(o); c.stones.push(o); return; }
+    const p = stonePlace(c, i), m = new THREE.Mesh(noteGeo, noteMats[Math.floor(rng(c.id + i)() * noteMats.length)]);
+    m.position.set(p.x, p.y, p.z); m.rotation.z = p.ry; m.userData.cairn = c; m.userData.targetY = p.y;
+    c.group.add(m); c.stones.push(m); if (drop) popStone(m); return;
+  }
   const p = stonePlace(c, i);
   const m = new THREE.Mesh(stoneShape, stoneMats[Math.floor(rng(c.id + i)() * stoneMats.length)]);
   m.scale.set(...p.s); m.rotation.y = p.ry;
@@ -707,6 +726,7 @@ function popStone(mesh) {
   step();
 }
 function placeLabel(c) {
+  if (c.board) return;
   const top = c.stones[Math.min(c.stones.length, BASE + STACK) - 1];
   c.label.position.y = top.userData.targetY + 1.5 + (c.stagger || 0); // 이웃 돌탑 표지와 겹치지 않게 높이를 엇갈림
 }
@@ -749,12 +769,13 @@ for (const g of groups) {
     const c = { id: w.id, word: w.word, q: w.q, btn: w.btn, x, z, group: grp, stones: [], count: 0, g };
     c.label = cairnLabel(c);
     c.stagger = INSIDE[w.id] ? 0 : (i % 2) * 1.25;
-    if (INSIDE[w.id]) { c.inCabin = true; c.label.scale.multiplyScalar(0.55); c.label.visible = false; c.label.material.depthTest = false; c.label.renderOrder = 5; }
+    if (INSIDE[w.id]) { c.inCabin = true; c.board = true; c.label.scale.multiplyScalar(0.27); c.label.visible = false; c.label.material.depthTest = false; c.label.renderOrder = 5; }
     c.label.position.set(0, 1.8 + c.stagger, 0);
     grp.add(c.label);
     for (let k = 0; k < BASE; k++) addStone(c, k, false);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 5, 8), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = 2.5; hit.userData.cairn = c; grp.add(hit);
+    if (c.board) { hit.scale.set(0.85, 0.27, 0.05); hit.position.y = 0; }
     clickable.push(hit);
     if (!c.inCabin) obstacles.push({ x, z, r: 0.9 });
     cairns.push(c);
@@ -813,20 +834,20 @@ function addFire(x, z, light, seatAngles) {
 for (const g of groups) addFire(g.x, g.z, g.glow, [g.angle - 0.45, g.angle + 0.45]); // 돌탑 반대편(바깥쪽)에 의자
 
 // ---------- 장소마다 하나씩: 오두막, 돌담길, 골짜기 바위, 전망대 ----------
-let cabinGroup = null, cabinRoof = null, cabinFlames = [], cabinInside = 0, fireSit = 0;
+let cabinGroup = null, cabinRoof = null, cabinFlames = [], cabinInside = 0, fireSit = 0, boardLook = 0;
 if (CABIN) { // 배움의 오두막: 안으로 들어갈 수 있는 통나무집 (벽난로, 흔들의자, 차려진 식탁, 침대, 책장)
   const W = CABIN.W, D = CABIN.D, H = 3;
   let fy = -Infinity, fmin = Infinity;
   for (const [lx, lz] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2], [0, 0], [0, D / 2 + 1]]) { const [x, z] = cabinWorld(lx, lz); const h = heightAt(x, z); fy = Math.max(fy, h); fmin = Math.min(fmin, h); }
-  const y = fy + 0.18; CABIN.floor = y;
-  const g = new THREE.Group(); g.position.set(CABIN.x, y, CABIN.z); g.rotation.y = CABIN.rot; cabinGroup = g;
+  const S = CABIN.S, y = fy + 0.1; CABIN.floor = y + 0.06 * S;
+  const g = new THREE.Group(); g.position.set(CABIN.x, y, CABIN.z); g.rotation.y = CABIN.rot; g.scale.setScalar(S); cabinGroup = g;
   const M = c => mat(c), logM = M(0x8a5c36), logD = M(0x6e4628), darkM = M(0x4e3420), roofM = mat(0x5a3a2a, { flatShading: true }), stoneM = mat(0x8a837a, { flatShading: true });
   const oak = M(0xb3814e), oakL = M(0xc79a63), walnut = M(0x7a5234), linen = M(0xe9dcc3), wool = M(0xb9a07a);
   const box = (w, h, d, m, x, yy, z, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, yy, z); o.rotation.y = ry; g.add(o); return o; };
   const cyl = (rt, rb, h, m, x, yy, z, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, yy, z); g.add(o); return o; };
   const ball = (r, m, x, yy, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), m); o.position.set(x, yy, z); o.scale.set(sx, sy, sz); g.add(o); return o; };
   // 바닥과 주춧돌: 색이 조금씩 다른 나무 널
-  box(W + 0.4, (y - fmin) + 0.3, D + 0.4, stoneM, 0, -(y - fmin) / 2 - 0.05, 0);
+  const fh = (y - fmin) / S + 0.12; box(W + 0.3, fh, D + 0.3, stoneM, 0, -fh / 2 + 0.02, 0);
   { const planks = [M(0xb07a48), M(0xa06c3e), M(0xbb8652)], n = 12; for (let i = 0; i < n; i++) box(W, 0.12, D / n - 0.015, planks[i % 3], 0, 0, -D / 2 + (i + 0.5) * D / n); }
   // 벽: 통나무를 쌓은 모양, 앞쪽(마을 쪽)에 문
   const T = 0.24, door = 1.5;
@@ -868,7 +889,7 @@ if (CABIN) { // 배움의 오두막: 안으로 들어갈 수 있는 통나무집
   for (let k = 0; k < 5; k++) box(0.08, 0.95, 0.06, oak, AX - 0.32 + k * 0.16, 1.0, AZ + 0.36); // 등받이 살
   box(0.92, 0.08, 0.1, walnut, AX, 1.5, AZ + 0.36);
   for (const sx of [-1, 1]) { box(0.08, 0.06, 0.8, walnut, AX + sx * 0.45, 0.82, AZ); box(0.06, 0.32, 0.06, oak, AX + sx * 0.45, 0.66, AZ - 0.35); for (const dz of [-0.33, 0.33]) box(0.06, 0.45, 0.06, oak, AX + sx * 0.4, 0.25, AZ + dz);
-    const rk = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.04, 5, 16, 0.75), walnut); rk.rotation.y = Math.PI / 2; rk.rotation.z = Math.PI / 2 - 0.375; rk.position.set(AX + sx * 0.4, 1.12, AZ); g.add(rk); } // 흔들 받침
+    for (let t = -3; t <= 3; t++) { const a = t * 0.11, rk = box(0.06, 0.05, 0.19, walnut, AX + sx * 0.4, 0.03 + (1 - Math.cos(a)) * 1.6, AZ + Math.sin(a) * 1.6); rk.rotation.x = a; } } // 흔들 받침(바닥에 닿는 둥근 다리)
   box(0.72, 0.1, 0.62, linen, AX, 0.6, AZ - 0.04);
   const blanket = box(0.7, 0.05, 0.55, wool, AX + 0.05, 1.05, AZ + 0.28); blanket.rotation.x = -0.25;
   box(0.55, 0.06, 0.45, oakL, AX + 0.9, 0.36, AZ - 0.9); for (const [dx, dz] of [[-0.22, -0.17], [0.22, -0.17], [-0.22, 0.17], [0.22, 0.17]]) box(0.05, 0.33, 0.05, walnut, AX + 0.9 + dx, 0.17, AZ - 0.9 + dz); // 나무 발판
@@ -905,10 +926,10 @@ if (CABIN) { // 배움의 오두막: 안으로 들어갈 수 있는 통나무집
   const bookC = [0x8a5a3b, 0x5a6a4a, 0xc9a24b, 0x7a4a32, 0x9a8a6a, 0xd8d0c0], br = rng("books");
   for (let shelf = 0; shelf < 4; shelf++) { box(0.42, 0.04, 1.36, walnut, SX + 0.02, 0.3 + shelf * 0.5, SZ); let zz = SZ - 0.6; while (zz < SZ + 0.55) { const w = 0.06 + br() * 0.06, h = 0.28 + br() * 0.14; box(0.26, h, w, M(bookC[Math.floor(br() * 6)]), SX + 0.06, 0.32 + shelf * 0.5 + h / 2, zz + w / 2); zz += w + 0.01; } }
   // 나무 등과 원목 화분
-  cyl(0.01, 0.01, 0.8, darkM, -0.2, H - 0.4, 0.2, 4);
-  cyl(0.06, 0.22, 0.18, walnut, -0.2, H - 0.78, 0.2, 10);
-  const lampG = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xffd28a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); lampG.position.set(-0.2, H - 0.92, 0.2); lampG.scale.set(0.5, 0.6, 1); g.add(lampG);
-  ball(0.1, new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), -0.2, H - 0.9, 0.2);
+  cyl(0.01, 0.01, 0.8, darkM, TX, H - 0.4, TZ, 4);
+  cyl(0.06, 0.22, 0.18, walnut, TX, H - 0.78, TZ, 10);
+  const lampG = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xffd28a, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); lampG.position.set(TX, H - 0.92, TZ); lampG.scale.set(0.5, 0.6, 1); g.add(lampG);
+  ball(0.1, new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), TX, H - 0.9, TZ);
   box(0.36, 0.32, 0.36, oak, W / 2 - 0.5, 0.16, D / 2 - 0.5); ball(0.32, M(0x5a7a3a), W / 2 - 0.5, 0.6, D / 2 - 0.5, 1, 1.2, 1);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   rug.castShadow = rug2.castShadow = false;
@@ -916,20 +937,27 @@ if (CABIN) { // 배움의 오두막: 안으로 들어갈 수 있는 통나무집
   mergeStatic(cabinRoof);
   scene.add(g);
   // 불빛: 벽난로와 등
-  const toW = (lx, lz, yy) => { const [x, z] = cabinWorld(lx, lz); return new THREE.Vector3(x, y + yy, z); };
-  vlight(0xff9a4a, 14, 9, 1.5).position.copy(toW(FX, FZ + 1.0, 0.9));
-  vlight(0xffd28a, 8, 8, 1.6).position.copy(toW(-0.2, 0.2, H - 1.0));
-  vlight(0xffc070, 8, 10, 1.5).position.copy(toW(0, D / 2 + 1.5, 1.8));
+  const toW = (lx, lz, yy) => { const [x, z] = cabinWorld(lx, lz); return new THREE.Vector3(x, y + yy * S, z); };
+  vlight(0xff9a4a, 16, 9 * S, 1.5).position.copy(toW(FX, FZ + 1.0, 0.9));
+  vlight(0xffd28a, 10, 8 * S, 1.6).position.copy(toW(TX, TZ, H - 1.0));
+  vlight(0xffc070, 8, 10 * S, 1.5).position.copy(toW(0, D / 2 + 1.5, 1.8));
   // 벽과 가구는 막힘 (문만 열려 있음)
-  const wallDots = (ax, az, bx, bz, gap) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.45); for (let i = 0; i <= n; i++) { const lx = ax + (bx - ax) * i / n, lz = az + (bz - az) * i / n; if (gap && Math.abs(lx) < door / 2 + 0.05) continue; const [x, z] = cabinWorld(lx, lz); obstacles.push({ x, z, r: 0.28, wall: true }); } };
+  const wallDots = (ax, az, bx, bz, gap) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.45); for (let i = 0; i <= n; i++) { const lx = ax + (bx - ax) * i / n, lz = az + (bz - az) * i / n; if (gap && Math.abs(lx) < door / 2 + 0.05) continue; const [x, z] = cabinWorld(lx, lz); obstacles.push({ x, z, r: 0.28 * S, wall: true }); } };
   wallDots(-W / 2, -D / 2, W / 2, -D / 2); wallDots(-W / 2, -D / 2, -W / 2, D / 2); wallDots(W / 2, -D / 2, W / 2, D / 2); wallDots(-W / 2, D / 2, W / 2, D / 2, true);
-  for (const [lx, lz, r] of [[TX, TZ, 0.75], [TX - 0.5, TZ, 0.6], [TX + 0.5, TZ, 0.6], [BX, BZ, 0.75], [BX - 0.5, BZ, 0.6], [SX, SZ, 0.6], [FX, FZ, 0.9], [AX, AZ, 0.5]]) { const [x, z] = cabinWorld(lx, lz); obstacles.push({ x, z, r, wall: true }); }
+  for (const [lx, lz, r] of [[TX, TZ, 0.75], [TX - 0.5, TZ, 0.6], [TX + 0.5, TZ, 0.6], [BX, BZ, 0.75], [BX - 0.5, BZ, 0.6], [SX, SZ, 0.6], [FX, FZ, 0.9], [AX, AZ, 0.5]]) { const [x, z] = cabinWorld(lx, lz); obstacles.push({ x, z, r: r * S, wall: true }); }
   // 흔들의자에서 R(쉬기): 벽난로를 바라보며 앉음
   { const [sx, sz] = cabinWorld(AX, AZ - 0.1), [fx, fz] = cabinWorld(FX, FZ); CABIN.seat = { x: sx, z: sz, face: Math.atan2(-(fx - sx), -(fz - sz)), fire: { x: fx, z: fz }, cabin: true }; seats.push(CABIN.seat); }
   // 벽난로 곁의 '아늑함' 돌탑
   const cz = cairns.find(c => c.inCabin);
-  if (cz) { const [x, z] = cabinWorld(0.1, -D / 2 + 0.6); cz.x = x; cz.z = z; cz.group.position.set(x, y, z); obstacles.push({ x, z, r: 0.55, wall: true }); CABIN.cairn = cz; }
-  const sign = label("배움의 오두막", { size: 1.1 }); const [sgx, sgz] = cabinWorld(0, D / 2 + 0.6); sign.position.set(sgx, y + H + 2.4, sgz); scene.add(sign);
+  if (cz) { // 침대와 벽난로 사이 벽에 포스트잇 보드
+    const bx = -0.25, [x, z] = cabinWorld(bx, -D / 2 + 0.55); cz.x = x; cz.z = z; CABIN.cairn = cz;
+    scene.remove(cz.group); g.add(cz.group); // 보드는 합치지 않음 (포스트잇이 늘어남)
+    cz.group.position.set(bx, 1.3, -D / 2 + 0.2); cz.group.rotation.set(0, 0, 0);
+    const cork = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 1.26), M(0xb98a5a)); cork.position.z = 0.005; cz.group.add(cork);
+    for (const [w, h, px, py] of [[2.0, 0.08, 0, 0.67], [2.0, 0.08, 0, -0.67], [0.08, 1.42, -0.97, 0], [0.08, 1.42, 0.97, 0]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), walnut); f.position.set(px, py, 0.02); cz.group.add(f); }
+    cz.label.position.set(0, 0.95, 0.05);
+  }
+  const sign = label("배움의 오두막", { size: 1.1 }); const [sgx, sgz] = cabinWorld(0, D / 2 + 0.6); sign.position.set(sgx, y + H * S + 2.4, sgz); scene.add(sign);
 }
 function updateCabin(dt, t) {
   if (!CABIN) return;
@@ -939,6 +967,8 @@ function updateCabin(dt, t) {
   if (CABIN.cairn) CABIN.cairn.label.visible = cabinInside > 0.3;
   const sitting = action.seated && cabinInside > 0.5;
   fireSit += ((sitting ? 1 : 0) - fireSit) * Math.min(1, dt * 3);
+  const atBoard = CABIN.cairn && cabinInside > 0.5 && Math.hypot(CABIN.cairn.x - state.x, CABIN.cairn.z - state.z) < 4.5;
+  boardLook += ((atBoard ? 1 : 0) - boardLook) * Math.min(1, dt * 3); // 보드 앞에선 벽을 보도록 시점을 낮춤
   cabinFlames.forEach((f, i) => { const k = reduce ? 1 : 0.85 + Math.sin(t * (9 + i * 2.3) + i) * 0.1 + Math.sin(t * 17 + i * 3) * 0.06; f.scale.y = (i < 3 ? 0.8 : 0.18) * k; f.material.opacity = 0.75 + (k - 0.85); });
 }
 if (LANE) { // 기억의 옛길: 낮은 돌담이 길을 따라 이어짐
@@ -1380,7 +1410,13 @@ if (coarse) document.getElementById("room3d-hint").textContent = "동그라미�
 // ---------- 돌탑 열기, 이동 ----------
 let near = null;
 function openCairn(c) { writeStone(c); } // 가까이에서 E: 내 돌 올리기 (읽기는 돌을 하나씩 눌러서)
-function writeStone(c) { keys.clear(); closeStone(); c.btn.click(); } // 쓰는 창은 room.js가 엶
+function writeStone(c) { // 쓰는 창은 room.js가 엶. 오두막 보드에서는 '돌' 대신 '포스트잇'
+  keys.clear(); closeStone(); c.btn.click();
+  const sub = document.querySelector("#board button[type=submit]"), look = document.getElementById("just-look"), again = document.getElementById("again");
+  if (sub) sub.textContent = c.board ? "붙이기" : "돌 올리기";
+  if (look) look.textContent = c.board ? "먼저 다른 포스트잇 읽어 볼래요" : "먼저 다른 돌 하나씩 읽어 볼래요";
+  if (again) again.textContent = c.board ? "생각이 바뀌었나요? 하나 더 붙이기" : "생각이 바뀌었나요? 돌 하나 더 올리기";
+}
 
 // ---------- 돌 하나씩 읽기: 창 대신 화면에 글귀만 잠깐 떠오름 ----------
 const glowStone = mat(0xf3dfa8, { roughness: 0.4, emissive: 0xc99a3b, emissiveIntensity: 0.6 });
@@ -1393,7 +1429,7 @@ function readStone(c, i) {
   const note = notes[k], mesh = note ? c.stones[BASE + k] : null;
   if (mesh) { if (!mesh.userData.baseMat) mesh.userData.baseMat = mesh.material; mesh.material = glowStone; }
   reading3 = { c, k, note };
-  if (!note) return whisper({ meta: c.word, text: "아직 비어 있어요.", by: "", acts: [{ label: "내 돌 올리기", cls: "whisper-cheer", on: () => writeStone(c) }], ms: 6000 });
+  if (!note) return whisper({ meta: c.word, text: "아직 비어 있어요.", by: "", acts: [{ label: c.board ? "포스트잇 붙이기" : "내 돌 올리기", cls: "whisper-cheer", on: () => writeStone(c) }], ms: 6000 });
   const acts = [];
   if (window.ROOM_METOO) {
     const done = window.ROOM_METOO_DONE(note.id);
@@ -1603,19 +1639,18 @@ document.addEventListener("room:nick", e => {
 // 주고받는 것: 무작위 ID, 닉네임, 숲 속 위치·방향·높이, 행동(빛·인사)뿐. 저장되지 않고 지나감
 const others = new Map(); // id → { group, body, halo, tail, nick, label, from, to, t, last, spin, ring, ringT }
 const onlineEl = document.getElementById("forest-online");
+// 실시간: 함께 있는 사람 수·별명은 숲 전체 채널(presence), 위치·행동은 내가 있는 구역 채널로만 주고받음
+// (Supabase는 받는 사람마다 1건으로 세므로, 같은 구역 사람끼리만 주고받아야 한도 안에 머묾)
 const net = (() => {
   const sb = window.ROOM_SB;
   const myId = Math.random().toString(36).slice(2, 10);
-  let ch = null, ready = false, lastSent = 0, lastKey = "";
+  let ch = null, zch = null, zone = "", ready = false, zready = false, lastSent = 0, lastKey = "", client = null;
   const noop = { act() {}, track() {}, tick() {}, wish() {}, resend() {}, nickOf: () => "" };
   if (!sb || !sb.url || !sb.key || new URLSearchParams(location.search).has("demo")) return noop;
   try {
-    const client = new RealtimeClient(sb.url.replace(/^http/, "ws") + "/realtime/v1", { params: { apikey: sb.key, eventsPerSecond: 10 } });
+    client = new RealtimeClient(sb.url.replace(/^http/, "ws") + "/realtime/v1", { params: { apikey: sb.key, eventsPerSecond: 5 } });
     ch = client.channel("forest", { config: { broadcast: { self: false }, presence: { key: myId } } });
-    ch.on("broadcast", { event: "pos" }, ({ payload: p }) => p && p.id !== myId && moveOther(p));
     ch.on("broadcast", { event: "wish" }, () => onOtherWish());
-    ch.on("broadcast", { event: "act" }, ({ payload: p }) => p && others.has(p.id) && actOther(others.get(p.id), p.a));
-    ch.on("presence", { event: "join" }, () => { lastKey = ""; lastSent = 0; }); // 새로 온 영혼에게 내 위치를 바로 알림
     ch.on("presence", { event: "sync" }, () => {
       const st = ch.presenceState();
       for (const [id, metas] of Object.entries(st)) if (id !== myId && others.has(id)) setOtherNick(others.get(id), (metas[0] || {}).nick || "");
@@ -1623,24 +1658,44 @@ const net = (() => {
       const n = Object.keys(st).length;
       if (onlineEl) { onlineEl.hidden = n < 2; onlineEl.textContent = "지금 " + n + "명이 함께 있어요"; }
     });
-    ch.subscribe(status => {
-      if (status === "SUBSCRIBED") { ready = true; track(); lastKey = ""; }
-    });
+    ch.subscribe(status => { if (status === "SUBSCRIBED") { ready = true; track(); } });
     addEventListener("pagehide", () => { try { ch.untrack(); client.disconnect(); } catch (e) {} });
   } catch (e) { console.warn("실시간 연결을 못 했어요", e); return noop; }
   function track() { if (ready) ch.track({ nick: myNick.slice(0, 12) }); }
+  function zoneNow() { // 소원의 별 / 바다 / 가장 가까운 장소 (경계에서 왔다 갔다 하지 않게 여유를 둠)
+    if (world.star) return "star";
+    if (sail.on || state.z > SHORE(state.x) + 4) return "sea";
+    let best = zone, bd = Infinity, cur = Infinity;
+    for (const g of groups) { const d = Math.hypot(state.x - g.x, state.z - g.z); if (d < bd) { bd = d; best = g.id; } if (g.id === zone) cur = d; }
+    if (Math.hypot(state.x, state.z) < 26) { best = "plaza"; bd = Math.hypot(state.x, state.z) * 0.8; }
+    if (zone === "plaza") cur = Math.hypot(state.x, state.z) * 0.8;
+    return cur - bd > 10 || !zone || zone === "star" || zone === "sea" ? best : zone;
+  }
+  function joinZone(z) {
+    if (zch) { try { client.removeChannel(zch); } catch (e) {} }
+    for (const id of [...others.keys()]) removeOther(id); // 다른 구역 영혼은 보이지 않음
+    zone = z; zready = false;
+    zch = client.channel("forest-" + z, { config: { broadcast: { self: false } } });
+    zch.on("broadcast", { event: "pos" }, ({ payload: p }) => p && p.id !== myId && moveOther(p));
+    zch.on("broadcast", { event: "act" }, ({ payload: p }) => p && others.has(p.id) && actOther(others.get(p.id), p.a));
+    zch.on("broadcast", { event: "hi" }, () => { lastKey = ""; lastSent = 0; }); // 새로 온 영혼에게 내 위치를 바로 알림
+    zch.subscribe(status => { if (status === "SUBSCRIBED" && zch && zch.topic.endsWith(z)) { zready = true; lastKey = ""; lastSent = 0; zch.send({ type: "broadcast", event: "hi", payload: { id: myId } }); } });
+  }
+  let zoneCheck = 0;
   return {
     track,
     nickOf(id) { const m = (ch.presenceState()[id] || [])[0]; return (m && m.nick) || ""; },
-    act(a) { if (ready) ch.send({ type: "broadcast", event: "act", payload: { id: myId, a } }); },
+    act(a) { if (zready) zch.send({ type: "broadcast", event: "act", payload: { id: myId, a } }); },
     wish() { if (ready) ch.send({ type: "broadcast", event: "wish", payload: { id: myId } }); },
     resend() { lastKey = ""; lastSent = 0; },
-    tick(now) { // 움직일 때 초당 최대 6번, 가만히 있으면 4초에 한 번만
+    tick(now) { // 움직일 때 초당 최대 2번, 가만히 있으면 10초에 한 번만
       if (!ready || document.hidden) return;
-      const p = { id: myId, x: +state.x.toFixed(2), z: +state.z.toFixed(2), h: +state.heading.toFixed(2), a: +action.alt.toFixed(1), r: action.resting ? 1 : 0, w: world.star ? 1 : 0 };
+      if (now - zoneCheck > 1000) { zoneCheck = now; const z = zoneNow(); if (z !== zone) joinZone(z); }
+      if (!zready) return;
+      const p = { id: myId, x: +state.x.toFixed(1), z: +state.z.toFixed(1), h: +state.heading.toFixed(1), a: +action.alt.toFixed(1), r: action.resting ? 1 : 0, w: world.star ? 1 : 0 };
       const key = p.x + "," + p.z + "," + p.h + "," + p.a + "," + p.r + "," + p.w;
-      if ((key !== lastKey && now - lastSent > 160) || now - lastSent > 4000) {
-        ch.send({ type: "broadcast", event: "pos", payload: p });
+      if ((key !== lastKey && now - lastSent > 500) || now - lastSent > 10000) {
+        zch.send({ type: "broadcast", event: "pos", payload: p });
         lastSent = now; lastKey = key;
       }
     },
@@ -1687,17 +1742,23 @@ function removeOther(id) {
   o.wisps.list.forEach(sp => scene.remove(sp));
   others.delete(id);
 }
+const SHOW_OTHERS = 20; // 화면에는 가까운 영혼만 이만큼
 function updateOthers(dt, t) {
   const now = performance.now();
+  let far = null;
+  if (others.size > SHOW_OTHERS) { // 먼 영혼은 그리지 않음
+    const list = [...others.values()].filter(o => o.cur).sort((a, b) => Math.hypot(a.cur.x - state.x, a.cur.z - state.z) - Math.hypot(b.cur.x - state.x, b.cur.z - state.z));
+    far = new Set(list.slice(SHOW_OTHERS));
+  }
   for (const o of others.values()) {
-    if (now - o.last > 15000) { removeOther(o.id); continue; } // 소식이 끊기면 사라짐
+    if (now - o.last > 25000) { removeOther(o.id); continue; } // 소식이 끊기면 사라짐
     if (!o.to) continue;
-    const c = o.cur, k = Math.min(1, dt * 7);
+    const c = o.cur, k = Math.min(1, dt * 3.5); // 위치는 0.5초마다 오므로 부드럽게 따라감
     c.x += (o.to.x - c.x) * k; c.z += (o.to.z - c.z) * k; c.a += (o.to.a - c.a) * k;
     let dh = o.to.h - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); c.h += dh * k;
     const rest = o.to.r ? 0.7 : 0;
     o.group.position.set(c.x, groundAt(c.x, c.z, !!c.w) + 1.05 - rest + c.a + (reduce ? 0 : Math.sin(t * 2.2 + o.id.length) * 0.12), c.z);
-    const here = !!c.w === world.star;
+    const here = !!c.w === world.star && !(far && far.has(o));
     o.group.visible = here; o.wisps.hide(!here);
     if (o.snap) { o.wisps.reset(o.group.position); o.snap = false; }
     o.wisps.update(o.group.position, c.h, dt, t, o.id.length);
@@ -1766,20 +1827,29 @@ const starObstacles = [{ x: 0, z: 0, r: 0.9 }]; // 소원나무 줄기
   const tree = new THREE.Group(), barkM = mat(0xe4def0), tr = rng("wishtree");
   const budM = new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.85 });
   const budGeo = new THREE.SphereGeometry(0.13, 8, 6), budPts = [], upV = new THREE.Vector3(0, 1, 0);
+  // 잎 대신 은은한 꽃구름(연보라·흰빛)이 가지를 감싸고, 군데군데 오색 소원 천이 걸려 있음
+  const puffMs = [[0xe9dcff, 0x2a1d48], [0xdccbf7, 0x24183e], [0xf8dcea, 0x3a1c2c], [0xfff0d6, 0x3a2c14]].map(([c, e]) => mat(c, { emissive: e })), puffGeo = new THREE.IcosahedronGeometry(1, 1);
+  const ribbonMs = [0xd8483a, 0xf0b33a, 0x3a8a5a, 0x3a6ab8, 0xf4f0e6].map(c => mat(c, { side: THREE.DoubleSide })), ribbonGeo = new THREE.PlaneGeometry(0.09, 0.7);
   const branch = (from, dir, len, rad, depth) => {
     const to = from.clone().addScaledVector(dir, len);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.68, rad, len, 7), barkM);
-    m.position.copy(from).lerp(to, 0.5); m.quaternion.setFromUnitVectors(upV, dir); m.castShadow = true; tree.add(m);
-    if (depth === 0) { for (let k = 0; k < 3; k++) { const bd = new THREE.Mesh(budGeo, budM); bd.position.copy(to).add(new THREE.Vector3((tr() - 0.5) * 0.35, (tr() - 0.3) * 0.25, (tr() - 0.5) * 0.35)); tree.add(bd); budPts.push(bd.position.x, bd.position.y, bd.position.z); } return; }
-    const n = depth > 2 ? 3 : 2 + (tr() > 0.5 ? 1 : 0);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.7, rad, len, 7), barkM);
+    m.position.copy(from).lerp(to, 0.5); m.quaternion.setFromUnitVectors(upV, dir); tree.add(m);
+    if (depth === 1 || depth === 2) { // 가지 끝: 큼직한 꽃구름과 꽃눈
+      for (let k = 0; k < (depth === 2 ? 1 : 2); k++) { const pf = new THREE.Mesh(puffGeo, puffMs[Math.floor(tr() * puffMs.length)]); const sc = 0.7 + tr() * 0.45; pf.scale.set(sc * 1.25, sc * 0.85, sc * 1.25); pf.position.copy(to).add(new THREE.Vector3((tr() - 0.5) * 0.6, (tr() - 0.2) * 0.4, (tr() - 0.5) * 0.6)); pf.rotation.set(tr() * 3, tr() * 3, 0); tree.add(pf); }
+      if (depth === 0) for (let k = 0; k < 2; k++) { const bd = new THREE.Mesh(budGeo, budM); bd.position.copy(to).add(new THREE.Vector3((tr() - 0.5) * 0.9, (tr() - 0.1) * 0.6, (tr() - 0.5) * 0.9)); tree.add(bd); budPts.push(bd.position.x, bd.position.y, bd.position.z); }
+    }
+    if (depth === 2 && tr() < 0.55) { const rb = new THREE.Mesh(ribbonGeo, ribbonMs[Math.floor(tr() * ribbonMs.length)]); rb.position.set(to.x, to.y - 0.4, to.z); rb.rotation.y = tr() * 3; tree.add(rb); }
+    if (depth === 0) return;
+    const n = depth >= 4 ? 4 : 3;
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + tr() * 1.2 + depth;
-      const nd = dir.clone().multiplyScalar(0.55).add(new THREE.Vector3(Math.cos(a) * 0.75, 0.35 + tr() * 0.3, Math.sin(a) * 0.75)).normalize();
-      branch(to, nd, len * (0.62 + tr() * 0.12), rad * 0.62, depth - 1);
+      const a = (i / n) * Math.PI * 2 + tr() * 1.0 + depth * 0.7;
+      const spread = depth >= 4 ? 1.25 : 0.9;
+      const nd = dir.clone().multiplyScalar(0.5).add(new THREE.Vector3(Math.cos(a) * spread, 0.22 + tr() * 0.3, Math.sin(a) * spread)).normalize();
+      branch(to, nd, len * (0.72 + tr() * 0.12), rad * 0.64, depth - 1);
     }
   };
-  branch(new THREE.Vector3(0, 0.75, 0), new THREE.Vector3(0.05, 1, 0).normalize(), 1.7, 0.34, 4);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.4, root = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.16, 1.0, 6), barkM); root.position.set(Math.cos(a) * 0.32, 0.85, Math.sin(a) * 0.32); root.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); tree.add(root); }
+  branch(new THREE.Vector3(0, 0.75, 0), new THREE.Vector3(0.04, 1, 0).normalize(), 1.6, 0.46, 5);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4, root = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.2, 1.2, 6), barkM); root.position.set(Math.cos(a) * 0.4, 0.8, Math.sin(a) * 0.4); root.rotation.set(Math.sin(a) * 1.0, 0, -Math.cos(a) * 1.0); tree.add(root); }
   const glowGeo = new THREE.BufferGeometry(); glowGeo.setAttribute("position", new THREE.Float32BufferAttribute(budPts, 3));
   const budGlow = new THREE.PointsMaterial({ map: glowTex, color: 0xffd98a, size: 1.1, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
   tree.add(new THREE.Points(glowGeo, budGlow));
@@ -2517,7 +2587,7 @@ renderer.setAnimationLoop(() => {
 
   // 카메라: 조금 먼 3인칭. 날아오를 때는 위를 올려다보도록 기울어짐
   const skyLook = action.seated ? 0 : action.rest; // 그냥 쉬면 하늘을 보고, 모닥불 곁에 앉으면 불을 봄
-  const pitch = ((cam.pitch - cam.tilt * 0.42) * (1 - skyLook) + 0.02 * skyLook) * (1 - cabinInside) + (0.85 - 0.25 * fireSit) * cabinInside;
+  const pitch = ((cam.pitch - cam.tilt * 0.42) * (1 - skyLook) + 0.02 * skyLook) * (1 - cabinInside) + (0.85 - 0.25 * Math.max(fireSit, boardLook * 2)) * cabinInside;
   const dist = cam.dist * (1 - action.rest * 0.35) * (1 + flyK * 0.3) * (1 - cabinInside * (0.5 + 0.12 * fireSit)); // 오두막 안에선 가까이, 위에서 (난로 앞에 앉으면 낮게)
   const ch = Math.cos(pitch) * dist, cy = Math.sin(pitch) * dist;
   camPos.set(state.x + Math.sin(cam.yaw) * ch, soul.position.y + cy + 0.6, state.z + Math.cos(cam.yaw) * ch);
@@ -2548,7 +2618,7 @@ renderer.setAnimationLoop(() => {
     if (cabinGroup) cabinGroup.visible = Math.hypot(CABIN.x - state.x, CABIN.z - state.z) < cullD + 8;
     let best = null, bd = 4.2;
     for (const c of cairns) {
-      const d = Math.hypot(c.x - state.x, c.z - state.z) * (c.inCabin ? 2.2 : 1);
+      const d = Math.hypot(c.x - state.x, c.z - state.z) * (c.inCabin ? 1.5 : 1);
       if (d < bd) { bd = d; best = c; }
       c.label.material.opacity = Math.max(0, Math.min(1, (24 - d) / 10));
       if (!c.inCabin) c.label.visible = c.label.material.opacity > 0.01;
@@ -2560,7 +2630,7 @@ renderer.setAnimationLoop(() => {
       setPrompt(atEnd && !visionDone() ? "vision" : nearDock ? "land" : "home", atEnd && !visionDone() ? "나의 북극성 남기기" : nearDock ? "배에서 내리기" : "나루터로 돌아가기");
     } else if (!near && boat && action.alt < 1.5 && Math.hypot(boat.position.x - state.x, boat.position.z - state.z) < 4) setPrompt("boat", "배 타기");
     else if (!near && CABIN && cabinInside > 0.5 && Math.hypot(CABIN.seat.x - state.x, CABIN.seat.z - state.z) < 2.6) setPrompt(fireSit > 0.5 ? "stand" : "sit", fireSit > 0.5 ? "일어나기" : "난로 앞에 앉기");
-    else setPrompt(near ? "c:" + near.id : "", near ? "‘" + near.word + "’에 내 돌 올리기" : "");
+    else setPrompt(near ? "c:" + near.id : "", near ? (near.board ? "포스트잇 붙이기" : "‘" + near.word + "’에 내 돌 올리기") : "");
     if (near) nudge("돌을 눌러 보세요");
     if (reading3 && Math.hypot(reading3.c.x - state.x, reading3.c.z - state.z) > 14) closeStone(); // 멀어지면 사라짐
   } else {
