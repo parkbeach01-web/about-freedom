@@ -174,7 +174,7 @@
       const li = el("li", "rec-card");
       li.append(el("p", "lib-kind", [r.type, r.by].filter(Boolean).join(" · ")), el("h3", "", r.title), el("p", "rec-why", r.why));
       if (r.moment) li.append(el("p", "rec-moment", "이럴 때: " + r.moment));
-      li.append(el("p", "rec-meta", (r.name || "익명") + " 님의 추천 · " + r.month));
+      li.append(el("p", "rec-meta", (r.name || "익명") + " · " + r.month));
       if (i >= SHOW) li.hidden = true;
       list.append(li);
     });
@@ -189,7 +189,7 @@
   loadRecs().catch(() => {
     // 아직 추천 받기가 준비되지 않은 상태(서버 업데이트 전)면 폼을 잠가 둠
     form.classList.add("is-off");
-    say("추천 받기를 준비하고 있습니다.", "");
+    say("추천 기능을 준비 중입니다.", "");
   });
 
   form.addEventListener("submit", async e => {
@@ -209,10 +209,10 @@
     try {
       await fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: data });
       form.reset();
-      say("추천이 올라갔습니다. 고맙습니다.", "ok");
+      say("등록되었습니다. 감사합니다.", "ok");
       setTimeout(loadRecs, 1500);
     } catch {
-      say("보내지 못했습니다. 인터넷 연결을 확인하고 다시 보내 주세요.", "error");
+      say("전송하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.", "error");
     } finally { button.disabled = false; }
   });
 })();

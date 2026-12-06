@@ -8,7 +8,7 @@ nav: library
   <section class="lib-hero wrap">
     <p class="lib-kicker">서재</p>
     <h1>인상 깊었던 콘텐츠</h1>
-    <p class="lib-lead">제가 직접 읽고 보며 인상 깊었던 이야기를 모읍니다. 누구에게나 좋은 작품이라기보다, 저에게 오래 남은 것들입니다. 지금 궁금한 주제나 놓인 상황을 골라 하나씩 꺼내 보세요.</p>
+    <p class="lib-lead">직접 읽고 본 것 가운데 인상 깊었던 콘텐츠를 모았습니다. 객관적인 추천 목록이 아니라 개인적인 기록입니다. 주제나 종류로 골라 볼 수 있습니다.</p>
     <div class="lib-criteria">
       <p class="lib-criteria-title">고르는 기준</p>
       <ul>
@@ -23,9 +23,9 @@ nav: library
   </section>
   <section class="lib-recs wrap" id="recommend" aria-labelledby="recs-title">
     <div class="lib-recs-head">
-      <p class="lib-kicker">함께 채우는 서재</p>
-      <h2 id="recs-title">당신의 추천을 들려주세요</h2>
-      <p class="lib-lead">당신에게 오래 남은 책, 영화, 웹툰, 유튜브가 있다면 남겨 주세요. 남겨 주신 추천은 바로 이곳에 실립니다.</p>
+      <p class="lib-kicker">방문자 추천</p>
+      <h2 id="recs-title">추천 남기기</h2>
+      <p class="lib-lead">인상 깊었던 콘텐츠를 추천해 주세요. 남긴 내용은 바로 이 페이지에 공개됩니다.</p>
     </div>
     <ul class="lib-recs-list" id="recs-list" hidden></ul>
     <form class="lib-rec-form" id="rec-form" novalidate>
@@ -38,9 +38,9 @@ nav: library
         </label>
         <label class="rec-field"><span class="rec-label">만든 이 <span class="optional">(선택)</span></span><input name="by" type="text" maxlength="60"></label>
       </div>
-      <label class="rec-field"><span class="rec-label">추천하는 이유</span><textarea name="why" rows="3" maxlength="300" required placeholder="한두 문장이면 충분해요"></textarea></label>
+      <label class="rec-field"><span class="rec-label">추천하는 이유</span><textarea name="why" rows="3" maxlength="300" required placeholder="한두 문장"></textarea></label>
       <div class="rec-row">
-        <label class="rec-field"><span class="rec-label">이럴 때 권하고 싶어요 <span class="optional">(선택)</span></span><input name="moment" type="text" maxlength="100" placeholder="예: 내가 뭘 원하는지 모르겠을 때"></label>
+        <label class="rec-field"><span class="rec-label">이럴 때 추천 <span class="optional">(선택)</span></span><input name="moment" type="text" maxlength="100" placeholder="예: 내가 뭘 원하는지 모르겠을 때"></label>
         <label class="rec-field rec-name"><span class="rec-label">보여 줄 이름 <span class="optional">(선택)</span></span><input name="name" type="text" maxlength="20" placeholder="비우면 익명"></label>
       </div>
       <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -48,7 +48,7 @@ nav: library
         <button class="btn" type="submit">추천 보내기</button>
         <p class="form-status" role="status" aria-live="polite"></p>
       </div>
-      <p class="rec-note">위 서재는 제가 직접 읽거나 본 것만 담고, 이곳은 방문하신 분들이 함께 채웁니다. 링크, 연락처, 이메일이 들어간 추천은 올라가지 않아요.</p>
+      <p class="rec-note">위 목록은 제가 직접 읽거나 본 것만 담습니다. 이 섹션은 방문자의 추천입니다. 링크, 연락처, 이메일이 포함된 글은 등록되지 않습니다.</p>
     </form>
   </section>
 <script src="/library.js" defer></script>

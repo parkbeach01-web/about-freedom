@@ -409,7 +409,7 @@ def library_html():
         {f'<p class="lib-for"><span>이런 분께</span>{html.escape(it["for"])}</p>' if it.get('for') else ''}
         {f'<div class="lib-tags">{tags}</div>' if tags else ''}
         {link_btn(it.get("url", ""))}
-        {f'<p class="lib-rel"><span>함께 보면 좋은</span>{rel}</p>' if rel else ''}
+        {f'<p class="lib-rel"><span>관련 콘텐츠</span>{rel}</p>' if rel else ''}
       </li>""")
     data = json.dumps([{k: it[k] for k in ("id", "title", "kind", "topics", "moments", "links")} for it in items], ensure_ascii=False).replace("</", "<\\/")
     return f"""{filt}
