@@ -589,7 +589,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
   padding: clamp(72px, 9vw, 112px) 0; color: var(--on-dark);
   background: radial-gradient(900px 420px at 80% 20%, rgba(235,200,119,.14), transparent 60%), linear-gradient(180deg, #16223F, var(--accent-dark));
 }
-.home-forest-inner { max-width: 720px; }
+.home-forest-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 64px); align-items: center; }
+.home-forest-shot { display: block; border-radius: 14px; overflow: hidden; border: 1px solid rgba(235,200,119,.22); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.home-forest-shot img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .6s ease; }
+.home-forest-shot:hover img { transform: scale(1.03); }
+@media (max-width: 860px) { .home-forest-inner { grid-template-columns: 1fr; } .home-forest-shot { order: -1; } }
 .home-forest .eyebrow { color: var(--star); }
 .home-forest h2 { margin: 8px 0 16px; }
 .home-forest p:not(.eyebrow) { color: var(--on-dark-muted); margin-bottom: 28px; }
