@@ -289,7 +289,7 @@ def room_words():
 
 LIB_FIELDS = {"종류": "kind", "만든 이": "by", "주제": "topics", "이럴 때": "moments",
               "함께": "links", "한 줄": "line", "추천": "for", "이미지": "img", "링크": "url"}
-LIB_KINDS = ["책", "영화", "드라마", "웹툰", "영상", "강연", "음악", "인물"]
+LIB_KINDS = ["책", "영화", "드라마", "웹툰", "유튜브", "영상", "강연", "음악"]
 
 
 def parse_library():

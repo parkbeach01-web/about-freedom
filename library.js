@@ -74,7 +74,7 @@
     const NS = "http://www.w3.org/2000/svg";
     const nodes = [], edges = [], byKey = {};
     const add = (key, o) => (byKey[key] ||= (nodes.push({ key, x: 0, y: 0, vx: 0, vy: 0, deg: 0, ...o }), nodes[nodes.length - 1]));
-    data.forEach(d => add(d.id, { label: d.title, item: d, type: d.kind === "인물" ? "person" : "item" }));
+    data.forEach(d => add(d.id, { label: d.title, item: d, type: d.kind === "유튜브" ? "person" : "item" }));
     data.forEach(d => {
       d.topics.forEach(t => edges.push([add("t:" + t, { label: t, tag: t, type: "tag" }), byKey[d.id], false]));
       d.moments.forEach(t => edges.push([add("m:" + t, { label: t, tag: t, type: "moment" }), byKey[d.id], false]));
