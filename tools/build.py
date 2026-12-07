@@ -85,7 +85,7 @@ def front_matter(text, name):
     return meta, m.group(2)
 
 
-def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=False):
+def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=False, app=None):
     links = "\n      ".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == nav else ""}>{label}</a>'
         for key, label, href in NAV)
@@ -93,17 +93,26 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
     # 후기 작성 화면처럼 공개 후에도 검색에 안 잡혀야 하는 페이지
     robots = '\n<meta name="robots" content="noindex"><!-- 공개 후에도 유지 -->' if noindex_always else ""
     og = f'\n<meta property="og:image" content="{og_image}">' if og_image else ""
+    # 사색의 숲: 휴대폰 홈 화면에 추가하면 앱처럼 전체화면으로 열림
+    app_head = ('\n<link rel="manifest" href="/manifest-forest.webmanifest">'
+                '\n<meta name="theme-color" content="#070B17">'
+                '\n<meta name="mobile-web-app-capable" content="yes">'
+                '\n<meta name="apple-mobile-web-app-capable" content="yes">'
+                '\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
+                '\n<meta name="apple-mobile-web-app-title" content="사색의 숲">'
+                '\n<link rel="apple-touch-icon" href="/images/app/apple-touch-icon.png">') if app == "forest" else ""
+    viewport = "width=device-width, initial-scale=1, viewport-fit=cover" if app else "width=device-width, initial-scale=1"
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="{viewport}">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">{robots}
 <!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
 <meta name="robots" content="noindex">
 <meta property="og:title" content="{html.escape(title)}">
-<meta property="og:description" content="{html.escape(desc)}">{og}
+<meta property="og:description" content="{html.escape(desc)}">{og}{app_head}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{asset('/styles.css')}">{css}
@@ -439,7 +448,7 @@ def build_pages(posts):
         (out / "index.html").write_text(
             page(meta["title"], meta.get("description", ""), body.rstrip("\n"), meta.get("nav"),
                  ["/writing.css"] if "{{RECENT_POSTS}}" in src.read_text(encoding="utf-8") else (),
-                 og_image=meta.get("og_image"), noindex_always=meta.get("noindex") == "always"),
+                 og_image=meta.get("og_image"), noindex_always=meta.get("noindex") == "always", app=meta.get("app")),
             encoding="utf-8")
 
 

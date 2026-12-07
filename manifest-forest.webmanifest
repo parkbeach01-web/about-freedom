@@ -1,0 +1,17 @@
+{
+  "name": "사색의 숲",
+  "short_name": "사색의 숲",
+  "description": "질문마다 돌탑이 서 있는 밤의 숲. 다른 사람의 생각을 읽고 내 생각을 남기는 곳.",
+  "start_url": "/forest/",
+  "scope": "/forest/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#070B17",
+  "theme_color": "#070B17",
+  "lang": "ko",
+  "icons": [
+    { "src": "/images/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/images/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

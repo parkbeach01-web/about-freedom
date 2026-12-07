@@ -1337,13 +1337,18 @@ addEventListener("blur", () => keys.clear());
 
 let drag = null;
 canvas.addEventListener("pointerdown", e => {
+  if (floatJoy(e)) { canvas.setPointerCapture(e.pointerId); return; }
+  if (drag) return; // 두 번째 손가락은 무시
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
   canvas.setPointerCapture(e.pointerId);
 });
+canvas.addEventListener("pointercancel", e => { if (e.pointerId === stick.id) joyEnd(); if (drag && drag.id === e.pointerId) drag = null; });
 canvas.addEventListener("pointermove", e => {
+  if (e.pointerId === stick.id) { joyMove(e); return; }
   if (drag && drag.id === e.pointerId) {
-    cam.yaw -= (e.clientX - drag.x) * 0.006;
-    cam.pitch = Math.max(0.05, Math.min(1.15, cam.pitch + (e.clientY - drag.y) * 0.004));
+    const sens = e.pointerType === "touch" ? 1.35 : 1; // 손가락은 조금 더 크게 돎
+    cam.yaw -= (e.clientX - drag.x) * 0.006 * sens;
+    cam.pitch = Math.max(0.05, Math.min(1.15, cam.pitch + (e.clientY - drag.y) * 0.004 * sens));
     drag.x = e.clientX; drag.y = e.clientY;
     if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) hideHint();
   } else if (e.pointerType === "mouse") {
@@ -1351,6 +1356,8 @@ canvas.addEventListener("pointermove", e => {
   }
 });
 canvas.addEventListener("pointerup", e => {
+  if (e.pointerId === stick.id) { joyEnd(); return; }
+  if (drag && drag.id !== e.pointerId) return;
   if (drag && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) {
     if (world.star) { const w = pickWish(e); if (w) readWish(w); }
     else if (sail.on) { const v = pickVision(e); if (v) readVision(v); }
@@ -1395,8 +1402,20 @@ function joyMove(e) {
   knob.style.transform = `translate(${dx}px, ${dy}px)`;
 }
 joy.addEventListener("pointerdown", e => { stick.id = e.pointerId; joy.setPointerCapture(e.pointerId); joyMove(e); hideHint(); });
+// 휴대폰: 화면 왼쪽 아무 데나 엄지를 대면 그 자리에 조이스틱이 생김 (오른쪽은 끌어서 둘러보기)
+function floatJoy(e) {
+  if (!coarse || e.pointerType === "mouse" || stick.id != null) return false;
+  const r = section.getBoundingClientRect();
+  if (e.clientX - r.left > r.width * 0.45 || e.clientY - r.top < r.height * 0.22) return false;
+  joy.classList.add("is-float");
+  joy.style.left = (e.clientX - r.left - joy.offsetWidth / 2) + "px";
+  joy.style.top = (e.clientY - r.top - joy.offsetHeight / 2) + "px";
+  joy.style.bottom = "auto";
+  stick.id = e.pointerId; stick.float = true; joyMove(e); hideHint();
+  return true;
+}
 joy.addEventListener("pointermove", e => { if (e.pointerId === stick.id) joyMove(e); });
-const joyEnd = () => { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ""; };
+const joyEnd = () => { stick.id = null; stick.x = stick.y = 0; stick.float = false; knob.style.transform = ""; joy.classList.remove("is-float"); joy.style.left = joy.style.top = joy.style.bottom = ""; };
 joy.addEventListener("pointerup", joyEnd); joy.addEventListener("pointercancel", joyEnd);
 
 let hinted = false;
@@ -2416,6 +2435,36 @@ const autoMusic = e => { if (e && e.target === musicBtn) return; if (!musicTouch
 for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, autoMusic, { once: true, capture: true });
 $("door-nick")?.addEventListener("submit", autoMusic);
 
+// ---------- 휴대폰 몰입 화면: 사이트 메뉴를 걷어 내고 숲만 화면 가득 ----------
+const exitBtn = document.getElementById("forest-exit"), installBtn = document.getElementById("forest-install");
+const roomEl = document.querySelector(".room");
+function immersive(on) {
+  document.documentElement.classList.toggle("forest-immersive", on);
+  exitBtn.hidden = !on;
+  const top = () => { section.scrollTop = 0; scrollTo(0, 0); };
+  top(); setTimeout(top, 80); setTimeout(top, 450); // 입력창 포커스로 밀려 올라간 화면을 제자리로
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (on && section.requestFullscreen && !document.fullscreenElement) section.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  setTimeout(resize, 60); setTimeout(resize, 400);
+}
+if (coarse) {
+  $("door-nick")?.addEventListener("submit", () => immersive(true));
+  if (roomEl.classList.contains("is-in")) { // 다시 들어온 사람: 첫 손길에 화면을 채움
+    immersive(true);
+    canvas.addEventListener("pointerdown", () => { if (section.requestFullscreen && !document.fullscreenElement && document.documentElement.classList.contains("forest-immersive")) section.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }, { once: true });
+  }
+  document.addEventListener("fullscreenchange", () => setTimeout(resize, 60));
+  document.addEventListener("gesturestart", e => { if (document.documentElement.classList.contains("forest-immersive")) e.preventDefault(); }); // 아이폰 두 손가락 확대 막기
+}
+exitBtn.addEventListener("click", () => immersive(false));
+$("nick-chip")?.addEventListener("click", () => immersive(false));
+let installEvt = null; // 안드로이드: '앱으로 설치' (아이폰은 공유 → 홈 화면에 추가)
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; installBtn.hidden = false; });
+installBtn.addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; installBtn.hidden = true; });
+if (matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches) document.documentElement.classList.add("forest-app");
+if ("ResizeObserver" in window) new ResizeObserver(() => resize()).observe(section);
+
 // ---------- 화면 크기 ----------
 function resize() {
   const w = section.clientWidth, h = section.clientHeight;
@@ -2474,13 +2523,18 @@ renderer.setAnimationLoop(() => {
     if (keys.has("s") || keys.has("arrowdown")) f -= 1;
     if (keys.has("a") || keys.has("arrowleft")) s -= 1;
     if (keys.has("d") || keys.has("arrowright")) s += 1;
-    f -= stick.y; s += stick.x;
   }
-  // 좌우(A·D, ←·→, 조이스틱 좌우)는 옆걸음 대신 시선과 영혼이 함께 방향을 돌림
+  // 좌우(A·D, ←·→)는 옆걸음 대신 시선과 영혼이 함께 방향을 돌림
   if (Math.abs(s) > 0.05) {
     cam.yaw -= s * 1.9 * dt;
     if (Math.abs(f) < 0.05) { let d = cam.yaw - state.heading; d = Math.atan2(Math.sin(d), Math.cos(d)); state.heading += d * Math.min(1, dt * 8); }
     s = 0;
+  }
+  // 조이스틱은 화면 기준 그 방향으로 걷고, 카메라가 천천히 뒤를 따라옴 (요즘 모바일 게임 방식)
+  if (stick.id != null && !board.open && !wishDlg.open && !visionDlg.open && !warping) {
+    f -= stick.y; s += stick.x;
+    const sm = Math.hypot(stick.x, stick.y);
+    if (sm > 0.25 && !drag) cam.yaw -= stick.x * Math.min(1.4, sm * 1.6) * dt * (stick.y < 0.3 ? 1 : 0.4);
   }
   const mag = Math.min(1, Math.hypot(f, s));
   if (mag > 0.2 && action.resting) doAction("rest");

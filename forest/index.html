@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>사색의 숲 | About Freedom</title>
 <meta name="description" content="가치마다 돌탑이 하나씩 서 있는 숲. 돌 하나는 한 사람의 정의입니다. 걸어 다니며 다른 사람의 정의를 읽고, 나의 돌을 올려 보세요.">
 <!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
@@ -10,6 +10,13 @@
 <meta property="og:title" content="사색의 숲 | About Freedom">
 <meta property="og:description" content="가치마다 돌탑이 하나씩 서 있는 숲. 돌 하나는 한 사람의 정의입니다. 걸어 다니며 다른 사람의 정의를 읽고, 나의 돌을 올려 보세요.">
 <meta property="og:image" content="/images/vision-pier.jpg">
+<link rel="manifest" href="/manifest-forest.webmanifest">
+<meta name="theme-color" content="#070B17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="사색의 숲">
+<link rel="apple-touch-icon" href="/images/app/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css?v=c2bd8700">
@@ -38,7 +45,7 @@
 
 <main id="main">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
-<link rel="stylesheet" href="/room.css?v=8d278777">
+<link rel="stylesheet" href="/room.css?v=146f1df5">
   <section class="room room3d forest" aria-labelledby="room-title">
     <canvas class="room3d-canvas" id="room3d-canvas" aria-hidden="true"></canvas>
 
@@ -110,6 +117,8 @@
     </div>
 
     <div class="joy" id="joy" aria-hidden="true"><span class="joy-knob"></span></div>
+    <button class="forest-exit" type="button" id="forest-exit" aria-label="숲 화면 나가기" hidden>✕</button>
+    <button class="nick-chip forest-install" type="button" id="forest-install" hidden>앱으로 설치</button>
     <div class="soul-actions" id="soul-actions" aria-label="영혼 행동">
       <button type="button" data-act="dash" title="빠르게 (Shift)"><span>»</span>빠르게<kbd>Shift</kbd></button>
       <button type="button" data-act="fly" title="날기 (Space 누르고 있으면 오르기, C 내리기)"><span>☁</span>날기<kbd>Space</kbd></button>
@@ -203,7 +212,7 @@
     </div>
   </dialog>
 <script src="/room.js?v=c1ac99e4" defer></script>
-<script type="module" src="/room3d.js?v=7909a082"></script>
+<script type="module" src="/room3d.js?v=f06030cc"></script>
 </main>
 
 <footer class="site-footer">
