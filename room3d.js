@@ -1599,7 +1599,7 @@ function doAction(a) {
     }
   }
   actButtons.forEach(b => b.classList.toggle("is-on", (b.dataset.act === "rest" && action.resting) || (b.dataset.act === "fly" && action.flying) || (b.dataset.act === "dash" && action.dash)));
-  updown.hidden = !action.flying;
+  updown.hidden = !action.flying || coarse;
 }
 // 손가락: 조이스틱을 누른 채로도 버튼이 바로 먹히도록 click 대신 pointerdown으로 받음 (여러 손가락 동시 입력)
 // '빠르게'는 손가락으로 누르고 있는 동안만 빠르게 (떼면 원래 속도)
@@ -1610,9 +1610,18 @@ actButtons.forEach(b => {
     e.preventDefault(); touched = true;
     try { b.setPointerCapture(e.pointerId); } catch (err) {}
     if (b.dataset.act === "dash") { action.dash = true; return; }
+    if (b.dataset.act === "fly") { // 휴대폰 날기: 누르고 있는 동안 떠오르고, 떼면 천천히 내려앉음 (화살표 없음)
+      if (sail.on || b.disabled) return;
+      if (!action.flying) doAction("fly");
+      action.climb = 1; return;
+    }
     doAction(b.dataset.act);
   });
-  const up = e => { if (e.pointerType !== "mouse" && b.dataset.act === "dash") action.dash = false; };
+  const up = e => {
+    if (e.pointerType === "mouse") return;
+    if (b.dataset.act === "dash") action.dash = false;
+    if (b.dataset.act === "fly") action.climb = 0;
+  };
   b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
   b.addEventListener("click", e => { if (touched) { touched = false; e.preventDefault(); return; } doAction(b.dataset.act); b.blur(); });
 });
