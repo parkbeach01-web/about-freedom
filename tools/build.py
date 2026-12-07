@@ -1,6 +1,6 @@
 """사이트 빌드 스크립트
 
-실행: python3 tools/build.py   (pip install markdown 필요)
+실행: python3 tools/build.py   (pip install markdown pyyaml 필요)
 
 1) src/pages/*.html (머리말 + 본문 조각)  → 공통 머리글·바닥글을 붙여 각 주소에 index.html 생성
    home → /, about → /about/, programs → /programs/, coaching → /programs/coaching/
@@ -26,6 +26,11 @@ import shutil
 from pathlib import Path
 
 import markdown
+
+try:
+    import yaml  # pip install pyyaml (없으면 한 줄씩 읽는 방식으로 대신 읽음)
+except ImportError:
+    yaml = None
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -69,10 +74,36 @@ BRAND_SVG = ('<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidde
              '<path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>')
 
 
+def yaml_meta(src):
+    """머리말을 YAML로 읽습니다. 모바일 편집 화면(Pages CMS)이 긴 소개를 여러 줄로 접거나
+    따옴표를 붙여 저장해도 같은 값으로 읽히게 합니다. PyYAML이 없거나 YAML이 아니면 None."""
+    if yaml is None:
+        return None
+    try:
+        data = yaml.safe_load(src)
+    except yaml.YAMLError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    meta = {}
+    for k, v in data.items():
+        if isinstance(v, bool):
+            v = "true" if v else "false"
+        elif v is None:
+            v = ""
+        elif hasattr(v, "isoformat"):
+            v = v.isoformat()[:10]
+        meta[str(k)] = str(v).strip()
+    return meta
+
+
 def front_matter(text, name):
     m = re.match(r"^---\s*\n(.*?)\n---\s*\n(.*)$", text, re.S)
     if not m:
         raise SystemExit(f"{name}: 맨 위에 --- 머리말이 없습니다")
+    meta = yaml_meta(m.group(1))
+    if meta is not None:
+        return meta, m.group(2)
     meta = {}
     for line in m.group(1).splitlines():
         line = line.split(" #", 1)[0].strip()
