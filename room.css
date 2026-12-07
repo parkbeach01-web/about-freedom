@@ -408,3 +408,8 @@
   .forest .room3d-foot { align-self: center; }
   .forest-map-body { max-height: 60vh; }
 }
+/* 길게 누를 때 글자 선택·복사 메뉴 막기 (휴대폰) */
+.room3d .soul-actions, .room3d .soul-updown, .room3d .joy, .room3d .forest-prompt, .room3d .forest-chips, .room3d .room3d-head, .room3d-canvas {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.soul-actions button, .soul-updown button { touch-action: none; }

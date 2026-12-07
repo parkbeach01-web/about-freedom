@@ -1513,7 +1513,9 @@ function goToCairn(c) {
   state.heading = Math.atan2(-(c.x - state.x), -(c.z - state.z));
   cam.yaw = state.heading;
 }
-promptBtn.addEventListener("click", () => usePrompt());
+let promptTouched = false;
+promptBtn.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; e.preventDefault(); promptTouched = true; usePrompt(); });
+promptBtn.addEventListener("click", () => { if (promptTouched) { promptTouched = false; return; } usePrompt(); });
 buttons.forEach(b => b.addEventListener("click", e => { // 목록에서 누르면 그 돌탑 앞으로
   if (!e.isTrusted) return;
   const c = cairnById[b.dataset.id];
@@ -1599,7 +1601,21 @@ function doAction(a) {
   actButtons.forEach(b => b.classList.toggle("is-on", (b.dataset.act === "rest" && action.resting) || (b.dataset.act === "fly" && action.flying) || (b.dataset.act === "dash" && action.dash)));
   updown.hidden = !action.flying;
 }
-actButtons.forEach(b => b.addEventListener("click", () => { doAction(b.dataset.act); b.blur(); }));
+// 손가락: 조이스틱을 누른 채로도 버튼이 바로 먹히도록 click 대신 pointerdown으로 받음 (여러 손가락 동시 입력)
+// '빠르게'는 손가락으로 누르고 있는 동안만 빠르게 (떼면 원래 속도)
+actButtons.forEach(b => {
+  let touched = false;
+  b.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse") return;
+    e.preventDefault(); touched = true;
+    try { b.setPointerCapture(e.pointerId); } catch (err) {}
+    if (b.dataset.act === "dash") { action.dash = true; return; }
+    doAction(b.dataset.act);
+  });
+  const up = e => { if (e.pointerType !== "mouse" && b.dataset.act === "dash") action.dash = false; };
+  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+  b.addEventListener("click", e => { if (touched) { touched = false; e.preventDefault(); return; } doAction(b.dataset.act); b.blur(); });
+});
 function updateActions(dt) {
   let lift = 0, spin = 0, light = 1;
   // 날기: Space(또는 ▲)를 누르고 있으면 오르고, C(또는 ▼)로 내림. 땅에 닿으면 내려앉음
@@ -2464,6 +2480,10 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = 
 installBtn.addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; installBtn.hidden = true; });
 if (matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches) document.documentElement.classList.add("forest-app");
 if ("ResizeObserver" in window) new ResizeObserver(() => resize()).observe(section);
+// 길게 눌러도 글자 선택·복사 메뉴가 뜨지 않게 (글을 쓰는 칸은 예외)
+const editable = t => t && t.closest && t.closest("input, textarea, [contenteditable], .whisper-text, .forest-board");
+section.addEventListener("contextmenu", e => { if (!editable(e.target)) e.preventDefault(); });
+section.addEventListener("selectstart", e => { if (!editable(e.target)) e.preventDefault(); });
 
 // ---------- 화면 크기 ----------
 function resize() {
