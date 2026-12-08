@@ -40,8 +40,8 @@ content:
               label: 에세이
             - value: reading
               label: 읽기(책을 읽고 쓴 글)
-            - value: diary
-              label: 일기/기타
+            - value: record
+              label: 오늘의 기록(말로 남긴 기록)
       - name: slug
         label: 주소 이름
         type: string

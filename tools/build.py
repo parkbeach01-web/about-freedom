@@ -5,13 +5,13 @@
 1) src/pages/*.html (머리말 + 본문 조각)  → 공통 머리글·바닥글을 붙여 각 주소에 index.html 생성
    home → /, about → /about/, programs → /programs/, coaching → /programs/coaching/
    library → /library/ (서재 목록은 src/library.md 한 파일만 고치면 됩니다)
-2) posts/*.md (머리말 + 마크다운)          → /writing/ 목록, /writing/essay/, /writing/diary/, /writing/<slug>/
+2) posts/*.md (머리말 + 마크다운)          → /writing/ 목록, /writing/essay/, /writing/reading/, /writing/record/, /writing/<slug>/
 
 posts/ 머리말 예시:
 ---
 title: 글 제목
 date: 2026-12-05
-category: essay           # essay(에세이), reading(읽기, 책을 읽고 쓴 글), diary(일기/기타)
+category: essay           # essay(에세이), reading(읽기, 책을 읽고 쓴 글), record(오늘의 기록, 말로 남긴 그날의 생각)
 slug: first-post          # 주소에 쓰일 영문 이름 (writing/first-post/)
 summary: 목록에 보일 한두 줄 소개
 linebreaks: true          # 블로그 원문처럼 문장마다 줄을 바꾼 글: 문단으로 이어 붙이고 인용만 줄바꿈 유지 (선택)
@@ -43,7 +43,7 @@ def asset(path):
 POSTS = ROOT / "posts"
 PAGES = ROOT / "src" / "pages"
 OUT = ROOT / "writing"
-CATS = {"essay": "에세이", "reading": "읽기", "diary": "일기/기타"}
+CATS = {"essay": "에세이", "reading": "읽기", "record": "오늘의 기록"}
 
 PROGRAMS = [
     {
@@ -207,9 +207,9 @@ def parse_post(path):
             raise SystemExit(f"{path.name}: 머리말에 {key}가 없습니다")
     meta.setdefault("category", "essay")
     if meta["category"] not in CATS:
-        raise SystemExit(f"{path.name}: category는 essay, reading, diary 중 하나입니다")
+        raise SystemExit(f"{path.name}: category는 essay, reading, record 중 하나입니다")
     if meta["slug"] in CATS or not re.fullmatch(r"[a-z0-9-]+", meta["slug"]):
-        raise SystemExit(f"{path.name}: slug는 영문 소문자, 숫자, 하이픈만 쓰고 essay/reading/diary는 쓸 수 없습니다")
+        raise SystemExit(f"{path.name}: slug는 영문 소문자, 숫자, 하이픈만 쓰고 essay/reading/record는 쓸 수 없습니다")
     exts = ["extra", "sane_lists"]
     if meta.get("linebreaks", "false").lower() == "true":
         # 블로그 원문은 문장마다 줄을 바꿔 두었는데, 화면 폭보다 긴 줄이 다시 꺾이면서
@@ -274,11 +274,11 @@ def build_writing(posts):
         None: "나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.",
         "essay": "읽는 분과 나누고 싶은 생각을 정리한 글입니다.",
         "reading": "읽은 책을 내 삶에 비추어 정리한 글입니다.",
-        "diary": "나를 위해 남겨 둔 기록과 그 밖의 글입니다.",
+        "record": "그날 든 생각을 말로 털어놓고 받아 적은 기록입니다.",
     }
     for sel in [None, *CATS]:
         shown = [p for p in posts if sel is None or p["category"] == sel]
-        tabs = [(None, "전체", "/writing/"), ("essay", "에세이", "/writing/essay/"), ("reading", "읽기", "/writing/reading/"), ("diary", "일기/기타", "/writing/diary/")]
+        tabs = [(None, "전체", "/writing/"), ("essay", "에세이", "/writing/essay/"), ("reading", "읽기", "/writing/reading/"), ("record", "오늘의 기록", "/writing/record/")]
         tab_html = "".join(
             f'<a href="{href}"{" aria-current=\"page\"" if key == sel else ""}>{label}</a>' for key, label, href in tabs)
         body = f"""  <section class="writing-hero wrap-narrow">
@@ -294,7 +294,7 @@ def build_writing(posts):
         out.mkdir(exist_ok=True)
         title = "글" if sel is None else CATS[sel]
         (out / "index.html").write_text(
-            page(f"{title} | 박규진, About Freedom", "박규진이 자유롭게 살아가는 것에 대해 쓴 에세이와 일기", body, "writing", css),
+            page(f"{title} | 박규진, About Freedom", "박규진이 자유롭게 살아가는 것에 대해 쓴 에세이와 기록", body, "writing", css),
             encoding="utf-8")
 
 
