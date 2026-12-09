@@ -276,14 +276,16 @@ def build_writing(posts):
         "record": "그날 든 생각을 말로 털어놓고 받아 적은 기록입니다.",
     }
     for sel in [None, *CATS]:
-        shown = [p for p in posts if sel is None or p["category"] == sel]
-        tabs = [(None, "전체", "/writing/"), ("essay", "에세이", "/writing/essay/"), ("record", "오늘의 기록", "/writing/record/")]
+        # '전체' 탭 없음(12-09 사용자 요청): /writing/ 첫 화면은 에세이 목록
+        cur = sel or "essay"
+        shown = [p for p in posts if p["category"] == cur]
+        tabs = [("essay", "에세이", "/writing/essay/"), ("record", "오늘의 기록", "/writing/record/")]
         tab_html = "".join(
-            f'<a href="{href}"{" aria-current=\"page\"" if key == sel else ""}>{label}</a>' for key, label, href in tabs)
+            f'<a href="{href}"{" aria-current=\"page\"" if key == cur else ""}>{label}</a>' for key, label, href in tabs)
         body = f"""  <section class="writing-hero wrap-narrow">
     <p class="post-kicker">글</p>
     <h1>글</h1>
-    <p class="writing-lead">{leads[sel]}</p>
+    <p class="writing-lead">{leads[cur]}</p>
     <nav class="writing-tabs" aria-label="글 분류">{tab_html}</nav>
   </section>
   <section class="wrap-narrow writing-list">
