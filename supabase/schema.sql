@@ -188,3 +188,8 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.report_vision(text) from public;
 grant execute on function public.report_vision(text) to anon;
+
+-- 2026-12-11 오픈 전 점검: 트리거 함수는 API(rpc)로 직접 부를 일이 없으므로 실행 권한 회수
+revoke execute on function public.notes_rate_limit() from public, anon, authenticated;
+revoke execute on function public.wishes_rate_limit() from public, anon, authenticated;
+revoke execute on function public.visions_rate_limit() from public, anon, authenticated;
