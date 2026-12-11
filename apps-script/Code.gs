@@ -16,6 +16,7 @@ function doPost(e) {
   try {
     const p = e.parameter || {};
     if (p.website) return ok_(); // 스팸 방지
+    if (tooMany_()) return ok_(); // 짧은 시간에 몰리는 자동 제출 차단(시트·메일 한도 보호)
     if (p.kind === "review") return saveReview_(p);
     if (p.kind === "note") return saveNote_(p);
     if (p.kind === "report") return reportNote_(p);
@@ -58,6 +59,23 @@ function getSheet_() {
 function clean_(v) {
   v = String(v || "").slice(0, 2000);
   return /^[=+\-@]/.test(v) ? "'" + v : v;
+}
+
+// 10분 동안 전체 제출이 FLOOD_LIMIT건을 넘으면 그 뒤 제출은 저장하지 않습니다.
+// 처음 넘을 때 한 번만 메일로 알립니다. 실제 방문자가 이만큼 몰릴 일은 거의 없습니다.
+const FLOOD_LIMIT = 40;
+function tooMany_() {
+  const cache = CacheService.getScriptCache();
+  const key = "flood-" + Math.floor(Date.now() / 600000);
+  const n = Number(cache.get(key) || 0) + 1;
+  cache.put(key, String(n), 900);
+  if (n === FLOOD_LIMIT + 1) {
+    try {
+      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃 프리덤] 제출이 몰려 잠시 막았습니다",
+        "10분 안에 제출이 " + FLOOD_LIMIT + "건을 넘어 그 뒤 제출은 저장하지 않았습니다. 시트를 확인해 보세요.\n" + SpreadsheetApp.getActive().getUrl());
+    } catch (err) {}
+  }
+  return n > FLOOD_LIMIT;
 }
 
 function ok_() {

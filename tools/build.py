@@ -44,6 +44,9 @@ POSTS = ROOT / "posts"
 PAGES = ROOT / "src" / "pages"
 OUT = ROOT / "writing"
 CATS = {"essay": "에세이", "record": "오늘의 기록"}
+SITE = "https://about-freedom.com"   # 대표 주소. canonical·공유 미리보기·사이트맵에 씁니다
+DEFAULT_OG = "/images/vision-pier.jpg"
+SITEMAP = []  # (주소, 수정일) — 빌드하면서 모읍니다. noindex 페이지는 넣지 않습니다
 
 PROGRAMS = [
     {
@@ -117,14 +120,18 @@ def front_matter(text, name):
     return meta, m.group(2)
 
 
-def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=False, app=None):
+def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=False, app=None, url="/", og_type="website", lastmod=None):
     links = "\n      ".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == nav else ""}>{label}</a>'
         for key, label, href in NAV)
     css = "".join(f'\n<link rel="stylesheet" href="{asset(c)}">' for c in extra_css)
     # 후기 작성 화면처럼 공개 후에도 검색에 안 잡혀야 하는 페이지
     robots = '\n<meta name="robots" content="noindex"><!-- 공개 후에도 유지 -->' if noindex_always else ""
-    og = f'\n<meta property="og:image" content="{og_image}">' if og_image else ""
+    if not noindex_always:
+        SITEMAP.append((url, lastmod))
+    img = og_image or DEFAULT_OG
+    og = (f'\n<meta property="og:image" content="{SITE}{img}">'
+          '\n<meta name="twitter:card" content="summary_large_image">')
     # 사색의 숲: 휴대폰 홈 화면에 추가하면 앱처럼 전체화면으로 열림
     app_head = ('\n<link rel="manifest" href="/manifest-forest.webmanifest">'
                 '\n<meta name="theme-color" content="#070B17">'
@@ -143,6 +150,11 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
 <meta name="description" content="{html.escape(desc)}">{robots}
 <!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
 <meta name="robots" content="noindex">
+<link rel="canonical" href="{SITE}{url}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="About Freedom 어바웃 프리덤">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="{SITE}{url}">
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(desc)}">{og}{app_head}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -268,7 +280,8 @@ def build_writing(posts):
         d = OUT / p["slug"]
         d.mkdir()
         (d / "index.html").write_text(
-            page(f"{p['title']} | 박규진, About Freedom", p.get("summary") or p["title"], body, "writing", css),
+            page(f"{p['title']} | 박규진, About Freedom", p.get("summary") or p["title"], body, "writing", css,
+                 og_image=p.get("og_image"), url=f"/writing/{p['slug']}/", og_type="article", lastmod=p["date"]),
             encoding="utf-8")
 
     leads = {
@@ -295,8 +308,10 @@ def build_writing(posts):
         out = OUT if sel is None else OUT / sel
         out.mkdir(exist_ok=True)
         title = "글" if sel is None else CATS[sel]
+        latest = shown[0]["date"] if shown else None
         (out / "index.html").write_text(
-            page(f"{title} | 박규진, About Freedom", "박규진이 자유롭게 살아가는 것에 대해 쓴 에세이와 기록", body, "writing", css),
+            page(f"{title} | 박규진, About Freedom", "박규진이 자유롭게 살아가는 것에 대해 쓴 에세이와 기록", body, "writing", css,
+                 url="/writing/" if sel is None else f"/writing/{sel}/", lastmod=latest),
             encoding="utf-8")
 
 
@@ -481,8 +496,21 @@ def build_pages(posts):
         (out / "index.html").write_text(
             page(meta["title"], meta.get("description", ""), body.rstrip("\n"), meta.get("nav"),
                  ["/writing.css"] if "{{RECENT_POSTS}}" in src.read_text(encoding="utf-8") else (),
-                 og_image=meta.get("og_image"), noindex_always=meta.get("noindex") == "always", app=meta.get("app")),
+                 og_image=meta.get("og_image"), noindex_always=meta.get("noindex") == "always", app=meta.get("app"),
+                 url="/" + (meta.get("path", "").strip("/") + "/").lstrip("/")),
             encoding="utf-8")
+
+
+def build_sitemap():
+    """sitemap.xml과 robots.txt. 이용약관·개인정보처리방침은 직접 쓴 파일이라 여기서 더합니다."""
+    urls = sorted(set(SITEMAP + [("/terms.html", None), ("/privacy.html", None)]))
+    rows = "\n".join(
+        f"  <url><loc>{SITE}{u}</loc>{f'<lastmod>{d}</lastmod>' if d else ''}</url>" for u, d in urls)
+    (ROOT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + rows + "\n</urlset>\n", encoding="utf-8")
+    (ROOT / "robots.txt").write_text(
+        "User-agent: *\nAllow: /\n\nSitemap: " + SITE + "/sitemap.xml\n", encoding="utf-8")
 
 
 def main():
@@ -494,6 +522,7 @@ def main():
     posts.sort(key=lambda p: p["date"], reverse=True)
     build_writing(posts)
     build_pages(posts)
+    build_sitemap()
     print(f"글 {len(posts)}편, 페이지 {len(list(PAGES.glob('*.html')))}개 빌드 완료")
 
 
