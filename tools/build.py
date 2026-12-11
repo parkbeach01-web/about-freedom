@@ -54,6 +54,7 @@ PROGRAMS = [
     },
     {
         "id": "workshop", "name": "워크숍: 경계", "status": "soon", "label": "준비 중",
+        "hidden": True,  # 2026-12-11 잠시 내림. 다시 올릴 때 이 줄만 지우면 됩니다.
         "desc": "나를 지키면서도 관계를 잃지 않는 법. 내 경계가 어디까지인지 알아보고, 그것을 말로 꺼내는 연습을 소규모로 함께합니다.",
         "meta": "소규모 · 오프라인",
         "href": "/programs/#notify", "cta": "열리면 알림 받기",
@@ -309,7 +310,7 @@ def program_cards():
           <p class="prog-desc">{html.escape(p['desc'])}</p>
           {f'<p class="prog-meta">{html.escape(p["meta"])}</p>' if p.get("meta") else ''}
           <a class="{'btn' if p['status'] == 'open' else 'text-link'}" href="{p['href']}">{p['cta']}{'' if p['status'] == 'open' else ' →'}</a>
-        </li>""" for p in PROGRAMS)
+        </li>""" for p in PROGRAMS if not p.get("hidden"))
     return f'      <ul class="prog-cards">\n{cards}\n      </ul>'
 
 
