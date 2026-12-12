@@ -190,7 +190,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
       <p>자유롭게 살아가는 것에 대하여</p>
     </div>
     <div class="footer-info">
-      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 136-13-71653</p>
+      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 <span class="nowrap">136-13-71653</span></p>
       <p>이메일 <a href="mailto:parkbeach01@gmail.com">parkbeach01@gmail.com</a></p>
       <!-- TODO: 전화번호, 통신판매업 신고번호, 공정위 사업자정보 확인 링크 추가 (주소는 보류) -->
       <!-- TODO: 블로그, 유튜브 주소가 생기면 링크 추가 -->

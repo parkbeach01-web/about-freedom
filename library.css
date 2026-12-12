@@ -40,7 +40,7 @@
 .lib-tag.is-topic { color: #8a6a26; background: #F6EFDD; }
 .lib-tag:hover { color: var(--ink); }
 .lib-rel { font-size: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
-.lib-rel a { margin-right: 10px; white-space: nowrap; }
+.lib-rel a { display: inline-block; margin-right: 10px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 .lib-rel a::before { content: "↳ "; color: var(--star-deep); }
 
 .lib-map { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--accent-dark); overflow: hidden; }
@@ -58,7 +58,7 @@
   .lib-row { flex-direction: column; gap: 8px; }
   .lib-row-label { flex: none; }
   .lib-row.lib-tools { flex-direction: row; }
-  .lib-list { grid-template-columns: 1fr; }
+  .lib-list { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* 섬네일 */
