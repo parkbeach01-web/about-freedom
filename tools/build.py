@@ -70,7 +70,8 @@ PROGRAMS = [
     },
 ]
 
-NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("library", "서재", "/library/"), ("programs", "프로그램", "/programs/"), ("forest", "사색의 숲", "/forest/")]
+NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("library", "서재", "/library/"), ("programs", "프로그램", "/programs/")]
+# 사색의 숲(/forest/)은 12-12 사용자 요청으로 메뉴에서 내림. 페이지는 남아 있음. 다시 올리려면 위 목록 끝에 ("forest", "사색의 숲", "/forest/") 추가
 
 BRAND_SVG = ('<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">'
              '<path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/>'
