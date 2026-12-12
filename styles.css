@@ -539,6 +539,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .home-credit a { color: inherit; }
 .home-section { padding: var(--section) 0 0; }
 .home-section:last-child { padding-bottom: var(--section); }
+.home-section:has(+ .home-forest) { padding-bottom: var(--section); } /* 어두운 숲 구역 바로 앞은 아래 여백도 둠 */
 .home-section-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 32px; }
 .home-section .post-list { max-width: none; }
 .home-intro-grid { display: grid; grid-template-columns: 1fr 2fr; gap: clamp(28px, 5vw, 72px); align-items: center; }
