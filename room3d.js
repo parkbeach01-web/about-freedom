@@ -11,7 +11,9 @@ const MODELS = [
 ];
 
 const params = new URLSearchParams(location.search);
-const STAR_Y = 600, ISLAND_R = 26, FOREST_R = 185, WARP_ALT = 44; // 소원의 별은 숲 위 높은 곳에 떠 있음
+// 숲 압축(12-12): 돌아다니는 땅을 줄이고 질문(돌탑) 사이를 가깝게. K = 거리 배율, SZ = 나루터·바다를 북쪽으로 당긴 만큼
+const K = 0.55, SZ = -16;
+const STAR_Y = 600, ISLAND_R = 26, FOREST_R = 185 * K, WARP_ALT = 44; // 소원의 별은 숲 위 높은 곳에 떠 있음
 const world = { star: false };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const coarse = matchMedia("(pointer: coarse)").matches;
@@ -105,7 +107,7 @@ const OUTER = [-1.75, -0.6, 0.6, 1.75];
 const groups = [...document.querySelectorAll(".word-house")].map((el, gi, all) => {
   const inner = gi < 6;
   const a = inner ? (gi / 6) * Math.PI * 2 + 0.3 : OUTER[(gi - 6) % OUTER.length];
-  const R = inner ? 50 : 112;
+  const R = (inner ? 50 : 112) * K;
   return {
     id: el.dataset.house, name: el.dataset.name, color: new THREE.Color(el.dataset.color),
     x: Math.sin(a) * R, z: -Math.cos(a) * R, angle: a,
@@ -141,8 +143,8 @@ function noise(x, z) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 // 나루터: 숲 남쪽 호수와 나무 선착장
-const LAKE = { x: 0, z: 80, r: 18 }, WATER_Y = -1.0;
-const DOCK = { x0: -1.25, x1: 1.25, z0: 57.5, z1: 74, y: 0.18 };
+const LAKE = { x: 0, z: 80 + SZ, r: 18 }, WATER_Y = -1.0;
+const DOCK = { x0: -1.25, x1: 1.25, z0: 57.5 + SZ, z1: 74 + SZ, y: 0.18 };
 const onDock = (x, z) => x > DOCK.x0 - 0.15 && x < DOCK.x1 + 0.15 && z > DOCK.z0 && z < DOCK.z1 + 0.2;
 function basin(x, z) {
   const t = Math.max(0, 1 - Math.hypot(x - LAKE.x, (z - LAKE.z) * 1.1) / (LAKE.r + 5));
@@ -160,35 +162,35 @@ for (const g of groups) {
   place[g.id] = { g, ux, uz, tx: -uz, tz: ux };
 }
 const sstep = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-const HILL = place.freedom && { x: place.freedom.g.x + place.freedom.ux * 5, z: place.freedom.g.z + place.freedom.uz * 5, h: 9, r: 34 };
-const RIVER = place.responsibility && { ...place.responsibility, off: 17, half: 4.6, len: 42, depth: 2.4 };
+const HILL = place.freedom && { x: place.freedom.g.x + place.freedom.ux * 3, z: place.freedom.g.z + place.freedom.uz * 3, h: 7, r: 34 * K };
+const RIVER = place.responsibility && { ...place.responsibility, off: 10, half: 3.8, len: 42 * K, depth: 2.2 };
 function riverCoord(x, z) { // 강 중심선 기준 좌표 { s: 물길 따라, d: 중심에서 떨어진 거리 }
   const P = RIVER, dx = x - P.g.x, dz = z - P.g.z, s = dx * P.tx + dz * P.tz;
-  return { s, d: Math.abs(dx * P.ux + dz * P.uz - P.off - Math.sin(s * 0.055) * 4.5) };
+  return { s, d: Math.abs(dx * P.ux + dz * P.uz - P.off - Math.sin(s * 0.1) * 3) };
 }
-function riverCenter(s) { const P = RIVER, o = P.off + Math.sin(s * 0.055) * 4.5; return [P.g.x + P.ux * o + P.tx * s, P.g.z + P.uz * o + P.tz * s]; }
-const POND = place.self && { x: place.self.g.x + place.self.ux * 15 + place.self.tx * 4, z: place.self.g.z + place.self.uz * 15 + place.self.tz * 4, r: 6.5 };
+function riverCenter(s) { const P = RIVER, o = P.off + Math.sin(s * 0.1) * 3; return [P.g.x + P.ux * o + P.tx * s, P.g.z + P.uz * o + P.tz * s]; }
+const POND = place.self && { x: place.self.g.x + place.self.ux * 9 + place.self.tx * 2.5, z: place.self.g.z + place.self.uz * 9 + place.self.tz * 2.5, r: 5 };
 const VALLEY = place.heart && { x: place.heart.g.x, z: place.heart.g.z };       // 마음의 골짜기: 움푹 팬 땅
 const LOOKOUT = place.tomorrow && { x: place.tomorrow.g.x, z: place.tomorrow.g.z }; // 내일의 전망대: 높은 바위 언덕
 const CABIN = place.learn && { x: place.learn.g.x + place.learn.ux * 15, z: place.learn.g.z + place.learn.uz * 15, rot: Math.atan2(-place.learn.ux, -place.learn.uz), W: 7.2, D: 5.6, S: 2, floor: null, pad: null }; // S: 오두막 전체 배율
 function cabinLocal(x, z) { const c = Math.cos(CABIN.rot), s = Math.sin(CABIN.rot), dx = (x - CABIN.x) / CABIN.S, dz = (z - CABIN.z) / CABIN.S; return [dx * c - dz * s, dx * s + dz * c]; }
 function cabinWorld(lx, lz) { const c = Math.cos(CABIN.rot), s = Math.sin(CABIN.rot), S = CABIN.S; return [CABIN.x + (lx * c + lz * s) * S, CABIN.z + (-lx * s + lz * c) * S]; }
 function inCabin(x, z, pad = 0) { if (!CABIN || CABIN.floor == null) return false; const [lx, lz] = cabinLocal(x, z); return Math.abs(lx) < CABIN.W / 2 - 0.1 + pad && Math.abs(lz) < CABIN.D / 2 - 0.1 + pad; }
-const LANE = place.memory; // 기억의 옛길: 빈터를 가로지르는 돌담길
-function laneCoord(x, z) { const P = LANE, dx = x - P.g.x, dz = z - P.g.z; return { s: dx * P.tx + dz * P.tz, d: Math.abs(dx * P.ux + dz * P.uz - 2.5 - Math.sin((dx * P.tx + dz * P.tz) * 0.08) * 2) }; }
+const LANE = place.memory, LANE_L = 42 * K; // 기억의 옛길: 빈터를 가로지르는 돌담길
+function laneCoord(x, z) { const P = LANE, dx = x - P.g.x, dz = z - P.g.z; return { s: dx * P.tx + dz * P.tz, d: Math.abs(dx * P.ux + dz * P.uz - 2.5 - Math.sin((dx * P.tx + dz * P.tz) * 0.13) * 2) }; }
 function inRiver(x, z, pad = 0) { if (!RIVER) return false; const c = riverCoord(x, z); return Math.abs(c.s) < RIVER.len && c.d < RIVER.half + pad; }
 function inPond(x, z, pad = 0) { return POND && Math.hypot(x - POND.x, z - POND.z) < POND.r + pad; }
 // 나루터 남쪽은 바다: 물가를 지나면 땅이 물 아래로 내려감. 바다 끝(SEA_END)에 나의 북극성
-const SHORE = x => 66 + Math.sin(x * 0.045) * 5 + Math.abs(x) * 0.06;
-const SEA_END = 165; // 나루터에서 배로 10초 남짓 (소원의 별에 닿는 정도)
+const SHORE = x => 66 + SZ + Math.sin(x * 0.045) * 5 + Math.abs(x) * 0.06;
+const SEA_END = 165 + SZ; // 나루터에서 배로 10초 남짓 (소원의 별에 닿는 정도)
 const seaK = (x, z) => sstep((z - SHORE(x)) / 16);
 function features(x, z) {
   let h = 0;
   if (HILL) h += HILL.h * sstep(1 - Math.hypot(x - HILL.x, z - HILL.z) / HILL.r);
   if (RIVER) { const c = riverCoord(x, z); h -= RIVER.depth * sstep(1 - c.d / (RIVER.half + 3)) * sstep((RIVER.len + 6 - Math.abs(c.s)) / 12); }
   if (POND) h -= 1.6 * sstep(1 - Math.hypot(x - POND.x, z - POND.z) / (POND.r + 3));
-  if (VALLEY) h -= 5.5 * sstep((32 - Math.hypot(x - VALLEY.x, z - VALLEY.z)) / 19);
-  if (LOOKOUT) h += 12 * sstep((36 - Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z)) / 21);
+  if (VALLEY) h -= 4 * sstep((18 - Math.hypot(x - VALLEY.x, z - VALLEY.z)) / 11);
+  if (LOOKOUT) h += 9 * sstep((20 - Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z)) / 12);
   return h;
 }
 function heightAt(x, z) {
@@ -203,8 +205,8 @@ function heightAt(x, z) {
 function baseLand(x, z) {
   const r = Math.hypot(x, z);
   let h = (noise(x * 0.05, z * 0.05) - 0.5) * 3.2 + (noise(x * 0.13 + 9, z * 0.13) - 0.5) * 0.9;
-  h += Math.max(0, r - 105) * 0.18 * (0.6 + noise(x * 0.03, z * 0.03)); // 바깥은 언덕
-  return h * flatness(x, z) * Math.min(1, Math.hypot(x - 0, z - 57) / 7) - basin(x, z) + features(x, z);
+  h += Math.max(0, r - 105 * K) * 0.18 * (0.6 + noise(x * 0.03, z * 0.03)); // 바깥은 언덕
+  return h * flatness(x, z) * Math.min(1, Math.hypot(x - 0, z - DOCK.z0) / 7) - basin(x, z) + features(x, z);
 }
 function groundAt(x, z, star = world.star) { // 소원의 별 위에서는 살짝 둥근 평평한 섬
   if (!star) return inCabin(x, z) ? CABIN.floor : onDock(x, z) ? Math.max(heightAt(x, z), DOCK.y) : heightAt(x, z);
@@ -219,10 +221,10 @@ function pathAmount(x, z) {
     path = Math.max(path, 0.45 * (1 - Math.min(1, Math.hypot(x - g.x, z - g.z) / 8)));
   }
   { // 가운데 빈터에서 나루터로 가는 길
-    const t = Math.max(0, Math.min(1, z / 57));
-    if (z > 0) path = Math.max(path, 0.85 * (1 - Math.min(1, Math.hypot(x - Math.sin(t * 3) * 3 * t * (1 - t), z - 57 * t) / 1.6)));
+    const t = Math.max(0, Math.min(1, z / DOCK.z0));
+    if (z > 0) path = Math.max(path, 0.85 * (1 - Math.min(1, Math.hypot(x - Math.sin(t * 3) * 3 * t * (1 - t), z - DOCK.z0 * t) / 1.6)));
   }
-  if (LANE) { const c = laneCoord(x, z); if (Math.abs(c.s) < 42) path = Math.max(path, 0.8 * (1 - Math.min(1, c.d / 1.5)) * sstep((42 - Math.abs(c.s)) / 6)); }
+  if (LANE) { const c = laneCoord(x, z); if (Math.abs(c.s) < LANE_L) path = Math.max(path, 0.8 * (1 - Math.min(1, c.d / 1.5)) * sstep((LANE_L - Math.abs(c.s)) / 6)); }
   return Math.max(path, 0.5 * (1 - Math.min(1, Math.hypot(x, z) / 7)));
 }
 const SIZE = 420, SEG = coarse ? 150 : 230;
@@ -236,7 +238,7 @@ groundGeo.rotateX(-Math.PI / 2);
     const x = pos.getX(i), z = pos.getZ(i);
     pos.setY(i, heightAt(x, z));
     tmp.copy(grass).lerp(grass2, noise(x * 0.08, z * 0.08));
-    if (place.work) tmp.lerp(wheat, 0.55 * sstep(1 - Math.hypot(x - place.work.g.x, z - place.work.g.z) / 40));
+    if (place.work) tmp.lerp(wheat, 0.55 * sstep(1 - Math.hypot(x - place.work.g.x, z - place.work.g.z) / 24));
     if (RIVER && inRiver(x, z, 2.2)) tmp.lerp(pebbleCol, 0.7);
     if (POND && inPond(x, z, 1.8)) tmp.lerp(pebbleCol, 0.6);
     tmp.lerp(dirt, pathAmount(x, z) * 0.85);
@@ -512,14 +514,14 @@ let onSky = null;
 const simpleTrees = [], treeSpots = []; // 블렌더 나무가 오면 바꿔 끼움
 const obstacles = []; // { x, z, r }
 function freeSpot(x, z, clear) {
-  if (Math.hypot(x, z) < 22) return false;
-  if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || (Math.abs(x) < 4.5 && z > 0 && z < 60)) return false;
+  if (Math.hypot(x, z) < 14) return false;
+  if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || (Math.abs(x) < 4.5 && z > 0 && z < DOCK.z0 + 2.5)) return false;
   if (inRiver(x, z, 2.5) || inPond(x, z, 2.5) || seaK(x, z) > 0.01) return false;
   if (CABIN && Math.hypot(x - CABIN.x, z - CABIN.z) < CABIN.S * 5.5 + 2) return false;
-  if (LANE) { const c = laneCoord(x, z); if (Math.abs(c.s) < 44 && c.d < 4) return false; }
-  if (LOOKOUT && Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 17) return false;
+  if (LANE) { const c = laneCoord(x, z); if (Math.abs(c.s) < LANE_L + 2 && c.d < 4) return false; }
+  if (LOOKOUT && Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < 10) return false;
   if (HILL && Math.hypot(x - HILL.x, z - HILL.z) < HILL.r * 0.9 && hash2(x * 3.1, z * 1.7) < 0.8) return false; // 언덕은 탁 트이게
-  if (place.work && Math.hypot(x - place.work.g.x, z - place.work.g.z) < 34) return false; // 일의 들판: 나무 없는 넓은 들
+  if (place.work && Math.hypot(x - place.work.g.x, z - place.work.g.z) < 20) return false; // 일의 들판: 나무 없는 넓은 들
   for (const g of groups) {
     if (Math.hypot(x - g.x, z - g.z) < clear) return false;
     const t = Math.max(0, Math.min(1, (x * g.x + z * g.z) / (g.x * g.x + g.z * g.z)));
@@ -530,18 +532,18 @@ function freeSpot(x, z, clear) {
 {
   const r = rng("forest"), dummy = new THREE.Object3D(), tint = new THREE.Color();
   const spots = [];
-  for (let i = 0; i < 4000 && spots.length < (coarse ? 560 : 950); i++) {
-    const a = r() * Math.PI * 2, d = 10 + Math.pow(r(), 0.8) * 185;
+  for (let i = 0; i < 4000 && spots.length < (coarse ? 300 : 520); i++) {
+    const a = r() * Math.PI * 2, d = 10 + Math.pow(r(), 0.8) * 185 * K;
     const x = Math.sin(a) * d, z = Math.cos(a) * d;
-    if (freeSpot(x, z, 12.5)) {
+    if (freeSpot(x, z, 10)) {
       let kind = r();
-      if (place.rest && Math.hypot(x - place.rest.g.x, z - place.rest.g.z) < 36) kind = 0.66 + kind * 0.34; // 쉼의 숲: 둥근 나무만
+      if (place.rest && Math.hypot(x - place.rest.g.x, z - place.rest.g.z) < 20) kind = 0.66 + kind * 0.34; // 쉼의 숲: 둥근 나무만
       spots.push([x, z, 0.7 + r() * 0.9, kind]);
     }
   }
-  if (place.love) for (let i = 0, n = 0; i < 2000 && n < (coarse ? 110 : 200); i++) { // 사랑의 숲: 더 크고 빽빽하게
-    const a = r() * Math.PI * 2, d = 12.5 + Math.pow(r(), 0.7) * 26, x = place.love.g.x + Math.sin(a) * d, z = place.love.g.z + Math.cos(a) * d;
-    if (!freeSpot(x, z, 12.5) || spots.some(p => Math.abs(p[0] - x) < 1.6 && Math.abs(p[1] - z) < 1.6)) continue;
+  if (place.love) for (let i = 0, n = 0; i < 2000 && n < (coarse ? 70 : 120); i++) { // 사랑의 숲: 더 크고 빽빽하게
+    const a = r() * Math.PI * 2, d = 10 + Math.pow(r(), 0.7) * 15, x = place.love.g.x + Math.sin(a) * d, z = place.love.g.z + Math.cos(a) * d;
+    if (!freeSpot(x, z, 10) || spots.some(p => Math.abs(p[0] - x) < 1.6 && Math.abs(p[1] - z) < 1.6)) continue;
     spots.push([x, z, 1.0 + r() * 1.0, r()]); n++;
   }
   const trunkGeo = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); trunkGeo.translate(0, 0.5, 0);
@@ -576,8 +578,8 @@ function freeSpot(x, z, clear) {
 
   const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), mat(0x6a6a70, { flatShading: true }), 130);
   let k = 0;
-  for (let i = 0; i < 900 && k < 130; i++) {
-    const a = r() * Math.PI * 2, d = 12 + r() * 165, x = Math.sin(a) * d, z = Math.cos(a) * d;
+  for (let i = 0; i < 900 && k < 80; i++) {
+    const a = r() * Math.PI * 2, d = 12 + r() * 165 * K, x = Math.sin(a) * d, z = Math.cos(a) * d;
     if (!freeSpot(x, z, 10)) continue;
     const s = 0.3 + r() * 0.9;
     dummy.position.set(x, heightAt(x, z) + s * 0.2, z); dummy.rotation.set(r() * 3, r() * 3, r() * 3);
@@ -590,9 +592,9 @@ function freeSpot(x, z, clear) {
   const grass = new THREE.InstancedMesh(bladeGeo, mat(0xffffff), N);
   let gi = 0;
   for (let i = 0; i < N * 3 && gi < N; i++) {
-    const a = r() * Math.PI * 2, d = 4 + r() * 100, x = Math.sin(a) * d, z = Math.cos(a) * d;
+    const a = r() * Math.PI * 2, d = 4 + r() * 100 * K, x = Math.sin(a) * d, z = Math.cos(a) * d;
     if (pathAmount(x, z) > 0.4 || ((Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6 || seaK(x, z) > 0) && heightAt(x, z) < WATER_Y + 0.15) || inRiver(x, z, 0.3) || inPond(x, z, 0.3)) continue;
-    const field = place.work ? sstep(1 - Math.hypot(x - place.work.g.x, z - place.work.g.z) / 38) : 0;
+    const field = place.work ? sstep(1 - Math.hypot(x - place.work.g.x, z - place.work.g.z) / 22) : 0;
     const hill = HILL ? sstep(1 - Math.hypot(x - HILL.x, z - HILL.z) / HILL.r) : 0;
     const s = (0.5 + r() * 0.8) * (1 + field * 0.9 + hill * 0.5);
     dummy.position.set(x, heightAt(x, z), z); dummy.rotation.set((r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5);
@@ -974,9 +976,9 @@ function updateCabin(dt, t) {
 if (LANE) { // 기억의 옛길: 낮은 돌담이 길을 따라 이어짐
   const P = LANE, wallGeo = new THREE.DodecahedronGeometry(0.42, 0), r = rng("lane");
   const spots = [];
-  for (let sv = -40; sv <= 40; sv += 0.55) {
+  for (let sv = -(LANE_L - 2); sv <= LANE_L - 2; sv += 0.55) {
     if (Math.abs(sv) < 9) continue; // 빈터는 비움
-    const o = 2.5 + Math.sin(sv * 0.08) * 2;
+    const o = 2.5 + Math.sin(sv * 0.13) * 2;
     for (const side of [-1, 1]) for (let k = 0; k < 2; k++) {
       const off = o + side * 2.3;
       const x = P.g.x + P.ux * off + P.tx * sv, z = P.g.z + P.uz * off + P.tz * sv;
@@ -1172,7 +1174,7 @@ const FLIES = 260, flyGeo = new THREE.BufferGeometry(), flyPos = new Float32Arra
 {
   const r = rng(9);
   for (let i = 0; i < FLIES; i++) {
-    const g = groups[i % groups.length], a = r() * Math.PI * 2, d = r() * 16;
+    const g = groups[i % groups.length], a = r() * Math.PI * 2, d = r() * 11;
     flySeed.push({ x: g.x + Math.cos(a) * d, z: g.z + Math.sin(a) * d, y: 0.6 + r() * 3, p: r() * 10 });
   }
   flyGeo.setAttribute("position", new THREE.BufferAttribute(flyPos, 3));
@@ -1328,6 +1330,7 @@ addEventListener("keydown", e => {
     hideHint();
   }
   if (k === "e") { e.preventDefault(); if (!e.repeat) usePrompt(); }
+  if (k === "q" && !e.repeat) { e.preventDefault(); nextQuestion(); }
   if (k === " ") { e.preventDefault(); if (!action.flying) doAction("fly"); }
   const act = { r: "rest", f: "glow" }[k];
   if (act && !e.repeat) { e.preventDefault(); doAction(act); }
@@ -1513,6 +1516,18 @@ function goToCairn(c) {
   state.heading = Math.atan2(-(c.x - state.x), -(c.z - state.z));
   cam.yaw = state.heading;
 }
+// 다른 질문: 숲을 걸어 다니지 않아도 돌탑(질문)을 하나씩 차례로 만나도록. 한 바퀴 돌 때까지 겹치지 않게 섞음
+let qOrder = [], qi = 0;
+function nextQuestion() {
+  if (world.star || sail.on || warping || board.open || wishDlg.open || visionDlg.open) return;
+  if (qi >= qOrder.length) { qOrder = cairns.filter(c => !c.inCabin).sort(() => Math.random() - 0.5); qi = 0; }
+  let c = qOrder[qi++];
+  if (c === near && qOrder.length > 1) { if (qi >= qOrder.length) qi = 0; c = qOrder[qi++]; }
+  keys.clear(); hideHint();
+  action.resting = action.seated = action.flying = false; action.alt = action.altTarget = 0;
+  goToCairn(c);
+  setTimeout(() => { if (Math.hypot(c.x - state.x, c.z - state.z) < 6) readStone(c, -1); }, 700); // 가장 최근 생각 하나를 바로 보여 줌
+}
 let promptTouched = false;
 promptBtn.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; e.preventDefault(); promptTouched = true; usePrompt(); });
 promptBtn.addEventListener("click", () => { if (promptTouched) { promptTouched = false; return; } usePrompt(); });
@@ -1565,6 +1580,7 @@ scene.add(sparks);
 const actButtons = [...document.querySelectorAll("#soul-actions button")];
 function doAction(a) {
   hideHint();
+  if (a === "question") { nextQuestion(); return; }
   if (a === "rest") {
     action.resting = !action.resting;
     action.seated = false;
@@ -1711,7 +1727,7 @@ const net = (() => {
     if (sail.on || state.z > SHORE(state.x) + 4) return "sea";
     let best = zone, bd = Infinity, cur = Infinity;
     for (const g of groups) { const d = Math.hypot(state.x - g.x, state.z - g.z); if (d < bd) { bd = d; best = g.id; } if (g.id === zone) cur = d; }
-    if (Math.hypot(state.x, state.z) < 26) { best = "plaza"; bd = Math.hypot(state.x, state.z) * 0.8; }
+    if (Math.hypot(state.x, state.z) < 15) { best = "plaza"; bd = Math.hypot(state.x, state.z) * 0.8; }
     if (zone === "plaza") cur = Math.hypot(state.x, state.z) * 0.8;
     return cur - bd > 10 || !zone || zone === "star" || zone === "sea" ? best : zone;
   }
@@ -2074,7 +2090,7 @@ const sail = { on: false, reached: false, visionsLoaded: false };
 { // 바다: 나루터 남쪽으로 끝없이 펼쳐진 물
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(760, 560, 1, 1), new THREE.MeshPhongMaterial({ color: 0x173050, specular: 0x6a86b0, shininess: 60, transparent: true, opacity: 0.93 }));
   sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, WATER_Y - 0.01, 62 + 280);
+  sea.position.set(0, WATER_Y - 0.01, 62 + SZ + 280);
   sea.receiveShadow = true;
   scene.add(sea);
   // 물결에 반짝이는 별빛 (배를 따라 다님)
@@ -2167,15 +2183,15 @@ function updateSail(dt) {
   if (!sail.reached && state.z > SEA_END - 12) { sail.reached = true; if (!visionDone()) setTimeout(openVision, 1400); }
 }
 function updateSea(dt, t) {
-  const k = sstep((state.z - 70) / (SEA_END - 80)) * (world.star ? 0 : 1);
+  const k = sstep((state.z - 70 - SZ) / (SEA_END - 80 - SZ)) * (world.star ? 0 : 1);
   polar.material.opacity = k * (1 - dayK * 0.7);
   polar.scale.setScalar(26 + k * 34 + (reduce ? 0 : Math.sin(t * 1.3) * 2 * k));
   for (const v of visionStars) {
     if (v.bump) v.bump = Math.max(0, v.bump - dt * 0.7);
-    v.sprite.material.opacity = sstep((state.z - 95) / (SEA_END - 110)) * (world.star ? 0 : 1) * (0.7 + 0.3 * Math.sin(t * 1.7 + v.p));
+    v.sprite.material.opacity = sstep((state.z - 95 - SZ) / (SEA_END - 110 - SZ)) * (world.star ? 0 : 1) * (0.7 + 0.3 * Math.sin(t * 1.7 + v.p));
     v.sprite.scale.setScalar(v.base * (1 + (v.bump || 0)));
   }
-  const S = sail.sparkle, near = state.z > 50;
+  const S = sail.sparkle, near = state.z > 50 + SZ;
   S.pts.material.opacity = near ? 0.6 * (1 - dayK * 0.6) : 0;
   if (near) {
     for (let i = 0; i < S.N; i++) {
@@ -2570,7 +2586,7 @@ renderer.setAnimationLoop(() => {
   const act = updateActions(dt);
   const flyK = Math.min(1, action.alt / 4);
   const fast = keys.has("shift") || action.dash;
-  const speed = (fast ? 13 + flyK * 13 : 5.5 + flyK * 4) * mag * (sail.on ? 1.6 : 1);
+  const speed = (fast ? 13 + flyK * 13 : 5.5 + flyK * 4) * mag * (sail.on ? 1.6 : 2); // 걷기·날기는 12-12에 2배 (배는 그대로)
   dashK += ((fast && mag > 0.2 ? 1 : 0) - dashK) * Math.min(1, dt * 4); // 빠르게 움직이면 화면이 살짝 넓어짐
   const fov = baseFov + dashK * 9;
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -2703,7 +2719,7 @@ renderer.setAnimationLoop(() => {
     for (const c of cairns) {
       const d = Math.hypot(c.x - state.x, c.z - state.z) * (c.inCabin ? 1.5 : 1);
       if (d < bd) { bd = d; best = c; }
-      c.label.material.opacity = Math.max(0, Math.min(1, (24 - d) / 10));
+      c.label.material.opacity = Math.max(0, Math.min(1, (34 - d) / 12));
       if (!c.inCabin) c.label.visible = c.label.material.opacity > 0.01;
       c.group.visible = d < cullD; // 안개에 완전히 가려지는 먼 돌탑은 그리지 않음
     }
