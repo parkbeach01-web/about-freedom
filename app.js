@@ -1,4 +1,20 @@
 document.documentElement.classList.add("js");
+
+// 휴대폰 메뉴(≡) 열고 닫기
+(function () {
+  const header = document.querySelector(".site-header");
+  const toggle = header && header.querySelector(".nav-toggle");
+  if (!toggle) return;
+  function setOpen(open) {
+    header.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+  }
+  toggle.addEventListener("click", function () { setOpen(!header.classList.contains("is-open")); });
+  header.querySelectorAll(".header-nav a").forEach(function (a) { a.addEventListener("click", function () { setOpen(false); }); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+  document.addEventListener("click", function (e) { if (!header.contains(e.target)) setOpen(false); });
+})();
 // 신청서 전송
 // Google Apps Script 웹앱 주소를 배포한 뒤 아래 ENDPOINT에 넣습니다. (apps-script/README.md 참고)
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRPlT3pdbz9k34oN9cJsy3rhwRkS1bmRV5avsNGuZnQz2myz5w/exec";

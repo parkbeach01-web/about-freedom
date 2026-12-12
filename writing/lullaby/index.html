@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css?v=c2bd8700">
-<link rel="stylesheet" href="/writing.css?v=adf1acb6">
+<link rel="stylesheet" href="/styles.css?v=093d3633">
+<link rel="stylesheet" href="/writing.css?v=dc669dd6">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -32,14 +32,18 @@
       <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/><path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg><span class="brand-name">About Freedom</span>
       <span class="brand-sub">어바웃 프리덤</span>
     </a>
-    <nav class="header-nav" aria-label="주요 메뉴">
+    <div class="header-right">
+      <nav class="header-nav" id="site-nav" aria-label="주요 메뉴">
       <a href="/about/">소개</a>
       <a href="/writing/" aria-current="page">글</a>
       <a href="/library/">서재</a>
       <a href="/programs/">프로그램</a>
       <a href="/forest/">사색의 숲</a>
+      </nav>
       <a class="nav-cta" href="/programs/">신청하기</a>
-    </nav>
+      <!-- 휴대폰에서는 메뉴를 접고 이 버튼으로 엽니다 (app.js) -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기"><span></span></button>
+    </div>
   </div>
 </header>
 
@@ -142,7 +146,7 @@
       <p>자유롭게 살아가는 것에 대하여</p>
     </div>
     <div class="footer-info">
-      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 136-13-71653</p>
+      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 <span class="nowrap">136-13-71653</span></p>
       <p>이메일 <a href="mailto:parkbeach01@gmail.com">parkbeach01@gmail.com</a></p>
       <!-- TODO: 전화번호, 통신판매업 신고번호, 공정위 사업자정보 확인 링크 추가 (주소는 보류) -->
       <!-- TODO: 블로그, 유튜브 주소가 생기면 링크 추가 -->
@@ -152,6 +156,6 @@
   </div>
 </footer>
 
-<script src="/app.js?v=247ba3e2" defer></script>
+<script src="/app.js?v=f352af9d" defer></script>
 </body>
 </html>

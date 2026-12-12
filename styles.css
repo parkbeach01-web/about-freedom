@@ -8,6 +8,7 @@
   --card: #FFFFFF;
   --ink: #1A1A18;
   --muted: #63625D;
+  --body: #34332F;  /* 긴 본문 글 색. 회색(--muted)은 날짜·설명 같은 보조 글에만 */
   --line: #E3E2DD;
   --accent: #1C2B4F;
   --accent-dark: #111B34;
@@ -20,7 +21,8 @@
 
   --wrap: 1120px;
   --gutter: clamp(20px, 5vw, 48px);
-  --section: clamp(88px, 11vw, 140px);
+  --section: clamp(72px, 9vw, 116px);
+  --h1-page: clamp(30px, 3.6vw, 44px);  /* 홈을 뺀 모든 페이지 첫 제목 */
   --r-lg: 16px;
   --r-md: 10px;
 }
@@ -52,6 +54,8 @@ h1 { line-height: 1.22; }
 h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.3; }
 h3 { font-size: 20px; line-height: 1.4; letter-spacing: -0.025em; }
 h1, h2 { text-wrap: balance; }
+p, li { text-wrap: pretty; } /* 마지막 줄에 한 단어만 남는 것 방지 */
+.nowrap { white-space: nowrap; }
 p { margin: 0; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -94,28 +98,55 @@ p { margin: 0; }
 .brand-mark path:first-child { fill: var(--star-deep); }
 .brand-name { font-weight: 700; font-size: 18px; letter-spacing: -0.03em; }
 .brand-sub { font-size: 13px; color: var(--muted); }
+.header-right { display: flex; align-items: center; gap: 28px; }
 .header-nav { display: flex; align-items: center; gap: 28px; font-size: 15px; font-weight: 500; }
-.header-nav a { color: var(--muted); text-decoration: none; }
+.header-nav a { color: var(--muted); text-decoration: none; white-space: nowrap; }
 .header-nav a:hover { color: var(--ink); }
-.header-nav .nav-cta { color: #fff; background: var(--ink); padding: 9px 16px; border-radius: 999px; font-weight: 600; }
-.header-nav .nav-cta:hover { color: #fff; background: var(--accent); }
-@media (max-width: 640px) {
-  .header-nav .nav-cta { display: none; }
-  .header-nav { gap: 18px; }
-  .brand-name { font-size: 16px; }
+.nav-cta { color: #fff; background: var(--ink); padding: 9px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.nav-cta:hover { color: #fff; background: var(--accent); }
+.nav-toggle { display: none; }
+
+/* 휴대폰: 메뉴는 ≡ 버튼으로 접고, '신청하기'는 늘 보이게 */
+@media (max-width: 760px) {
   .brand-sub { display: none; }
+  .header-right { gap: 8px; }
+  .nav-cta { padding: 8px 14px; font-size: 14px; }
+  .nav-toggle {
+    display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px;
+    border: 0; background: none; cursor: pointer; color: var(--ink);
+  }
+  .nav-toggle span, .nav-toggle span::before, .nav-toggle span::after {
+    display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s ease, opacity .2s ease;
+  }
+  .nav-toggle span { position: relative; }
+  .nav-toggle span::before, .nav-toggle span::after { content: ""; position: absolute; left: 0; }
+  .nav-toggle span::before { top: -6px; }
+  .nav-toggle span::after { top: 6px; }
+  .site-header.is-open .nav-toggle span { background: transparent; }
+  .site-header.is-open .nav-toggle span::before { transform: translateY(6px) rotate(45deg); }
+  .site-header.is-open .nav-toggle span::after { transform: translateY(-6px) rotate(-45deg); }
+
+  .js .header-nav {
+    display: none; position: absolute; top: 64px; left: 0; right: 0;
+    flex-direction: column; align-items: stretch; gap: 0;
+    padding: 8px var(--gutter) 20px; background: var(--bg); border-bottom: 1px solid var(--line);
+    box-shadow: 0 12px 24px rgba(17, 27, 52, .06);
+  }
+  .js .site-header.is-open .header-nav { display: flex; }
+  .js .header-nav a { font-size: 17px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .js .header-nav a:last-child { border-bottom: 0; }
+  /* 자바스크립트가 꺼진 경우엔 메뉴를 그대로 펼쳐 둠 */
+  html:not(.js) .header-right { gap: 12px; }
+  html:not(.js) .header-nav { gap: 12px; font-size: 14px; }
+  html:not(.js) .nav-cta { display: none; }
 }
-@media (max-width: 480px) {
-  /* 메뉴가 다섯 개라 좁은 폰에서는 로고 글자를 숨기고 별 표시만 남김 */
-  .brand-name { display: none; }
-  .header-nav { gap: 14px; font-size: 14px; }
-}
+@media (max-width: 340px) { .brand-name { display: none; } }
 
 /* 첫 화면 */
 .hero { padding: clamp(48px, 7vw, 96px) 0 clamp(72px, 9vw, 112px); }
 .hero-grid { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(32px, 5vw, 72px); align-items: center; }
 .hero-kicker { display: inline-block; font-size: 14px; font-weight: 600; color: var(--accent); background: #E7EBF3; padding: 6px 12px; border-radius: 999px; margin-bottom: 24px; }
-.hero h1 { font-size: clamp(30px, 2.7vw, 42px); line-height: 1.3; text-wrap: initial; word-break: keep-all; }
+.hero h1 { font-size: var(--h1-page); line-height: 1.3; text-wrap: initial; word-break: keep-all; }
 @media (max-width: 760px) { .hero h1 { font-size: 30px; text-wrap: balance; } .hero h1 br { display: none; } }
 .hero-lead { color: var(--muted); max-width: 30em; margin-top: 24px; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; margin-top: 36px; }
@@ -207,7 +238,7 @@ p { margin: 0; }
 .view-grid { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(32px, 6vw, 88px); align-items: start; }
 .view-illust { width: min(360px, 85%); height: auto; margin-top: 40px; }
 .view-body { padding-top: 34px; }
-.view-body p { max-width: 34em; color: var(--muted); font-size: 17px; line-height: 1.8; }
+.view-body p { max-width: 34em; color: var(--body); font-size: 17px; line-height: 1.8; }
 .view-body p + p { margin-top: 1em; }
 @media (max-width: 900px) { .view-grid { grid-template-columns: 1fr; } }
 
@@ -294,7 +325,7 @@ p { margin: 0; }
 .program-facts { margin: 16px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .program-facts > div { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 26px 26px 28px; }
 .program-facts dt { font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
-.program-facts dd { margin: 10px 0 0; color: var(--muted); font-size: 16px; line-height: 1.65; }
+.program-facts dd { margin: 10px 0 0; color: var(--body); font-size: 16px; line-height: 1.65; }
 @media (max-width: 860px) {
   .program-facts { grid-template-columns: 1fr; }
 }
@@ -334,7 +365,7 @@ p { margin: 0; }
 }
 .faq-list summary::after { transform: rotate(90deg); }
 .faq-list details[open] summary::after { transform: rotate(0deg); }
-.faq-list details p { color: var(--muted); padding: 0 0 24px; max-width: 40em; }
+.faq-list details p { color: var(--body); padding: 0 0 24px; max-width: 40em; }
 @media (prefers-reduced-motion: reduce) { .faq-list summary::after { transition: none; } }
 @media (max-width: 900px) { .faq-wrap { grid-template-columns: 1fr; } }
 
@@ -435,7 +466,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 /* 코칭이 처음이라면 */
 .what-coaching { padding: var(--section) 0; }
 .wc-head { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(32px, 6vw, 88px); align-items: end; }
-.wc-lead { color: var(--muted); font-size: 17px; line-height: 1.8; max-width: 34em; }
+.wc-lead { color: var(--body); font-size: 17px; line-height: 1.8; max-width: 34em; }
 .wc-table { margin-top: clamp(40px, 6vw, 64px); border-top: 1px solid var(--line); }
 .wc-row { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1.15fr; border-bottom: 1px solid var(--line); }
 .wc-row > span { padding: 18px 16px; font-size: 15px; line-height: 1.6; color: var(--muted); }
@@ -494,7 +525,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .btn-ghost:hover { background: rgba(255,255,255,.08); }
 
 .page-hero { padding: clamp(72px, 10vw, 128px) 0 clamp(40px, 6vw, 72px); }
-.page-hero h1 { font-size: clamp(32px, 4.6vw, 52px); }
+.page-hero h1 { font-size: var(--h1-page); }
 .page-lead { margin-top: 20px; max-width: 36em; color: var(--muted); }
 
 /* 홈 */
@@ -531,7 +562,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 
 /* 소개 */
 .brand-intro { padding: clamp(40px, 6vw, 72px) 0 var(--section); }
-.brand-grid { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(28px, 6vw, 96px); }
+.brand-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 96px); }
 .brand-body p { font-size: 17px; line-height: 1.85; color: #34332F; }
 .brand-body p + p { margin-top: 16px; }
 .brand-logo { display: flex; gap: 18px; align-items: flex-start; margin-top: 32px; padding: 24px; border-radius: var(--r-lg); background: var(--surface); }
@@ -553,7 +584,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .feature-cards { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .feature-cards li { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 28px 26px 30px; }
 .feature-cards strong { display: block; font-size: 18px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
-.feature-cards p { margin-top: 10px; color: var(--muted); font-size: 16px; line-height: 1.7; }
+.feature-cards p { margin-top: 10px; color: var(--body); font-size: 16px; line-height: 1.7; }
 .season-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255,255,255,.14); }
 .season-list li { display: grid; grid-template-columns: 48px 120px 5fr 6fr; gap: 12px 32px; align-items: center; padding: 28px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
 .season-num { font-weight: 700; color: var(--star); font-variant-numeric: tabular-nums; }
@@ -597,13 +628,6 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .home-forest .eyebrow { color: var(--star); }
 .home-forest h2 { margin: 8px 0 16px; }
 .home-forest p:not(.eyebrow) { color: var(--on-dark-muted); margin-bottom: 28px; }
-.header-nav a { white-space: nowrap; }
-@media (max-width: 440px) {
-  .header-nav { gap: 13px; font-size: 14px; }
-  .brand { gap: 6px; }
-  .brand-name { font-size: 15px; }
-}
-@media (max-width: 370px) { .brand-name { display: none; } }
 .season-cover { width: 120px; height: auto; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.35); background: #22305a; }
 .season-note { margin-top: 20px; font-size: 14px; color: var(--on-dark-muted); }
 @media (max-width: 860px) { .season-cover { width: 88px; } }
@@ -621,3 +645,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .bc-why strong { display: block; font-size: 17px; font-weight: 700; color: var(--on-dark); }
 .bc-why p { margin-top: 6px; color: var(--on-dark-muted); line-height: 1.7; }
 @media (max-width: 720px) { .bc-why ul { grid-template-columns: 1fr; } .bc-why { padding: 24px; } }
+
+/* 소개: 'About Freedom' 제목 첫 줄이 넓은 화면에서 어색하게 끊기지 않게 */
+@media (min-width: 1000px) {
+  .brand-grid h2 { font-size: clamp(28px, 2.4vw, 34px); }
+  .nowrap-wide { white-space: nowrap; }
+}

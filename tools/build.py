@@ -172,10 +172,14 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
       {BRAND_SVG}<span class="brand-name">About Freedom</span>
       <span class="brand-sub">어바웃 프리덤</span>
     </a>
-    <nav class="header-nav" aria-label="주요 메뉴">
+    <div class="header-right">
+      <nav class="header-nav" id="site-nav" aria-label="주요 메뉴">
       {links}
+      </nav>
       <a class="nav-cta" href="/programs/">신청하기</a>
-    </nav>
+      <!-- 휴대폰에서는 메뉴를 접고 이 버튼으로 엽니다 (app.js) -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기"><span></span></button>
+    </div>
   </div>
 </header>
 
@@ -190,7 +194,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
       <p>자유롭게 살아가는 것에 대하여</p>
     </div>
     <div class="footer-info">
-      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 136-13-71653</p>
+      <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 <span class="nowrap">136-13-71653</span></p>
       <p>이메일 <a href="mailto:parkbeach01@gmail.com">parkbeach01@gmail.com</a></p>
       <!-- TODO: 전화번호, 통신판매업 신고번호, 공정위 사업자정보 확인 링크 추가 (주소는 보류) -->
       <!-- TODO: 블로그, 유튜브 주소가 생기면 링크 추가 -->
@@ -296,13 +300,13 @@ def build_writing(posts):
         tabs = [("essay", "에세이", "/writing/essay/"), ("record", "오늘의 기록", "/writing/record/")]
         tab_html = "".join(
             f'<a href="{href}"{" aria-current=\"page\"" if key == cur else ""}>{label}</a>' for key, label, href in tabs)
-        body = f"""  <section class="writing-hero wrap-narrow">
-    <p class="post-kicker">글</p>
+        # 목록은 다른 페이지처럼 왼쪽 정렬 넓은 틀(wrap) 안에, 읽기 좋은 폭으로 둡니다. 글 본문만 가운데 좁은 단
+        body = f"""  <section class="wrap writing-hero">
     <h1>글</h1>
     <p class="writing-lead">{leads[cur]}</p>
     <nav class="writing-tabs" aria-label="글 분류">{tab_html}</nav>
   </section>
-  <section class="wrap-narrow writing-list">
+  <section class="wrap writing-list">
 {post_items(shown)}
   </section>"""
         out = OUT if sel is None else OUT / sel
