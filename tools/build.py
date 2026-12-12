@@ -192,7 +192,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
   <div class="wrap footer-grid">
     <div>
       <p class="footer-brand">{BRAND_SVG}About Freedom</p>
-      <p>자유롭게 살아가는 것에 대하여</p>
+      <p>자유로운 삶에 대하여</p>
     </div>
     <div class="footer-info">
       <p>상호 어바웃프리덤 / 대표 박규진 / 사업자등록번호 <span class="nowrap">136-13-71653</span></p>
