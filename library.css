@@ -1,9 +1,9 @@
 /* 서재 (/library/) */
 .header-nav a[aria-current="page"] { color: var(--ink); }
 
-.lib-hero { padding-top: clamp(64px, 9vw, 112px); padding-bottom: 36px; }
+.lib-hero { padding-top: clamp(72px, 10vw, 128px); padding-bottom: 36px; }
 .lib-kicker { font-size: 14px; font-weight: 600; color: var(--star-deep); letter-spacing: .02em; margin-bottom: 14px; }
-.lib-hero h1 { font-size: clamp(30px, 4.2vw, 44px); }
+.lib-hero h1 { font-size: var(--h1-page); }
 .lib-lead { margin-top: 16px; color: var(--muted); max-width: 640px; }
 
 .lib { padding-bottom: 72px; }
