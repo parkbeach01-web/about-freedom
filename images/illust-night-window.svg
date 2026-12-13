@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 420" fill="none">
+  <!-- 밤하늘이 보이는 아치형 창 -->
+  <path d="M24 380V110a76 76 0 0 1 152 0v270z" fill="#1C2B4F"/>
+  <g fill="#EBC877">
+    <path d="M128 74a22 22 0 1 1-26 30 18 18 0 1 0 26-30z"/>
+    <circle cx="62" cy="96" r="2.4"/><circle cx="84" cy="150" r="1.6"/><circle cx="148" cy="164" r="2"/>
+    <circle cx="54" cy="214" r="1.6"/><circle cx="120" cy="236" r="2.6"/><circle cx="74" cy="292" r="1.8"/>
+    <circle cx="150" cy="306" r="1.5"/><circle cx="104" cy="338" r="1.4"/><circle cx="46" cy="352" r="2"/>
+    <path d="M96 196l3 7.4 7.4 3-7.4 3-3 7.4-3-7.4-7.4-3 7.4-3z"/>
+  </g>
+  <path d="M100 34v346M24 230h152" stroke="#F1F1EE" stroke-width="5"/>
+  <path d="M24 380V110a76 76 0 0 1 152 0v270" stroke="#111B34" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M10 384h180" stroke="#111B34" stroke-width="8" stroke-linecap="round"/>
+</svg>
