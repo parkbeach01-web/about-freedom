@@ -247,3 +247,13 @@
 - 추천:
 - 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=3810444
 - 이미지: https://image.aladin.co.kr/product/381/4/cover500/1556438575_1.jpg
+
+## 에브리씽 에브리웨어 올 앳 원스
+- 종류: 영화
+- 만든 이: Daniel Kwan, Daniel Scheinert
+- 주제: 선택, 관계, 사랑, 자아
+- 이럴 때: 지난 선택을 돌아볼 때, 스스로 초라하게 느껴질 때, 사는 게 버거울 때
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/mO079w7
+- 이미지: https://upload.wikimedia.org/wikipedia/en/1/1e/Everything_Everywhere_All_at_Once.jpg
