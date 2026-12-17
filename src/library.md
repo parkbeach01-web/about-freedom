@@ -183,3 +183,57 @@
 - 추천:
 - 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=334769750
 - 이미지: https://image.aladin.co.kr/product/33476/97/cover500/k072938057_2.jpg
+
+## 은중과 상연
+- 종류: 드라마
+- 만든 이: 송혜진
+- 주제: 관계, 사랑
+- 이럴 때:
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/tE6Y2aA
+- 이미지: https://upload.wikimedia.org/wikipedia/en/a/aa/You_and_Everything_Else.png
+
+## 나의 아저씨
+- 종류: 드라마
+- 만든 이: 박해영
+- 주제: 관계, 자아
+- 이럴 때:
+- 함께: 나의 해방일지, 모두가 자신의 무가치함과 싸우고 있다
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/tR5gmLl
+- 이미지: https://upload.wikimedia.org/wikipedia/en/3/31/MyMisterposter.jpg
+
+## 나의 해방일지
+- 종류: 드라마
+- 만든 이: 박해영
+- 주제: 자유, 관계
+- 이럴 때:
+- 함께: 나의 아저씨, 모두가 자신의 무가치함과 싸우고 있다
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/tRzLgVJ
+- 이미지: https://upload.wikimedia.org/wikipedia/en/5/5f/My_Liberation_Notes_%282022_television_series%29.jpg
+
+## 모두가 자신의 무가치함과 싸우고 있다
+- 종류: 드라마
+- 만든 이: 박해영
+- 주제: 자아
+- 이럴 때:
+- 함께: 나의 아저씨, 나의 해방일지
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/tEoj5ey
+- 이미지: https://upload.wikimedia.org/wikipedia/en/2/2c/We_Are_All_Trying_Here_poster.png
+
+## The Book of Not Knowing
+- 종류: 책
+- 만든 이: Peter Ralston
+- 주제: 깨달음, 자아
+- 이럴 때:
+- 함께: Peter Ralston
+- 한 줄:
+- 추천:
+- 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=3810444
+- 이미지: https://image.aladin.co.kr/product/381/4/cover500/1556438575_1.jpg
