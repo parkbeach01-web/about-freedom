@@ -209,3 +209,33 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
     b.closest(".qcard").classList.toggle("is-flipped", on);
   });
 });
+
+// 홈 첫 화면·비전 섹션: 하늘의 별이 천천히 반짝임 (장식, 움직임 줄이기 설정이면 멈춤)
+(function () {
+  const skies = document.querySelectorAll(".home-hero, .vision");
+  if (!skies.length) return;
+  // 하늘 쪽(위 45%)에 고르게 흩어진 자리. [가로%, 세로%, 크기px, 주기s, 시작 지연s]
+  const STARS = [
+    [6, 8, 2, 6.5, 0], [14, 26, 1.5, 7.8, 2.1], [23, 12, 2.5, 5.6, 3.4], [31, 34, 1.5, 8.4, 1.2],
+    [42, 6, 2, 7.1, 4.6], [51, 22, 1.5, 6.2, 0.8], [58, 40, 2, 9.0, 2.9], [66, 10, 3, 6.8, 5.2],
+    [73, 30, 1.5, 7.5, 1.7], [81, 16, 2, 5.9, 3.9], [88, 36, 1.5, 8.1, 0.4], [94, 7, 2.5, 6.4, 2.5],
+    [37, 18, 1.5, 7.3, 6.1], [19, 42, 2, 8.7, 4.2]
+  ];
+  skies.forEach(function (sky) {
+    const layer = document.createElement("div");
+    layer.className = "sky-stars";
+    layer.setAttribute("aria-hidden", "true");
+    STARS.forEach(function (s, i) {
+      const star = document.createElement("span");
+      star.style.left = s[0] + "%";
+      star.style.top = s[1] + "%";
+      star.style.width = star.style.height = s[2] + "px";
+      star.style.animationDuration = s[3] + "s";
+      star.style.animationDelay = "-" + s[4] + "s";
+      if (i % 2) star.className = "is-far"; // 휴대폰에서는 절반만
+      layer.appendChild(star);
+    });
+    sky.classList.add("has-stars");
+    sky.insertBefore(layer, sky.firstChild);
+  });
+})();
