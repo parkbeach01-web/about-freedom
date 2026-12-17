@@ -427,7 +427,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 /* 비전 */
 .vision { padding: clamp(110px, 14vw, 180px) 0; color: var(--on-dark);
   background: linear-gradient(180deg, rgba(17, 27, 52, .72) 0%, rgba(17, 27, 52, .45) 55%, rgba(17, 27, 52, .78) 100%),
-    url("images/vision-pier.jpg") center 60% / cover no-repeat, var(--accent-dark); }
+    url("images/vision-dock.jpg") center 72% / cover no-repeat, var(--accent-dark); }
 .vision .eyebrow { color: var(--star); }
 .vision h2 { color: #fff; }
 .vision-credit { margin-top: clamp(48px, 7vw, 80px); font-size: 12px; color: rgba(243, 244, 248, .55); }
@@ -530,7 +530,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 
 /* 홈 */
 .home-hero { position: relative; color: var(--on-dark); padding: clamp(120px, 18vw, 220px) 0 clamp(90px, 12vw, 150px);
-  background: linear-gradient(180deg, rgba(17,27,52,.55) 0%, rgba(17,27,52,.82) 100%), url("images/vision-pier.jpg") center 60% / cover no-repeat, var(--accent-dark); }
+  background: linear-gradient(180deg, rgba(17,27,52,.55) 0%, rgba(17,27,52,.82) 100%), url("images/vision-dock.jpg") center 72% / cover no-repeat, var(--accent-dark); }
 .home-kicker { font-size: 15px; font-weight: 700; color: var(--star); margin-bottom: 18px; }
 .home-hero h1 { font-size: clamp(34px, 5.4vw, 64px); }
 .home-lead { margin-top: 22px; font-size: clamp(17px, 1.6vw, 19px); color: var(--on-dark-muted); max-width: 30em; }

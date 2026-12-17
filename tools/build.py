@@ -45,7 +45,7 @@ PAGES = ROOT / "src" / "pages"
 OUT = ROOT / "writing"
 CATS = {"essay": "에세이", "record": "오늘의 기록"}
 SITE = "https://about-freedom.com"   # 대표 주소. canonical·공유 미리보기·사이트맵에 씁니다
-DEFAULT_OG = "/images/vision-pier.jpg"
+DEFAULT_OG = "/images/vision-dock.jpg"
 SITEMAP = []  # (주소, 수정일) — 빌드하면서 모읍니다. noindex 페이지는 넣지 않습니다
 
 PROGRAMS = [
