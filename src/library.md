@@ -16,13 +16,19 @@
 # - 이미지: 섬네일. 인터넷 이미지 주소(https://...)나, images/library/ 폴더에 올린 파일 이름(예: boxer.jpg)
 #           비워 두면 종류 표시가 들어간 기본 섬네일이 나옵니다
 #
-# [Claude 메모] 주제·이럴 때 태그는 초안입니다. 한 줄·추천은 규진이 채울 칸이라 비워 두었습니다.
+# [Claude 메모] 주제·이럴 때·함께는 Claude가 후기와 소개글을 살펴보고 단 것입니다(12-17). 같은 태그끼리 필터로 묶이니
+#   새 태그를 만들기보다 아래 목록에서 고르면 좋습니다. 한 줄·추천은 규진이 채울 칸이라 비워 두었습니다.
+#   주제: 자유, 자아, 깨달음, 관계, 사랑, 선택, 선과 악, 정의, 책임, 성장, 상처, 죽음
+#   이럴 때: 내가 누구인지 헷갈릴 때, 조용히 나를 돌아보고 싶을 때, 생각을 깊이 파고 싶을 때, 사는 게 버거울 때,
+#           스스로 초라하게 느껴질 때, 관계가 어려울 때, 지난 선택을 돌아볼 때, 옳고 그름이 헷갈릴 때,
+#           몰입할 이야기가 필요할 때, 답답한 일상에서 벗어나고 싶을 때
 
 ## 지금은맞고그때는틀리다
 - 종류: 영화
 - 만든 이: 홍상수
-- 주제: 관계, 선택
-- 이럴 때:
+- 주제: 관계, 선택, 사랑
+- 이럴 때: 지난 선택을 돌아볼 때, 관계가 어려울 때
+- 함께: 참을 수 없는 존재의 가벼움
 - 한 줄:
 - 추천:
 - 링크: https://pedia.watcha.com/ko/contents/mOl4nEg
@@ -32,7 +38,8 @@
 - 종류: 책
 - 만든 이: Milan Kundera
 - 주제: 자유, 사랑, 선택
-- 이럴 때:
+- 이럴 때: 지난 선택을 돌아볼 때, 생각을 깊이 파고 싶을 때
+- 함께: 지금은맞고그때는틀리다
 - 한 줄:
 - 추천:
 - 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=6103061
@@ -42,7 +49,7 @@
 - 종류: 유튜브
 - 만든 이: Jiddu Krishnamurti
 - 주제: 자유, 깨달음, 자아
-- 이럴 때:
+- 이럴 때: 생각을 깊이 파고 싶을 때, 내가 누구인지 헷갈릴 때
 - 한 줄:
 - 추천:
 - 링크: https://www.youtube.com/@KFoundation
@@ -52,7 +59,8 @@
 - 종류: 유튜브
 - 만든 이: Peter Ralston
 - 주제: 깨달음, 자아
-- 이럴 때:
+- 이럴 때: 내가 누구인지 헷갈릴 때, 생각을 깊이 파고 싶을 때
+- 함께: The Book of Not Knowing
 - 한 줄:
 - 추천:
 - 링크: https://www.youtube.com/@PeterRalston
@@ -62,7 +70,7 @@
 - 종류: 유튜브
 - 만든 이: Sadhguru
 - 주제: 깨달음, 자아
-- 이럴 때:
+- 이럴 때: 사는 게 버거울 때, 내가 누구인지 헷갈릴 때
 - 한 줄:
 - 추천:
 - 링크: https://www.youtube.com/@sadhguru
@@ -72,7 +80,7 @@
 - 종류: 유튜브
 - 만든 이: Alex Lungu
 - 주제: 깨달음, 자아
-- 이럴 때:
+- 이럴 때: 내가 누구인지 헷갈릴 때, 조용히 나를 돌아보고 싶을 때
 - 한 줄:
 - 추천:
 - 링크: https://www.youtube.com/@HigherSelfKorea
@@ -81,8 +89,8 @@
 ## Actualized.org
 - 종류: 유튜브
 - 만든 이: Leo Gura
-- 주제: 깨달음, 자아
-- 이럴 때:
+- 주제: 깨달음, 자아, 성장
+- 이럴 때: 생각을 깊이 파고 싶을 때
 - 한 줄:
 - 추천:
 - 링크: https://www.youtube.com/@ActualizedOrg
@@ -91,8 +99,8 @@
 ## 더 복서
 - 종류: 웹툰
 - 만든 이: 정지훈
-- 주제: 선과 악
-- 이럴 때:
+- 주제: 선과 악, 성장
+- 이럴 때: 몰입할 이야기가 필요할 때
 - 한 줄:
 - 추천:
 - 링크: https://comic.naver.com/webtoon/list?titleId=736989
@@ -101,8 +109,9 @@
 ## 생존고백
 - 종류: 웹툰
 - 만든 이: 박태현
-- 주제: 선과 악
-- 이럴 때:
+- 주제: 사랑, 관계
+- 이럴 때: 몰입할 이야기가 필요할 때
+- 함께: 그레이마크
 - 한 줄:
 - 추천:
 - 링크: https://comic.naver.com/webtoon/list?titleId=786262
@@ -110,8 +119,9 @@
 ## 지배
 - 종류: 웹툰
 - 만든 이: 박태현
-- 주제: 선과 악
-- 이럴 때:
+- 주제: 선과 악, 자유
+- 이럴 때: 몰입할 이야기가 필요할 때
+- 함께: 버닝 이펙트
 - 한 줄:
 - 추천:
 - 링크: https://comic.naver.com/webtoon/list?titleId=837635
@@ -119,8 +129,9 @@
 ## 버닝 이펙트
 - 종류: 웹툰
 - 만든 이: 박태현
-- 주제: 선과 악
-- 이럴 때:
+- 주제: 정의, 선과 악, 책임
+- 이럴 때: 옳고 그름이 헷갈릴 때, 몰입할 이야기가 필요할 때
+- 함께: 그레이마크
 - 한 줄:
 - 추천:
 - 링크: https://comic.naver.com/webtoon/list?titleId=829011
@@ -128,8 +139,8 @@
 ## 그레이마크
 - 종류: 웹툰
 - 만든 이: 박태현
-- 주제: 선과 악
-- 이럴 때:
+- 주제: 정의, 선과 악, 책임, 선택
+- 이럴 때: 지난 선택을 돌아볼 때, 옳고 그름이 헷갈릴 때
 - 한 줄:
 - 추천:
 - 링크: https://comic.naver.com/webtoon/list?titleId=829462
@@ -137,8 +148,8 @@
 ## 다크 나이트
 - 종류: 영화
 - 만든 이: Christopher Nolan
-- 주제: 선과 악, 책임
-- 이럴 때:
+- 주제: 선과 악, 정의, 책임
+- 이럴 때: 옳고 그름이 헷갈릴 때
 - 한 줄:
 - 추천:
 - 링크: https://pedia.watcha.com/ko/contents/mJOVXR5
@@ -147,8 +158,8 @@
 ## 오디세이
 - 종류: 영화
 - 만든 이: Christopher Nolan
-- 주제: 책임
-- 이럴 때:
+- 주제: 책임, 선택
+- 이럴 때: 사는 게 버거울 때, 몰입할 이야기가 필요할 때
 - 한 줄:
 - 추천:
 - 링크: https://pedia.watcha.com/ko/contents/m5X2zwA
@@ -157,8 +168,9 @@
 ## 싯다르타
 - 종류: 책
 - 만든 이: Hermann Hesse
-- 주제: 깨달음, 자아
-- 이럴 때:
+- 주제: 깨달음, 자아, 자유
+- 이럴 때: 내가 누구인지 헷갈릴 때, 조용히 나를 돌아보고 싶을 때
+- 함께: 데미안
 - 한 줄:
 - 추천:
 - 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=329596
@@ -167,8 +179,8 @@
 ## 데미안
 - 종류: 책
 - 만든 이: Hermann Hesse
-- 주제: 자아, 선과 악
-- 이럴 때:
+- 주제: 자아, 선과 악, 성장
+- 이럴 때: 내가 누구인지 헷갈릴 때
 - 한 줄:
 - 추천:
 - 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=260084
@@ -178,8 +190,70 @@
 - 종류: 책
 - 만든 이: 문가영
 - 주제: 자아
-- 이럴 때:
+- 이럴 때: 조용히 나를 돌아보고 싶을 때
 - 한 줄:
 - 추천:
 - 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=334769750
 - 이미지: https://image.aladin.co.kr/product/33476/97/cover500/k072938057_2.jpg
+
+## 은중과 상연
+- 종류: 드라마
+- 만든 이: 송혜진
+- 주제: 관계, 사랑, 죽음
+- 이럴 때: 관계가 어려울 때, 지난 선택을 돌아볼 때
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/tE6Y2aA
+- 이미지: https://upload.wikimedia.org/wikipedia/en/a/aa/You_and_Everything_Else.png
+
+## 나의 아저씨
+- 종류: 드라마
+- 만든 이: 박해영
+- 주제: 관계, 상처
+- 이럴 때: 사는 게 버거울 때, 관계가 어려울 때
+- 함께: 나의 해방일지, 모두가 자신의 무가치함과 싸우고 있다
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/tR5gmLl
+- 이미지: https://upload.wikimedia.org/wikipedia/en/3/31/MyMisterposter.jpg
+
+## 나의 해방일지
+- 종류: 드라마
+- 만든 이: 박해영
+- 주제: 자유, 관계, 자아
+- 이럴 때: 답답한 일상에서 벗어나고 싶을 때, 사는 게 버거울 때
+- 함께: 모두가 자신의 무가치함과 싸우고 있다
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/tRzLgVJ
+- 이미지: https://upload.wikimedia.org/wikipedia/en/5/5f/My_Liberation_Notes_%282022_television_series%29.jpg
+
+## 모두가 자신의 무가치함과 싸우고 있다
+- 종류: 드라마
+- 만든 이: 박해영
+- 주제: 자아, 상처, 관계
+- 이럴 때: 스스로 초라하게 느껴질 때
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/tEoj5ey
+- 이미지: https://upload.wikimedia.org/wikipedia/en/2/2c/We_Are_All_Trying_Here_poster.png
+
+## The Book of Not Knowing
+- 종류: 책
+- 만든 이: Peter Ralston
+- 주제: 깨달음, 자아
+- 이럴 때: 생각을 깊이 파고 싶을 때, 내가 누구인지 헷갈릴 때
+- 한 줄:
+- 추천:
+- 링크: https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=3810444
+- 이미지: https://image.aladin.co.kr/product/381/4/cover500/1556438575_1.jpg
+
+## 에브리씽 에브리웨어 올 앳 원스
+- 종류: 영화
+- 만든 이: Daniel Kwan, Daniel Scheinert
+- 주제: 선택, 관계, 사랑, 자아
+- 이럴 때: 지난 선택을 돌아볼 때, 스스로 초라하게 느껴질 때, 사는 게 버거울 때
+- 한 줄:
+- 추천:
+- 링크: https://pedia.watcha.com/ko/contents/mO079w7
+- 이미지: https://upload.wikimedia.org/wikipedia/en/1/1e/Everything_Everywhere_All_at_Once.jpg
