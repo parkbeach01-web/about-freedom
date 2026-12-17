@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap");
 /* 어바웃 프리덤 라이프 코칭 페이지
    톤: 모던, 담백, 넓은 여백. 산세리프 한 가족(Pretendard)으로 위계를 만듦
    색: 밝은 오프화이트 / 먹색 / 새벽 바다의 짙은 남색 + 별빛 */
@@ -663,9 +662,6 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 @keyframes twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .85; } }
 @media (max-width: 640px) { .sky-stars .is-far { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sky-stars span { animation: none; opacity: .5; } }
-
-/* 제목 속 강조 단어: 고딕 사이에 한 단어만 바탕체 */
-.accent { font-family: "Gowun Batang", serif; font-style: normal; font-weight: 700; letter-spacing: -0.02em; }
 
 /* 미색 바탕의 옅은 종이 질감 (화면 전체 위에 아주 얇게) */
 body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: .07; mix-blend-mode: multiply;
