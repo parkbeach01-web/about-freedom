@@ -45,7 +45,7 @@
 .post-cta-kicker { font-size: 14px; font-weight: 600; color: var(--star); }
 .post-cta-text { margin: 8px 0 20px; font-size: 18px; }
 .post-cta .btn { background: var(--star); color: var(--accent-dark); }
-.post-cta .btn:hover { background: #F3D899; }
+.post-cta .btn:hover { background: #E6BB72; }
 .post-back { margin-top: 40px; font-size: 15px; }
 .post-back a { color: var(--muted); }
 
@@ -68,3 +68,4 @@
 @media (max-width: 480px) { .post-body img.book-thumb { width: 34px; height: 50px; } .post-body li:has(.book-thumbs) { gap: 10px; } }
 .book-thumb-empty { display: block; width: 40px; height: 58px; border-radius: 3px; background: var(--surface); border: 1px dashed var(--line); }
 @media (max-width: 480px) { .book-thumb-empty { width: 34px; height: 50px; } }
+.writing-lead:empty { display: none; }
