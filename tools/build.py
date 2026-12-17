@@ -70,7 +70,7 @@ PROGRAMS = [
     },
 ]
 
-NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("library", "서재", "/library/"), ("programs", "프로그램", "/programs/")]
+NAV = [("about", "소개", "/about/"), ("writing", "글", "/writing/"), ("library", "아카이빙", "/library/"), ("programs", "프로그램", "/programs/")]
 # 사색의 숲(/forest/)은 12-12 사용자 요청으로 메뉴에서 내림. 페이지는 남아 있음. 다시 올리려면 위 목록 끝에 ("forest", "사색의 숲", "/forest/") 추가
 
 BRAND_SVG = ('<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">'
@@ -291,7 +291,7 @@ def build_writing(posts):
 
     leads = {
         None: "나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.",
-        "essay": "읽는 분과 나누고 싶은 생각을 정리한 글입니다.",
+        "essay": "",
         "record": "그날 든 생각을 말로 털어놓고 받아 적은 기록입니다.",
     }
     for sel in [None, *CATS]:
@@ -444,7 +444,7 @@ def library_html():
       <div class="lib-row"><span class="lib-row-label">주제</span><div class="lib-chips">{chips("tag", topics, "is-topic")}</div></div>
       {f'<div class="lib-row"><span class="lib-row-label">이럴 때</span><div class="lib-chips">{chips("tag", moments, "is-moment")}</div></div>' if moments else ''}
       <div class="lib-row lib-tools">
-        <input type="search" id="lib-q" placeholder="제목이나 이름으로 찾기" aria-label="서재 검색">
+        <input type="search" id="lib-q" placeholder="제목이나 이름으로 찾기" aria-label="아카이빙 검색">
         <div class="lib-view" role="tablist" aria-label="보기 방식">
           <button type="button" class="is-on" data-view="list">목록</button><button type="button" data-view="map">연결 지도</button>
         </div>
