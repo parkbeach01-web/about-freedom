@@ -508,7 +508,8 @@ def build_pages(posts):
 
 def build_sitemap():
     """sitemap.xml과 robots.txt. 이용약관·개인정보처리방침은 직접 쓴 파일이라 여기서 더합니다."""
-    urls = sorted(set(SITEMAP + [("/terms.html", None), ("/privacy.html", None)]))
+    # "/"는 _redirects로 /about/에 이동하므로 뺌(홈을 다시 쓰면 이 거르기 삭제)
+    urls = sorted(set([x for x in SITEMAP if x[0] != "/"] + [("/terms.html", None), ("/privacy.html", None)]))
     rows = "\n".join(
         f"  <url><loc>{SITE}{u}</loc>{f'<lastmod>{d}</lastmod>' if d else ''}</url>" for u, d in urls)
     (ROOT / "sitemap.xml").write_text(
