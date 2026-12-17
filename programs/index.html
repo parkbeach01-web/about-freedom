@@ -50,7 +50,8 @@
     <div class="wrap">
       <p class="eyebrow">프로그램</p>
       <h1>제공하는 서비스와 프로그램</h1>
-      <p class="page-lead">지금 신청할 수 있는 프로그램과 준비 중인 프로그램입니다. 준비 중인 프로그램은 알림을 신청해 두시면 열릴 때 가장 먼저 연락드립니다.</p>
+      <p class="page-lead">지금 신청할 수 있는 프로그램입니다.</p>
+      <!-- 준비 중인 프로그램이 생기면 문장 복구: 지금 신청할 수 있는 프로그램과 준비 중인 프로그램입니다. 준비 중인 프로그램은 알림을 신청해 두시면 열릴 때 가장 먼저 연락드립니다. -->
     </div>
   </section>
 
@@ -64,17 +65,18 @@
           <p class="prog-meta">90분 · 회당 55,000원 · 서울 오프라인 / 온라인</p>
           <a class="btn" href="/programs/coaching/">자세히 보고 신청하기</a>
         </li>
-        <li class="prog-card is-soon" id="bookclub">
-          <span class="prog-status">준비 중</span>
+        <li class="prog-card is-open" id="bookclub">
+          <span class="prog-status">1회차 신청 중</span>
           <h3>독서모임</h3>
-          <p class="prog-desc">6개월 동안 깊이가 있는 고전 여섯 권을 함께 읽고, 각자의 삶에 비추어 이야기 나눕니다.</p>
-          <p class="prog-meta">진행자 포함 4명 · 6회 180,000원 · 장소 추후 안내</p>
-          <a class="text-link" href="/programs/bookclub/">자세히 보기 →</a>
+          <p class="prog-desc">한 달에 한 번, 나와 자유에 관한 고전 한 권을 함께 읽고 각자의 삶에 비추어 이야기 나눕니다. 회차마다 신청합니다.</p>
+          <p class="prog-meta">진행자 포함 4명 · 회당 30,000원 · 회차별 신청</p>
+          <a class="btn" href="/programs/bookclub/">자세히 보고 신청하기</a>
         </li>
       </ul>
     </div>
   </section>
 
+  <!-- 알림 신청 구역: 독서모임이 회차별 신청으로 열리면서 준비 중인 프로그램이 없어 숨김(2026-12-17). 다시 쓸 때 이 주석 줄과 구역 끝의 주석 닫는 줄을 지웁니다.
   <section class="notify" id="notify" aria-labelledby="notify-title">
     <div class="wrap apply-grid">
       <div class="apply-intro">
@@ -111,6 +113,7 @@
       </form>
     </div>
   </section>
+  -->
 </main>
 
 <footer class="site-footer">
@@ -130,6 +133,6 @@
   </div>
 </footer>
 
-<script src="/app.js?v=f352af9d" defer></script>
+<script src="/app.js?v=ad3147b9" defer></script>
 </body>
 </html>

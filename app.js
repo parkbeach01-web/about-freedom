@@ -22,6 +22,7 @@ const ENDPOINT = "https://script.google.com/macros/s/AKfycbw7o7JQjhFea9Zp4bNUuRP
 document.querySelectorAll("form.apply-form").forEach(function (form) {
   const isNotify = form.dataset.kind === "notify";
   const isReview = form.dataset.kind === "review";
+  const isBookclub = form.dataset.kind === "bookclub";
   const status = form.querySelector(".form-status");
   const button = form.querySelector('button[type="submit"]');
   const label = button.textContent;
@@ -35,6 +36,7 @@ document.querySelectorAll("form.apply-form").forEach(function (form) {
     concern: "지금 가장 큰 고민을 적어주세요.",
     mode: "희망 방식을 선택해 주세요.",
     callTime: "통화 가능한 시간대를 적어주세요.",
+    motive: "신청 동기를 간단히 적어 주세요.",
     interest: "관심 있는 프로그램을 하나 이상 골라 주세요.",
     consent: isReview ? "게재에 동의해 주셔야 후기를 보낼 수 있습니다." : "개인정보 수집과 이용에 동의해 주셔야 신청할 수 있습니다.",
     before: "코칭을 받기 전의 고민을 적어주세요.",
@@ -86,6 +88,14 @@ document.querySelectorAll("form.apply-form").forEach(function (form) {
       if (mode) data.append("mode", mode.value);
       if (form.elements.namedItem("callTime")) data.append("callTime", form.elements.namedItem("callTime").value);
       data.append("consent", form.elements.namedItem("consent").checked ? "동의" : "");
+    } else if (isBookclub) {
+      // 독서모임 회차별 신청: 기존 신청 시트의 고민 칸에 회차와 신청 동기를 적음
+      const f = form.elements;
+      data.append("name", f.namedItem("name").value);
+      data.append("phone", f.namedItem("phone").value);
+      data.append("concern", "[독서모임 신청] " + f.namedItem("session").value + "\n신청 동기: " + f.namedItem("motive").value);
+      data.append("callTime", f.namedItem("callTime").value);
+      data.append("consent", f.namedItem("consent").checked ? "동의" : "");
     } else {
       for (const [k, v] of new FormData(form)) if (k !== "website") data.append(k, v);
     }
@@ -100,6 +110,8 @@ document.querySelectorAll("form.apply-form").forEach(function (form) {
       form.reset();
       setStatus(isReview
         ? "후기를 받았습니다. 시간 내어 적어 주셔서 고맙습니다."
+        : isBookclub
+        ? "신청을 받았습니다. 신청 동기를 읽고 결과를 적어주신 번호로 문자 드리겠습니다."
         : isNotify
         ? "알림 신청을 받았습니다. 일정이 정해지면 적어주신 번호로 문자 드리겠습니다."
         : "신청서를 받았습니다. 읽어 보고 적어주신 번호로 직접 문자 드리겠습니다.", "ok");

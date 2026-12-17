@@ -63,10 +63,10 @@ PROGRAMS = [
         "href": "/programs/#notify", "cta": "열리면 알림 받기",
     },
     {
-        "id": "bookclub", "name": "독서모임", "status": "soon", "label": "준비 중",
-        "desc": "6개월 동안 깊이가 있는 고전 여섯 권을 함께 읽고, 각자의 삶에 비추어 이야기 나눕니다.",
-        "meta": "진행자 포함 4명 · 6회 180,000원 · 장소 추후 안내",
-        "href": "/programs/bookclub/", "cta": "자세히 보기",
+        "id": "bookclub", "name": "독서모임", "status": "open", "label": "1회차 신청 중",
+        "desc": "한 달에 한 번, 나와 자유에 관한 고전 한 권을 함께 읽고 각자의 삶에 비추어 이야기 나눕니다. 회차마다 신청합니다.",
+        "meta": "진행자 포함 4명 · 회당 30,000원 · 회차별 신청",
+        "href": "/programs/bookclub/", "cta": "자세히 보고 신청하기",
     },
 ]
 
