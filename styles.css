@@ -775,3 +775,5 @@ h3, .toc-title, .flow strong, .feature-cards strong, .outcome-list li, .faq-list
   .timeline { grid-template-columns: 1fr; gap: 24px; }
   .tl-time { font-size: 26px; }
 }
+
+.hero-figure img[src*="bookclub-hero"] { object-position: center; }
