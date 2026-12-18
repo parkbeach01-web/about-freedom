@@ -280,7 +280,7 @@ def post_items(posts):
     items = "\n".join(
         f"""      <li class="post-item">
         <a href="/writing/{p['slug']}/">
-          <span class="post-meta"><time datetime="{p['date']}">{fmt_date(p['date'])}</time> · {CATS[p['category']]}</span>
+          <span class="post-meta"><time datetime="{p['date']}">{fmt_date(p['date'])}</time></span>
           <h3>{html.escape(p['title'])}</h3>
           {f'<p>{html.escape(p["summary"])}</p>' if p.get("summary") else ''}
         </a>
@@ -304,7 +304,7 @@ def build_writing(posts):
     for p in posts:
         body = f"""  <article class="post wrap-narrow">
     <header class="post-head">
-      <p class="post-kicker"><a href="/writing/">글</a> · {CATS[p['category']]}</p>
+      <p class="post-kicker"><a href="/writing/">글</a></p>
       <h1>{html.escape(p['title'])}</h1>
       <p class="post-date"><time datetime="{p['date']}">{fmt_date(p['date'])}</time> · 박규진</p>
     </header>
