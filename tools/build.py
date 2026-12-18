@@ -146,6 +146,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="naver-site-verification" content="111ff857278054283662b13c5b281bb0970d3cfc">
 <meta name="viewport" content="{viewport}">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">{robots}
