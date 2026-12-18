@@ -30,7 +30,13 @@
     filters.querySelectorAll("[data-kind]").forEach(b => b.classList.toggle("is-on", b.dataset.kind === kind));
     filters.querySelectorAll(".lib-chip[data-tag]").forEach(b => b.classList.toggle("is-on", b.dataset.tag === tag));
     const parts = [kind, tag && `#${tag}`, term && `“${q.value.trim()}”`].filter(Boolean);
-    state.innerHTML = parts.length ? `${parts.join(" · ")} — ${n}개 <button type="button" id="lib-reset">모두 보기</button>` : `모두 ${n}개`;
+    // 검색어가 그대로 HTML로 들어가지 않도록 글자로만 넣음
+    state.textContent = parts.length ? `${parts.join(" · ")} — ${n}개 ` : `모두 ${n}개`;
+    if (parts.length) {
+      const reset = document.createElement("button");
+      reset.type = "button"; reset.id = "lib-reset"; reset.textContent = "모두 보기";
+      state.appendChild(reset);
+    }
     const want = tag ? `#${encodeURIComponent(tag)}` : "";
     if (location.hash !== want && !/^#i\d+$/.test(location.hash)) history.replaceState(null, "", want || location.pathname);
     if (graph) graph.highlight();
