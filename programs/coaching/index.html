@@ -91,48 +91,59 @@
         </div>
       </div>
       <figure class="wc-venn">
-        <svg viewBox="0 0 760 660" role="img" aria-labelledby="wc-venn-desc">
+        <svg viewBox="50 10 720 680" role="img" aria-labelledby="wc-venn-desc">
           <desc id="wc-venn-desc">상담은 마음의 어려움과 회복, 컨설팅은 정답이 있는 문제의 해결책, 코칭은 스스로 답을 찾고 실행하는 일을 다룹니다. 상담과 컨설팅은 특정 분야의 전문가가 돕는다는 점, 상담과 코칭은 깊은 대화와 경청, 컨설팅과 코칭은 목표와 실행 계획을 함께 다룹니다. 셋 모두 나의 문제를 함께 다룹니다.</desc>
-          <circle cx="270" cy="250" r="210" class="v-c v-c1"/>
-          <circle cx="490" cy="250" r="210" class="v-c v-c2"/>
-          <circle cx="380" cy="430" r="210" class="v-c v-c3"/>
-          <circle cx="270" cy="250" r="210" class="v-line"/>
-          <circle cx="490" cy="250" r="210" class="v-line"/>
+          <g class="v-fill">
+            <circle cx="300" cy="250" r="225" class="v-c1"/>
+            <circle cx="520" cy="250" r="225" class="v-c2"/>
+            <circle cx="410" cy="445" r="225" class="v-c3"/>
+          </g>
+          <g class="v-ring">
+            <circle cx="300" cy="250" r="225"/>
+            <circle cx="520" cy="250" r="225"/>
+            <circle cx="410" cy="445" r="225"/>
+          </g>
           <g class="v-t">
-            <text x="165" y="185" class="v-name">상담</text>
-            <text x="165" y="222">마음의 어려움과</text>
-            <text x="165" y="250">회복</text>
-            <text x="600" y="185" class="v-name">컨설팅</text>
-            <text x="600" y="222">정답이 있는 문제의</text>
-            <text x="600" y="250">해결책</text>
-            <text x="380" y="120" class="v-sub">특정 분야의</text>
-            <text x="380" y="146" class="v-sub">전문가가 도움</text>
+            <text x="190" y="196" class="v-name">상담</text>
+            <text x="190" y="232">마음의 어려움과</text>
+            <text x="190" y="258">회복</text>
+            <text x="630" y="196" class="v-name">컨설팅</text>
+            <text x="630" y="232">정답이 있는 문제의</text>
+            <text x="630" y="258">해결책</text>
+            <text x="410" y="118" class="v-sub">특정 분야의</text>
+            <text x="410" y="143" class="v-sub">전문가가 도움</text>
           </g>
           <g class="v-t v-on">
-            <text x="380" y="545" class="v-name">코칭</text>
-            <text x="380" y="582">스스로 답을 찾고 실행</text>
-            <text x="262" y="392" class="v-sub">깊은 대화와</text>
-            <text x="262" y="418" class="v-sub">경청</text>
-            <text x="498" y="392" class="v-sub">목표와</text>
-            <text x="498" y="418" class="v-sub">실행 계획</text>
-            <text x="380" y="296" class="v-sub v-mid">나의 문제를</text>
-            <text x="380" y="322" class="v-sub v-mid">함께 다룸</text>
+            <text x="410" y="572" class="v-name">코칭</text>
+            <text x="410" y="608">스스로 답을 찾고 실행</text>
+            <text x="286" y="410" class="v-sub">깊은 대화와</text>
+            <text x="286" y="435" class="v-sub">경청</text>
+            <text x="534" y="410" class="v-sub">목표와</text>
+            <text x="534" y="435" class="v-sub">실행 계획</text>
+            <path class="v-star" d="M410 262Q410 280 427 280Q410 280 410 298Q410 280 393 280Q410 280 410 262Z"/>
+            <text x="410" y="328" class="v-sub v-mid">나의 문제를</text>
+            <text x="410" y="353" class="v-sub v-mid">함께 다룸</text>
           </g>
         </svg>
       </figure>
       <style>
-        .wc-venn { margin: clamp(32px, 5vw, 56px) auto 0; max-width: 760px; }
-        .wc-venn svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
-        .wc-venn .v-c { stroke: none; }
-        .wc-venn .v-c1, .wc-venn .v-c2 { fill: #E6DCC8; fill-opacity: .7; }
-        .wc-venn .v-c3 { fill: #24365C; fill-opacity: .94; }
-        .wc-venn .v-line { fill: none; stroke: #F5EFE4; stroke-opacity: .55; stroke-width: 1.5; stroke-dasharray: 4 6; }
-        .wc-venn .v-t text { text-anchor: middle; font-size: 21px; fill: var(--muted); }
-        .wc-venn .v-t .v-name { font-size: 30px; font-weight: 700; fill: var(--ink); }
-        .wc-venn .v-t .v-sub { font-size: 20px; font-weight: 600; fill: var(--ink); }
+        .wc-venn { margin: clamp(24px, 4vw, 48px) auto 0; max-width: 900px; }
+        .wc-venn svg { display: block; width: 100%; height: auto; font-family: var(--sans); overflow: visible; }
+                .wc-venn .v-c1 { fill: #DFC79C; fill-opacity: .5; }
+        .wc-venn .v-c2 { fill: #AEBBD3; fill-opacity: .42; }
+        .wc-venn .v-c3 { fill: #24365C; fill-opacity: .9; }
+        .wc-venn .v-ring circle { fill: none; stroke: #24365C; stroke-opacity: .28; stroke-width: 1.2; }
+        .wc-venn .v-t text { text-anchor: middle; font-size: 18px; letter-spacing: -0.01em; fill: #4A4F63; }
+        .wc-venn .v-t .v-name { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; fill: #1E2236; }
+        .wc-venn .v-t .v-sub { font-size: 18px; font-weight: 600; fill: #1E2236; }
         .wc-venn .v-on text, .wc-venn .v-on .v-name, .wc-venn .v-on .v-sub { fill: #F5EFE4; }
-        .wc-venn .v-on .v-mid { fill: #D9A24E; }
-        @media (max-width: 640px) { .wc-venn .v-t text { font-size: 23px; } .wc-venn .v-t .v-name { font-size: 32px; } .wc-venn .v-t .v-sub { font-size: 22px; } }
+        .wc-venn .v-on text:not(.v-name):not(.v-sub) { fill: #C9CEDA; }
+        .wc-venn .v-on .v-mid { fill: #E3B566; }
+        .wc-venn .v-star { fill: #E3B566; }
+        @media (max-width: 640px) {
+          .wc-venn { margin-left: calc(var(--gutter) * -0.6); margin-right: calc(var(--gutter) * -0.6); }
+          .wc-venn .v-t text { font-size: 21px; } .wc-venn .v-t .v-name { font-size: 32px; } .wc-venn .v-t .v-sub { font-size: 21px; }
+        }
       </style>
     </div>
   </section>
