@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="#C99A3B"/>
-  <path d="M4.5 23.5q2.875-2.6 5.75 0t5.75 0t5.75 0t5.75 0" stroke="#1C2B4F" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M7.4 28.8q2.875-2.6 5.75 0t5.75 0t5.75 0" stroke="#1C2B4F" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><mask id="e1"><rect width="64" height="64" fill="white"></rect><path d="M32 8.0A14.399999999999999 14.399999999999999 0 0 0 44.0 20A14.399999999999999 14.399999999999999 0 0 0 32 32.0A14.399999999999999 14.399999999999999 0 0 0 20.0 20A14.399999999999999 14.399999999999999 0 0 0 32 8.0Z" fill="black"></path><path d="M-10 42a8.5 8.5 0 0 1 12 0a8.5 8.5 0 0 0 12 0a8.5 8.5 0 0 1 12 0a8.5 8.5 0 0 0 12 0a8.5 8.5 0 0 1 12 0a8.5 8.5 0 0 0 12 0a8.5 8.5 0 0 1 12 0" stroke="black" stroke-width="3.6" fill="none"></path><path d="M-10 51a8.5 8.5 0 0 1 12 0a8.5 8.5 0 0 0 12 0a8.5 8.5 0 0 1 12 0a8.5 8.5 0 0 0 12 0a8.5 8.5 0 0 1 12 0a8.5 8.5 0 0 0 12 0a8.5 8.5 0 0 1 12 0" stroke="black" stroke-width="3.6" fill="none"></path></mask></defs><circle cx="32" cy="32" r="30" fill="#24365C" mask="url(#e1)"></circle></svg>
