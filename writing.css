@@ -8,11 +8,12 @@
 .post-kicker a { color: inherit; text-decoration: none; }
 
 /* 목록 */
-/* 12-18: 제목·소개 없이 목록이 바로 시작. 위 여백은 글 페이지(.post)와 비슷하게 */
-.writing-list { padding-top: clamp(48px, 7vw, 88px); padding-bottom: var(--section); }
+/* 12-18: 제목·소개 없이 목록이 바로 시작. 위 여백은 헤더 바로 아래 숨 쉴 만큼만 */
+.writing-list { padding-top: clamp(24px, 4vw, 48px); padding-bottom: var(--section); }
 .writing-list .post-list, .writing-list .post-empty { max-width: 720px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.post-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.post-list { list-style: none; margin: 0; padding: 0; }
+/* 헤더 밑줄과 겹쳐 보이지 않게 목록 맨 위 선은 없앰 */
 .post-item { border-bottom: 1px solid var(--line); }
 .post-item a { display: block; padding: 28px 0; color: var(--ink); text-decoration: none; }
 
