@@ -59,24 +59,24 @@ og_image: /images/coach3.jpg
           <g class="v-line-in" clip-path="url(#vk3)"><circle cx="300" cy="250" r="225"/><circle cx="520" cy="250" r="225"/></g>
           <g class="v-t">
             <text x="190" y="196" class="v-name">상담</text>
-            <text x="190" y="232">마음의 어려움과</text>
-            <text x="190" y="258">회복</text>
+            <text x="190" y="232" class="v-l1">마음의 어려움과</text>
+            <text x="190" y="258" class="v-l2">회복</text>
             <text x="630" y="196" class="v-name">컨설팅</text>
-            <text x="630" y="232">정답이 있는 문제의</text>
-            <text x="630" y="258">해결책</text>
-            <text x="410" y="150" class="v-sub">특정 분야의</text>
-            <text x="410" y="176" class="v-sub">전문가가 도움</text>
+            <text x="630" y="232" class="v-l1">정답이 있는 문제의</text>
+            <text x="630" y="258" class="v-l2">해결책</text>
+            <text x="410" y="150" class="v-sub v-l1">특정 분야의</text>
+            <text x="410" y="176" class="v-sub v-l2">전문가가 도움</text>
           </g>
           <g class="v-t v-on">
             <text x="410" y="548" class="v-name">코칭</text>
-            <text x="410" y="584" class="v-desc">스스로 답을 찾고</text><text x="410" y="609" class="v-desc">실행할 수 있도록 동행합니다</text>
-            <text x="270" y="384" class="v-sub">깊은 대화와</text>
-            <text x="270" y="409" class="v-sub">경청</text>
-            <text x="550" y="384" class="v-sub">목표와</text>
-            <text x="550" y="409" class="v-sub">실행 계획</text>
+            <text x="410" y="584" class="v-desc v-l1">스스로 답을 찾고</text><text x="410" y="609" class="v-desc v-l2">실행할 수 있도록 동행합니다</text>
+            <text x="270" y="384" class="v-sub v-l1">깊은 대화와</text>
+            <text x="270" y="409" class="v-sub v-l2">경청</text>
+            <text x="550" y="384" class="v-sub v-l1">목표와</text>
+            <text x="550" y="409" class="v-sub v-l2">실행 계획</text>
             <path class="v-star" d="M410 262Q410 280 427 280Q410 280 410 298Q410 280 393 280Q410 280 410 262Z"/>
-            <text x="410" y="328" class="v-sub v-mid">나의 고민과</text>
-            <text x="410" y="353" class="v-sub v-mid">문제를 함께 다룸</text>
+            <text x="410" y="328" class="v-sub v-mid v-l1">나의 고민과</text>
+            <text x="410" y="353" class="v-sub v-mid v-l2">문제를 함께 다룸</text>
           </g>
         </svg>
       </figure>
@@ -95,8 +95,9 @@ og_image: /images/coach3.jpg
         .wc-venn .v-on .v-mid { fill: #E3B566; font-weight: 700; }
         .wc-venn .v-star { fill: #E3B566; }
         @media (max-width: 640px) {
-          .wc-venn { margin-left: calc(var(--gutter) * -0.6); margin-right: calc(var(--gutter) * -0.6); }
-          .wc-venn .v-t text { font-size: 21px; } .wc-venn .v-t .v-name { font-size: 32px; } .wc-venn .v-t .v-sub { font-size: 21px; }
+          .wc-venn { margin-left: calc(var(--gutter) * -1); margin-right: calc(var(--gutter) * -1); }
+          .wc-venn .v-t text { font-size: 23px; } .wc-venn .v-t .v-name { font-size: 34px; } .wc-venn .v-t .v-sub { font-size: 23px; }
+          .wc-venn .v-l1 { transform: translateY(-1.5px); } .wc-venn .v-l2 { transform: translateY(1.5px); }
           .wc-venn .v-line circle, .wc-venn .v-line-in circle { stroke-width: 2.2; }
         }
       </style>
@@ -206,7 +207,7 @@ og_image: /images/coach3.jpg
         </details>
         <details>
           <summary>온라인으로도 받을 수 있나요?</summary>
-          <p>네. 직접 오기 어려우시면 Google Meet로 진행하며, 비용은 같습니다.</p>
+          <p>네. 직접 오기 어려우시면 Google Meet으로 진행하며, 비용은 같습니다.</p>
         </details>
         <details>
           <summary>코칭 내용은 비밀이 보장되나요?</summary>
