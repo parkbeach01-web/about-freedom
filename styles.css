@@ -779,3 +779,6 @@ h3, .toc-title, .flow strong, .feature-cards strong, .outcome-list li, .faq-list
 .hero-figure img[src*="bookclub-hero"] { object-position: center; }
 
 .apply-note { margin-top: 12px; font-weight: 600; color: var(--accent); }
+
+/* 사진 없는 히어로는 한 단으로 */
+.hero-grid:not(:has(.hero-figure)) { grid-template-columns: 1fr; }
