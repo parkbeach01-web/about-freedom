@@ -5,7 +5,7 @@
 1) src/pages/*.html (머리말 + 본문 조각)  → 공통 머리글·바닥글을 붙여 각 주소에 index.html 생성
    home → /, about → /about/, programs → /programs/, coaching → /programs/coaching/
    library → /library/ (서재 목록은 src/library.md 한 파일만 고치면 됩니다)
-2) posts/*.md (머리말 + 마크다운)          → /writing/ 목록, /writing/essay/, /writing/record/, /writing/<slug>/
+2) posts/*.md (머리말 + 마크다운)          → /writing/ 목록(에세이·오늘의 기록 한 목록), /writing/<slug>/
 
 posts/ 머리말 예시:
 ---
@@ -304,7 +304,7 @@ def build_writing(posts):
     for p in posts:
         body = f"""  <article class="post wrap-narrow">
     <header class="post-head">
-      <p class="post-kicker"><a href="/writing/">글</a> · <a href="/writing/{p['category']}/">{CATS[p['category']]}</a></p>
+      <p class="post-kicker"><a href="/writing/">글</a> · {CATS[p['category']]}</p>
       <h1>{html.escape(p['title'])}</h1>
       <p class="post-date"><time datetime="{p['date']}">{fmt_date(p['date'])}</time> · 박규진</p>
     </header>
@@ -321,30 +321,21 @@ def build_writing(posts):
                  og_image=p.get("og_image"), url=f"/writing/{p['slug']}/", og_type="article", lastmod=p["date"]),
             encoding="utf-8")
 
-    leads = {
-        None: "나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.",
-        "essay": "",
-        "record": "그날 든 생각을 말로 털어놓고 받아 적은 기록입니다.",
-    }
-    for sel in [None, *CATS]:
-        # '전체' 탭 없음(12-09 사용자 요청): /writing/ 첫 화면은 에세이 목록
-        cur = sel or "essay"
-        shown = [p for p in posts if p["category"] == cur]
-        tabs = [("essay", "에세이", "/writing/essay/"), ("record", "오늘의 기록", "/writing/record/")]
-        tab_html = "".join(
-            f'<a href="{href}"{" aria-current=\"page\"" if key == cur else ""}>{label}</a>' for key, label, href in tabs)
-        # 목록은 다른 페이지처럼 왼쪽 정렬 넓은 틀(wrap) 안에, 읽기 좋은 폭으로 둡니다. 글 본문만 가운데 좁은 단
+    # 12-18 사용자 요청: 에세이·오늘의 기록 탭을 나누지 않고 한 목록(날짜순)으로 보여 줌.
+    # 옛 /writing/essay/·/writing/record/ 주소는 _redirects로 /writing/에 보냄
+    # 목록은 다른 페이지처럼 왼쪽 정렬 넓은 틀(wrap) 안에, 읽기 좋은 폭으로 둡니다. 글 본문만 가운데 좁은 단
+    for sel in [None]:
+        shown = posts
         body = f"""  <section class="wrap writing-hero">
     <h1>글</h1>
-    <p class="writing-lead">{leads[cur]}</p>
-    <nav class="writing-tabs" aria-label="글 분류">{tab_html}</nav>
+    <p class="writing-lead">나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.</p>
   </section>
   <section class="wrap writing-list">
 {post_items(shown)}
   </section>"""
-        out = OUT if sel is None else OUT / sel
+        out = OUT
         out.mkdir(exist_ok=True)
-        title = "글" if sel is None else CATS[sel]
+        title = "글"
         latest = shown[0]["date"] if shown else None
         (out / "index.html").write_text(
             page(f"{title} | 박규진, About Freedom", "박규진이 자유롭게 살아가는 것에 대해 쓴 에세이와 기록", body, "writing", css,
