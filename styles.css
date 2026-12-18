@@ -738,3 +738,6 @@ h3, .toc-title, .flow strong, .feature-cards strong, .outcome-list li, .faq-list
 .letter-body blockquote, .vision-body .vision-ambition, .price-main strong, .qcard-key { letter-spacing: -0.045em; }
 .concerns-list li, .header-nav, .nav-cta, .btn { letter-spacing: -0.03em; }
 .eyebrow { letter-spacing: 0.04em; }
+/* 어두운 비전 구역 본문은 크림색 유지 */
+.vision-body p { color: rgba(245, 239, 228, .86); }
+.vision-body .vision-ambition { color: #fff; }
