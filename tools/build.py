@@ -487,7 +487,6 @@ def library_html():
     for it in items:
         tags = "".join(f'<button type="button" class="lib-tag is-topic" data-tag="{html.escape(t)}">#{html.escape(t)}</button>' for t in it["topics"])
         tags += "".join(f'<button type="button" class="lib-tag is-moment" data-tag="{html.escape(t)}">{html.escape(t)}</button>' for t in it["moments"])
-        rel = "".join(f'<a href="#{by_title[t]["id"]}" data-goto="{by_title[t]["id"]}">{html.escape(t)}</a>' for t in it["related"])
         img = it.get("img", "")
         if img and not img.startswith(("http://", "https://", "/")):
             if not (ROOT / "images" / "library" / img).exists():
@@ -507,7 +506,6 @@ def library_html():
         {f'<p class="lib-for"><span>이런 분께</span>{html.escape(it["for"])}</p>' if it.get('for') else ''}
         {f'<div class="lib-tags">{tags}</div>' if tags else ''}
         {link_btn(it.get("url", ""))}
-        {f'<p class="lib-rel"><span>관련 콘텐츠</span>{rel}</p>' if rel else ''}
       </li>""")
     data = json.dumps([{k: it[k] for k in ("id", "title", "kind", "topics", "moments", "links")} for it in items], ensure_ascii=False).replace("</", "<\\/")
     return f"""{filt}
