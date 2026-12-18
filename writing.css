@@ -69,3 +69,12 @@
 .book-thumb-empty { display: block; width: 40px; height: 58px; border-radius: 3px; background: var(--surface); border: 1px dashed var(--line); }
 @media (max-width: 480px) { .book-thumb-empty { width: 34px; height: 50px; } }
 .writing-lead:empty { display: none; }
+
+/* 글자 체계 B */
+.post-head h1 { font-size: clamp(31px, 3.4vw, 44px); line-height: 1.25; }
+.post-body { font-size: var(--fs-body); line-height: 1.85; }
+.post-body h2 { font-size: clamp(20px, 1.8vw, 24px); }
+.post-body h3 { font-size: 20px; }
+.post-item h3 { font-weight: 600; }
+.post-head h1 { letter-spacing: -0.055em; }
+.post-body { letter-spacing: -0.03em; }
