@@ -755,3 +755,6 @@ h3, .toc-title, .flow strong, .feature-cards strong, .outcome-list li, .faq-list
 .letter-path li strong { display: block; font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
 .letter-path li p { margin: 0; font-size: 15.5px; line-height: 1.75; color: var(--body); }
 @media (max-width: 760px) { .letter-path li strong { font-size: 15px; } .letter-path li p { font-size: 14.5px; } }
+.letter-path li > span { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.letter-path .path-logo { display: block; width: auto; height: 13px; opacity: .9; }
+.letter-path .path-logo[src*="newteamz"] { height: 26px; }
