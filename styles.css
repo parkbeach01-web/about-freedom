@@ -741,3 +741,14 @@ h3, .toc-title, .flow strong, .feature-cards strong, .outcome-list li, .faq-list
 /* 어두운 비전 구역 본문은 크림색 유지 */
 .vision-body p { color: rgba(245, 239, 228, .86); }
 .vision-body .vision-ambition { color: #fff; }
+/* 소개 편지: 본문 한 단계 작게, 경력은 편지 아래 '걸어온 길' 목록으로 (2026-12-18) */
+.letter-body p { font-size: 17px; line-height: 1.85; }
+.letter-body blockquote { margin: 1.8em 0; }
+.letter-path { margin-top: 3em; padding-top: 28px; border-top: 1px solid var(--line); }
+.letter-path h3 { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); margin-bottom: 14px; }
+.letter-path ul { list-style: none; margin: 0; padding: 0; }
+.letter-path li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.7; color: var(--body); }
+.letter-path li span { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+@media (max-width: 760px) { .letter-path li { grid-template-columns: 52px 1fr; gap: 12px; font-size: 15px; } }
+.letter-body .signature img { display: block; width: 160px; height: auto; margin-top: 4px; }
+@media (max-width: 760px) { .letter-body .signature img { width: 136px; } }
