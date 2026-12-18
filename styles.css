@@ -660,8 +660,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .sky-stars { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .sky-stars span { position: absolute; border-radius: 50%; background: #fff;
   box-shadow: 0 0 6px 1px rgba(255, 244, 214, .55); opacity: .2;
-  animation: twinkle 7s ease-in-out infinite; }
-@keyframes twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .85; } }
+  animation: twinkle 3s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .1; transform: scale(.8); } 45% { opacity: 1; transform: scale(1.15); } 60% { opacity: .55; transform: scale(1); } }
 @media (max-width: 640px) { .sky-stars .is-far { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sky-stars span { animation: none; opacity: .5; } }
 

@@ -214,13 +214,14 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
 (function () {
   const skies = document.querySelectorAll(".home-hero, .vision");
   if (!skies.length) return;
-  // 하늘 쪽(위 45%)에 고르게 흩어진 자리. [가로%, 세로%, 크기px, 주기s, 시작 지연s]
-  const STARS = [
-    [6, 8, 2, 6.5, 0], [14, 26, 1.5, 7.8, 2.1], [23, 12, 2.5, 5.6, 3.4], [31, 34, 1.5, 8.4, 1.2],
-    [42, 6, 2, 7.1, 4.6], [51, 22, 1.5, 6.2, 0.8], [58, 40, 2, 9.0, 2.9], [66, 10, 3, 6.8, 5.2],
-    [73, 30, 1.5, 7.5, 1.7], [81, 16, 2, 5.9, 3.9], [88, 36, 1.5, 8.1, 0.4], [94, 7, 2.5, 6.4, 2.5],
-    [37, 18, 1.5, 7.3, 6.1], [19, 42, 2, 8.7, 4.2]
-  ];
+  // 하늘 쪽(위 55%)에 흩어진 별 42개. 매번 같은 자리에 오도록 고정 난수 사용.
+  // [가로%, 세로%, 크기px, 주기s, 시작 지연s]
+  let seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  const STARS = [];
+  for (let i = 0; i < 42; i++) {
+    STARS.push([2 + rnd() * 96, 2 + rnd() * 53, 1.2 + rnd() * 1.8, 2.2 + rnd() * 2.6, rnd() * 4.8]);
+  }
   skies.forEach(function (sky) {
     const layer = document.createElement("div");
     layer.className = "sky-stars";
@@ -232,7 +233,7 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
       star.style.width = star.style.height = s[2] + "px";
       star.style.animationDuration = s[3] + "s";
       star.style.animationDelay = "-" + s[4] + "s";
-      if (i % 2) star.className = "is-far"; // 휴대폰에서는 절반만
+      if (i % 3 === 2) star.className = "is-far"; // 휴대폰에서는 3분의 2만
       layer.appendChild(star);
     });
     sky.classList.add("has-stars");
