@@ -326,11 +326,9 @@ def build_writing(posts):
     # 목록은 다른 페이지처럼 왼쪽 정렬 넓은 틀(wrap) 안에, 읽기 좋은 폭으로 둡니다. 글 본문만 가운데 좁은 단
     for sel in [None]:
         shown = posts
-        body = f"""  <section class="wrap writing-hero">
-    <h1>글</h1>
-    <p class="writing-lead">나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.</p>
-  </section>
-  <section class="wrap writing-list">
+        # 12-18 사용자 요청: 제목·소개 문장 없이 목록이 바로 보이게. h1은 화면에선 숨기고 검색·낭독기용으로만 둠
+        body = f"""  <section class="wrap writing-list">
+    <h1 class="sr-only">글</h1>
 {post_items(shown)}
   </section>"""
         out = OUT
