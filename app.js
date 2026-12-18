@@ -231,7 +231,7 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
       star.style.left = s[0] + "%";
       star.style.top = s[1] + "%";
       star.style.width = star.style.height = s[2] + "px";
-      star.style.animationDuration = s[3] + "s";
+      star.style.animationDuration = (s[3] * 1.5).toFixed(2) + "s";
       star.style.animationDelay = "-" + s[4] + "s";
       if (i % 3 === 2) star.className = "is-far"; // 휴대폰에서는 3분의 2만
       layer.appendChild(star);
