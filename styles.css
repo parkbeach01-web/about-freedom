@@ -730,3 +730,11 @@ main { counter-reset: eyebrow; }
 /* 신청 버튼: 금색 바탕, 남색 글자 */
 .nav-cta { background: var(--star); color: var(--ink); }
 .nav-cta:hover { background: #E6BB72; color: var(--ink); }
+/* 자간 좁게(2026-12-18 규진 선택): 제목 -5.5%, 본문 -3% */
+body { letter-spacing: -0.03em; }
+h1, .hero h1, .page-hero h1, .home-hero h1 { letter-spacing: -0.055em; }
+h2 { letter-spacing: -0.05em; }
+h3, .toc-title, .flow strong, .feature-cards strong, .outcome-list li, .faq-list summary, .qcard-back .qcard-q { letter-spacing: -0.04em; }
+.letter-body blockquote, .vision-body .vision-ambition, .price-main strong, .qcard-key { letter-spacing: -0.045em; }
+.concerns-list li, .header-nav, .nav-cta, .btn { letter-spacing: -0.03em; }
+.eyebrow { letter-spacing: 0.04em; }
