@@ -659,9 +659,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .has-stars { position: relative; isolation: isolate; }
 .sky-stars { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .sky-stars span { position: absolute; border-radius: 50%; background: #fff;
-  box-shadow: 0 0 6px 1px rgba(255, 244, 214, .55); opacity: .2;
-  animation: twinkle 7s ease-in-out infinite; }
-@keyframes twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .85; } }
+  box-shadow: 0 0 8px 2px rgba(255, 244, 214, .7), 0 0 18px 4px rgba(255, 236, 190, .35); opacity: .2;
+  animation: twinkle 4.5s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .1; transform: scale(.8); } 45% { opacity: 1; transform: scale(1.4); } 60% { opacity: .6; transform: scale(1.05); } }
 @media (max-width: 640px) { .sky-stars .is-far { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sky-stars span { animation: none; opacity: .5; } }
 
@@ -687,3 +687,68 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-eve
 .vision-mark svg { display: none; }
 .vision-mark::before { content: ""; display: block; width: 72px; height: 72px; background: url(/images/logo-mark-on-dark.svg) center / contain no-repeat; }
 @media (max-width: 860px) { .vision-mark::before { width: 64px; height: 64px; } }
+
+/* 글자 체계 B '여백과 대비' (2026-12-18 규진 선택, 디자인 시스템 토큰과 같음)
+   단계 1.333배: 54 · 44 · 36 · 22 · 20 · 18 · 14 · 13. 제목 600, 본문 18/1.8, 본문 폭 34em, 섹션 사이 160 */
+:root {
+  --ink: #24365C;
+  --accent: #24365C;
+  --accent-dark: #1B2A48;
+  --body: #2B3A5C;
+  --muted: #4A5468;
+  --line: #E4DCCD;
+  --star-deep: #8A5E17;
+  --section: clamp(96px, 11vw, 160px);
+  --h1-page: clamp(35px, 4.2vw, 54px);
+  --fs-h2: clamp(27px, 2.7vw, 36px);
+  --fs-h3: clamp(20px, 1.6vw, 22px);
+  --fs-lead: clamp(18px, 1.5vw, 20px);
+  --fs-body: 18px;
+  --measure: 34em;
+}
+@media (max-width: 760px) { :root { --fs-body: 17px; } }
+h1, h2, h3 { font-weight: 600; }
+h1 { line-height: 1.2; letter-spacing: -0.045em; }
+h2 { font-size: var(--fs-h2); line-height: 1.3; letter-spacing: -0.04em; }
+h3 { font-size: var(--fs-h3); line-height: 1.45; letter-spacing: -0.025em; }
+.hero h1, .page-hero h1 { font-size: var(--h1-page); line-height: 1.2; }
+@media (max-width: 760px) { .hero h1 { font-size: var(--h1-page); } }
+.hero-lead, .page-lead, .home-lead { font-size: var(--fs-lead); line-height: 1.65; }
+.letter-body p, .view-body p, .wc-lead, .brand-body p, .vision-body p, .faq-list details p {
+  font-size: var(--fs-body); line-height: 1.8; color: var(--body); max-width: var(--measure);
+}
+.letter-body { max-width: var(--measure); }
+.letter-body blockquote { font-size: clamp(22px, 2vw, 26px); font-weight: 600; letter-spacing: -0.03em; }
+.vision-body .vision-ambition { font-weight: 600; font-size: var(--fs-lead); }
+/* 섹션 라벨: 번호 + 가는 선 + 이름 */
+main { counter-reset: eyebrow; }
+.eyebrow { counter-increment: eyebrow; display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 18px; }
+.eyebrow::before { content: counter(eyebrow, decimal-leading-zero); font-variant-numeric: tabular-nums; padding-right: 40px; background: linear-gradient(currentColor, currentColor) right center / 28px 1px no-repeat; opacity: .9; }
+.contents .eyebrow, .vision .eyebrow, .home-forest .eyebrow { color: var(--on-dark-muted); }
+/* 작은 글자 정리: 12·13 → 13 */
+.roadmap .tag, .qcard-hint, .qcard-tags li, .home-credit, .vision-credit { font-size: 13px; }
+/* 신청 버튼: 금색 바탕, 남색 글자 */
+.nav-cta { background: var(--star); color: var(--ink); }
+.nav-cta:hover { background: #E6BB72; color: var(--ink); }
+/* 자간 좁게(2026-12-18 규진 선택): 제목 -5.5%, 본문 -3% */
+body { letter-spacing: -0.03em; }
+h1, .hero h1, .page-hero h1, .home-hero h1 { letter-spacing: -0.055em; }
+h2 { letter-spacing: -0.05em; }
+h3, .toc-title, .flow strong, .feature-cards strong, .outcome-list li, .faq-list summary, .qcard-back .qcard-q { letter-spacing: -0.04em; }
+.letter-body blockquote, .vision-body .vision-ambition, .price-main strong, .qcard-key { letter-spacing: -0.045em; }
+.concerns-list li, .header-nav, .nav-cta, .btn { letter-spacing: -0.03em; }
+.eyebrow { letter-spacing: 0.04em; }
+/* 어두운 비전 구역 본문은 크림색 유지 */
+.vision-body p { color: rgba(245, 239, 228, .86); }
+.vision-body .vision-ambition { color: #fff; }
+/* 소개 편지: 본문 한 단계 작게, 경력은 편지 아래 '걸어온 길' 목록으로 (2026-12-18) */
+.letter-body p { font-size: 17px; line-height: 1.85; }
+.letter-body blockquote { margin: 1.8em 0; }
+.letter-path { margin-top: 3em; padding-top: 28px; border-top: 1px solid var(--line); }
+.letter-path h3 { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); margin-bottom: 14px; }
+.letter-path ul { list-style: none; margin: 0; padding: 0; }
+.letter-path li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.7; color: var(--body); }
+.letter-path li span { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+@media (max-width: 760px) { .letter-path li { grid-template-columns: 52px 1fr; gap: 12px; font-size: 15px; } }
+.letter-body .signature img { display: block; width: 160px; height: auto; margin-top: 4px; }
+@media (max-width: 760px) { .letter-body .signature img { width: 136px; } }
