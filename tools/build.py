@@ -54,11 +54,12 @@ SITEMAP = []  # (주소, 수정일) — 빌드하면서 모읍니다. noindex �
 PERSON = {"@type": "Person", "@id": SITE + "/#person", "name": "박규진", "url": SITE + "/about/",
           "jobTitle": "라이프 코치, 교육 기획자", "image": SITE + "/images/profile.jpg",
           "worksFor": {"@id": SITE + "/#org"}}
-ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": "About Freedom 어바웃 프리덤",
-       "alternateName": ["어바웃 프리덤", "어바웃프리덤", "About Freedom"], "url": SITE + "/",
-       "logo": SITE + "/images/logo.svg", "founder": {"@id": SITE + "/#person"}}
-WEBSITE = {"@type": "WebSite", "@id": SITE + "/#website", "name": "About Freedom 어바웃 프리덤",
-           "url": SITE + "/", "inLanguage": "ko-KR", "publisher": {"@id": SITE + "/#org"}}
+ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": "어바웃프리덤",
+       "alternateName": ["About Freedom", "어바웃 프리덤", "About Freedom 어바웃 프리덤"], "url": SITE + "/",
+       "logo": SITE + "/images/icons/logo-512.png", "founder": {"@id": SITE + "/#person"}}
+# 구글 검색 결과 맨 위 사이트 이름은 이 name을 씁니다(2026-12-18 규진 지정)
+WEBSITE = {"@type": "WebSite", "@id": SITE + "/#website", "name": "어바웃프리덤",
+           "alternateName": ["About Freedom", "about-freedom.com"], "url": SITE + "/", "inLanguage": "ko-KR", "publisher": {"@id": SITE + "/#org"}}
 SERVICES = {  # 주소 → (서비스 이름, 설명, 1회 가격). 가격이 바뀌면 여기도 고칩니다
     "/programs/coaching/": ("1:1 라이프 코칭", "나의 선택과 방향에 확신을 갖고 자유롭게 살아가도록 돕는 1:1 라이프 코칭", 55000),
     "/programs/bookclub/": ("독서모임", "고전 한 권을 읽고 나를 함께 들여다보는 소규모 독서모임", 30000),
@@ -174,6 +175,8 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
                 '\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
                 '\n<meta name="apple-mobile-web-app-title" content="사색의 숲">'
                 '\n<link rel="apple-touch-icon" href="/images/app/apple-touch-icon.png">') if app == "forest" else ""
+    # 사색의 숲은 위 app_head에 자기 아이콘이 있음
+    touch_icon = "" if app == "forest" else '\n<link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">'
     viewport = "width=device-width, initial-scale=1, viewport-fit=cover" if app else "width=device-width, initial-scale=1"
     return f"""<!DOCTYPE html>
 <html lang="ko">
@@ -185,13 +188,15 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
 <meta name="description" content="{html.escape(desc)}">{robots}
 <link rel="canonical" href="{SITE}{url}">
 <meta property="og:type" content="{og_type}">
-<meta property="og:site_name" content="About Freedom 어바웃 프리덤">
+<meta property="og:site_name" content="어바웃프리덤">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:url" content="{SITE}{url}">
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(desc)}">{og}{ld}{app_head}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/images/icons/favicon-96.png" type="image/png" sizes="96x96">{touch_icon}
 <link rel="stylesheet" href="{asset('/styles.css')}">{css}
 <script>document.documentElement.classList.add("js")</script>
 </head>
