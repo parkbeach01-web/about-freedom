@@ -90,32 +90,57 @@
           <h2 id="wc-title">코칭의 특징</h2>
         </div>
       </div>
-      <div class="wc-table" role="table" aria-label="상담, 컨설팅, 코칭 비교">
-        <div class="wc-row wc-row-head" role="row">
-          <span role="columnheader"></span>
-          <span role="columnheader">상담</span>
-          <span role="columnheader">컨설팅</span>
-          <span role="columnheader" class="is-coaching">코칭</span>
-        </div>
-        <div class="wc-row" role="row">
-          <span role="rowheader">주로 다루는 것</span>
-          <span role="cell" data-label="상담">마음의 어려움과 회복</span>
-          <span role="cell" data-label="컨설팅">특정 문제의 해결책</span>
-          <span role="cell" data-label="코칭" class="is-coaching">내가 원하는 방향과 실행</span>
-        </div>
-        <div class="wc-row" role="row">
-          <span role="rowheader">답을 찾는 사람</span>
-          <span role="cell" data-label="상담">전문가와 함께 원인을 살피고 회복합니다</span>
-          <span role="cell" data-label="컨설팅">전문가가 진단하고 답을 제시합니다</span>
-          <span role="cell" data-label="코칭" class="is-coaching">코치와 함께 내가 답을 찾아냅니다</span>
-        </div>
-        <div class="wc-row" role="row">
-          <span role="rowheader">이럴 때 맞습니다</span>
-          <span role="cell" data-label="상담">일상이 힘들 만큼 마음이 지쳤을 때</span>
-          <span role="cell" data-label="컨설팅">정답이 있는 문제를 빨리 풀어야 할 때</span>
-          <span role="cell" data-label="코칭" class="is-coaching">스스로 답을 찾고 나아가고 싶을 때</span>
-        </div>
-      </div>
+      <figure class="wc-venn">
+        <svg viewBox="50 10 720 680" role="img" aria-labelledby="wc-venn-desc">
+          <desc id="wc-venn-desc">상담은 마음의 어려움과 회복, 컨설팅은 정답이 있는 문제의 해결책, 코칭은 스스로 답을 찾고 실행할 수 있도록 동행합니다. 상담과 컨설팅은 특정 분야의 전문가가 돕는다는 점, 상담과 코칭은 깊은 대화와 경청, 컨설팅과 코칭은 목표와 실행 계획을 함께 다룹니다. 셋 모두 나의 고민과 문제를 함께 다룹니다.</desc>
+          <defs><clipPath id="vk1"><circle cx="300" cy="250" r="225"/></clipPath><clipPath id="vk2"><circle cx="520" cy="250" r="225"/></clipPath><clipPath id="vk3"><circle cx="410" cy="445" r="225"/></clipPath></defs>
+          <circle cx="410" cy="445" r="225" class="v-fill"/>
+          <g clip-path="url(#vk1)"><g clip-path="url(#vk2)"><circle cx="410" cy="445" r="225" class="v-core"/></g></g>
+          <g class="v-line"><circle cx="300" cy="250" r="225"/><circle cx="520" cy="250" r="225"/><circle cx="410" cy="445" r="225"/></g>
+          <g class="v-line-in" clip-path="url(#vk3)"><circle cx="300" cy="250" r="225"/><circle cx="520" cy="250" r="225"/></g>
+          <g class="v-t">
+            <text x="190" y="196" class="v-name">상담</text>
+            <text x="190" y="232">마음의 어려움과</text>
+            <text x="190" y="258">회복</text>
+            <text x="630" y="196" class="v-name">컨설팅</text>
+            <text x="630" y="232">정답이 있는 문제의</text>
+            <text x="630" y="258">해결책</text>
+            <text x="410" y="150" class="v-sub">특정 분야의</text>
+            <text x="410" y="176" class="v-sub">전문가가 도움</text>
+          </g>
+          <g class="v-t v-on">
+            <text x="410" y="548" class="v-name">코칭</text>
+            <text x="410" y="584" class="v-desc">스스로 답을 찾고</text><text x="410" y="609" class="v-desc">실행할 수 있도록 동행합니다</text>
+            <text x="270" y="384" class="v-sub">깊은 대화와</text>
+            <text x="270" y="409" class="v-sub">경청</text>
+            <text x="550" y="384" class="v-sub">목표와</text>
+            <text x="550" y="409" class="v-sub">실행 계획</text>
+            <path class="v-star" d="M410 262Q410 280 427 280Q410 280 410 298Q410 280 393 280Q410 280 410 262Z"/>
+            <text x="410" y="328" class="v-sub v-mid">나의 고민과</text>
+            <text x="410" y="353" class="v-sub v-mid">문제를 함께 다룸</text>
+          </g>
+        </svg>
+      </figure>
+      <style>
+        .wc-venn { margin: clamp(24px, 4vw, 48px) auto 0; max-width: 900px; }
+        .wc-venn svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+        .wc-venn .v-fill { fill: #24365C; }
+        .wc-venn .v-core { fill: #1A2847; }
+        .wc-venn .v-line circle { fill: none; stroke: #24365C; stroke-width: 1.6; }
+        .wc-venn .v-line-in circle { fill: none; stroke: #F5EFE4; stroke-opacity: .7; stroke-width: 1.6; }
+        .wc-venn .v-t text { text-anchor: middle; font-size: 18px; letter-spacing: -0.01em; fill: #4A4F63; }
+        .wc-venn .v-t .v-name { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; fill: #1E2236; }
+        .wc-venn .v-t .v-sub { font-size: 18px; font-weight: 600; fill: #1E2236; }
+        .wc-venn .v-on text, .wc-venn .v-on .v-name, .wc-venn .v-on .v-sub { fill: #F5EFE4; }
+        .wc-venn .v-on .v-desc { fill: #C9CEDA; }
+        .wc-venn .v-on .v-mid { fill: #E3B566; font-weight: 700; }
+        .wc-venn .v-star { fill: #E3B566; }
+        @media (max-width: 640px) {
+          .wc-venn { margin-left: calc(var(--gutter) * -0.6); margin-right: calc(var(--gutter) * -0.6); }
+          .wc-venn .v-t text { font-size: 21px; } .wc-venn .v-t .v-name { font-size: 32px; } .wc-venn .v-t .v-sub { font-size: 21px; }
+          .wc-venn .v-line circle, .wc-venn .v-line-in circle { stroke-width: 2.2; }
+        }
+      </style>
     </div>
   </section>
 
@@ -127,7 +152,7 @@
       <div class="letter-body">
         <p class="eyebrow">코치 소개</p>
         <h2 id="coach-title">안녕하세요, 박규진입니다</h2>
-        <p>2020년부터 사람의 성장과 가능성을 고민하며 교육을 만들어 왔습니다. 2023년 지인들을 대상으로 한 무료 코칭 10시간으로 시작해, 2024년부터는 매년 20~30명의 청년들과 1:1로 마주 앉아 고민을 듣고 함께 길을 찾았습니다.</p>
+        <p>2020년부터 사람의 성장과 가능성을 고민하며 교육을 만들어 왔습니다. 2023년에 코칭을 시작해서, 매년 20~30명의 청년들과 1:1로 마주 앉아 고민을 듣고 함께 길을 찾았습니다.</p>
         <p>가장 의미 있었던 순간은 언제나 저와의 1:1 코칭을 통해 누군가가 자신의 길을 스스로 알아차릴 때였습니다. 삶의 중요한 순간에 스스로 납득할 수 있는 선택을 하도록 곁에서 돕겠습니다.</p>
         <p><a class="text-link" href="/about/">소개 더 보기 →</a></p>
       </div>
@@ -147,60 +172,6 @@
     </div>
   </section>
 
-    <section class="contents" id="contents" aria-labelledby="contents-title">
-    <div class="wrap">
-      <div class="contents-head">
-        <div><p class="eyebrow">코칭 과정</p>
-        <h2 id="contents-title">코칭에서 자주<br>만나는 질문들</h2></div>
-        <p>그중 자주 등장하는 대표적인 질문들입니다. 카드를 눌러 보세요.</p>
-      </div>
-      <ul class="qdeck">
-        <li class="qcard">
-          <button type="button" class="qcard-inner" aria-pressed="false" aria-label="지금 나를 붙잡고 있는 고민 꺼내기, 눌러서 설명 보기">
-            <span class="qcard-face qcard-front"><svg class="qcard-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/></svg><span class="qcard-key">고민</span><span class="qcard-q">지금 나를 붙잡고 있는 고민 꺼내기</span><span class="qcard-hint">눌러서 뒤집기</span></span>
-            <span class="qcard-face qcard-back"><span class="qcard-q">지금 나를 붙잡고 있는 고민 꺼내기</span><ul class="qcard-tags"><li>현재 상태</li><li>진짜 고민</li><li>불안의 정체</li></ul><span class="qcard-desc">요즘 머릿속을 가장 오래 차지하는 고민이 무엇인지, 그 고민이 일과 삶에 어떤 영향을 주는지 말로 꺼냅니다.</span></span>
-          </button>
-        </li>
-        <li class="qcard">
-          <button type="button" class="qcard-inner" aria-pressed="false" aria-label="내가 반복해 온 선택 들여다보기, 눌러서 설명 보기">
-            <span class="qcard-face qcard-front"><svg class="qcard-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/></svg><span class="qcard-key">선택</span><span class="qcard-q">내가 반복해 온 선택 들여다보기</span><span class="qcard-hint">눌러서 뒤집기</span></span>
-            <span class="qcard-face qcard-back"><span class="qcard-q">내가 반복해 온 선택 들여다보기</span><ul class="qcard-tags"><li>선택 패턴</li><li>가치관</li><li>성향</li></ul><span class="qcard-desc">진로, 회사, 관계에서 반복해 온 선택을 따라가며 그 밑에 깔린 기준과 가치관을 찾습니다.</span></span>
-          </button>
-        </li>
-        <li class="qcard">
-          <button type="button" class="qcard-inner" aria-pressed="false" aria-label="내가 정말 살고 싶은 삶 그려보기, 눌러서 설명 보기">
-            <span class="qcard-face qcard-front"><svg class="qcard-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/></svg><span class="qcard-key">원하는 삶</span><span class="qcard-q">내가 정말 살고 싶은 삶 그려보기</span><span class="qcard-hint">눌러서 뒤집기</span></span>
-            <span class="qcard-face qcard-back"><span class="qcard-q">내가 정말 살고 싶은 삶 그려보기</span><ul class="qcard-tags"><li>원하는 삶</li><li>일의 의미</li><li>방향</li></ul><span class="qcard-desc">남들이 좋다고 하는 삶이 아니라, 내가 원하는 하루와 일의 모습을 구체적으로 그립니다.</span></span>
-          </button>
-        </li>
-        <li class="qcard">
-          <button type="button" class="qcard-inner" aria-pressed="false" aria-label="나를 막는 것과 돕는 것 나누기, 눌러서 설명 보기">
-            <span class="qcard-face qcard-front"><svg class="qcard-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/></svg><span class="qcard-key">환경</span><span class="qcard-q">나를 막는 것과 돕는 것 나누기</span><span class="qcard-hint">눌러서 뒤집기</span></span>
-            <span class="qcard-face qcard-back"><span class="qcard-q">나를 막는 것과 돕는 것 나누기</span><ul class="qcard-tags"><li>방해 요소</li><li>자원</li><li>독이 되는 환경</li></ul><span class="qcard-desc">그 삶으로 가는 길에서 나를 붙잡는 것과 밀어주는 것을 내 안과 밖으로 나눠 정리합니다.</span></span>
-          </button>
-        </li>
-        <li class="qcard">
-          <button type="button" class="qcard-inner" aria-pressed="false" aria-label="가능한 것과 아직 이상인 것 구분하기, 눌러서 설명 보기">
-            <span class="qcard-face qcard-front"><svg class="qcard-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/></svg><span class="qcard-key">현실</span><span class="qcard-q">가능한 것과 아직 이상인 것 구분하기</span><span class="qcard-hint">눌러서 뒤집기</span></span>
-            <span class="qcard-face qcard-back"><span class="qcard-q">가능한 것과 아직 이상인 것 구분하기</span><ul class="qcard-tags"><li>현실 점검</li><li>우선순위</li><li>기대치 조정</li></ul><span class="qcard-desc">지금의 시간, 돈, 역량으로 어디까지 갈 수 있는지 현실적으로 따져봅니다.</span></span>
-          </button>
-        </li>
-        <li class="qcard">
-          <button type="button" class="qcard-inner" aria-pressed="false" aria-label="실행을 막아 온 패턴 마주하기, 눌러서 설명 보기">
-            <span class="qcard-face qcard-front"><svg class="qcard-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/></svg><span class="qcard-key">패턴</span><span class="qcard-q">실행을 막아 온 패턴 마주하기</span><span class="qcard-hint">눌러서 뒤집기</span></span>
-            <span class="qcard-face qcard-back"><span class="qcard-q">실행을 막아 온 패턴 마주하기</span><ul class="qcard-tags"><li>실행력</li><li>반복되는 패턴</li><li>내려놓을 것</li></ul><span class="qcard-desc">실행을 미뤄 온 이유와 반복해서 걸려 넘어지는 패턴을 마주하고, 무엇을 내려놓을지 정합니다.</span></span>
-          </button>
-        </li>
-        <li class="qcard">
-          <button type="button" class="qcard-inner" aria-pressed="false" aria-label="나만의 실행 전략 세우기, 눌러서 설명 보기">
-            <span class="qcard-face qcard-front"><svg class="qcard-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5Q16 10.5 23.5 10.5Q16 10.5 16 18.5Q16 10.5 8.5 10.5Q16 10.5 16 2.5Z" fill="currentColor"/></svg><span class="qcard-key">실행</span><span class="qcard-q">나만의 실행 전략 세우기</span><span class="qcard-hint">눌러서 뒤집기</span></span>
-            <span class="qcard-face qcard-back"><span class="qcard-q">나만의 실행 전략 세우기</span><ul class="qcard-tags"><li>실행 전략</li><li>시스템</li><li>도움 구하기</li></ul><span class="qcard-desc">혼자 할 것, 습관과 시스템으로 만들 것, 도움을 구할 것을 나눠 다음 3개월 계획을 세웁니다.</span></span>
-          </button>
-        </li>
-        <li class="qcard qcard-note"><div class="qcard-face"><p>이게 전부는 아닙니다.</p><p>고민에 따라 필요한 질문을 함께 찾습니다.</p></div></li>
-      </ul>
-    </div>
-  </section>
 
     <section class="outcomes" aria-labelledby="outcomes-title">
     <div class="wrap outcomes-grid">
@@ -224,15 +195,15 @@
     <section class="program" id="program" aria-labelledby="program-title">
     <div class="wrap">
       <p class="eyebrow">프로그램</p>
-      <h2 id="program-title">나에게 필요한 횟수를 먼저 정하고 시작합니다</h2>
+      <h2 id="program-title">통화 상담을 통해 필요한 횟수를 먼저 정합니다</h2>
       <div class="price-banner">
         <p class="price-main">회당 <strong>55,000원</strong></p>
         <p class="price-sub">90분, 부가세 포함. 오프라인/온라인 동일</p>
       </div>
       <dl class="program-facts">
-        <div><dt>초기 상담</dt><dd>10~15분 통화, 무료. 맞는 회차를 추천해 드립니다.</dd></div>
-        <div><dt>시간</dt><dd>회당 90분, 1~2주 간격</dd></div>
-        <div><dt>장소</dt><dd>서울 내 협의, 온라인은 Google Meet</dd></div>
+        <div><dt>초기 상담</dt><dd>통화로 진행되며, 필요한 회차를 같이 정합니다(무료)</dd></div>
+        <div><dt>시간</dt><dd>회당 90분</dd></div>
+        <div><dt>장소</dt><dd>서울 내에서 장소를 정하여 만납니다. 온라인도 가능합니다.</dd></div>
       </dl>
       <div class="program-cta"><a class="btn" href="#apply">코칭 신청하기</a></div>
     </div>
@@ -241,17 +212,17 @@
     <section class="process" id="process" aria-labelledby="process-title">
     <div class="wrap">
       <p class="eyebrow">진행 안내</p>
-      <h2 id="process-title">신청부터 첫 만남까지, 네 단계로 진행됩니다</h2>
+      <h2 id="process-title">절차를 안내드립니다</h2>
       <ol class="flow">
         <li><span class="flow-num">1</span><strong>신청서 작성</strong><span class="flow-desc">지금의 고민을 간단하게 적어 주세요.</span></li>
-        <li><span class="flow-num">2</span><strong>첫 통화 10~15분</strong><span class="flow-desc">문자로 시간을 정해 통화하고, 맞는 프로그램을 추천해 드립니다. (무료)</span></li>
-        <li><span class="flow-num">3</span><strong>입금</strong><span class="flow-desc">진행을 정하시면 입금 계좌와 코칭 안내를 문자로 보내 드립니다. 현금영수증을 발급해 드립니다.</span></li>
-        <li><span class="flow-num">4</span><strong>첫 세션</strong><span class="flow-desc">오프라인 또는 Google Meet에서 만납니다.</span></li>
+        <li><span class="flow-num">2</span><strong>첫 통화 10~15분</strong><span class="flow-desc">통화로 프로그램에 대해 안내드리고, 필요한 회차를 미리 정하고 시작합니다.(무료)</span></li>
+        <li><span class="flow-num">3</span><strong>입금</strong><span class="flow-desc">진행하시기로 결정하시면, 추후 일정과 결제 방법에 대해 문자로 안내드립니다.</span></li>
+        <li><span class="flow-num">4</span><strong>첫 세션</strong><span class="flow-desc">서울 지역 내 오프라인 공간 또는 온라인에서 만납니다.</span></li>
       </ol>
       <div class="policy" role="note" aria-label="일정 변경 안내">
         <div>
           <h3>일정 변경</h3>
-          <p>약속 24시간 전까지는 자유롭게 바꿀 수 있습니다. 당일 취소는 1회 진행으로 처리됩니다.</p>
+          <p>일정 24시간 전까지는 자유롭게 바꿀 수 있습니다. 당일 취소는 1회 진행으로 처리됩니다.</p>
         </div>
       </div>
     </div>
