@@ -93,16 +93,14 @@
       <figure class="wc-venn">
         <svg viewBox="50 10 720 680" role="img" aria-labelledby="wc-venn-desc">
           <desc id="wc-venn-desc">상담은 마음의 어려움과 회복, 컨설팅은 정답이 있는 문제의 해결책, 코칭은 스스로 답을 찾고 실행하는 일을 다룹니다. 상담과 컨설팅은 특정 분야의 전문가가 돕는다는 점, 상담과 코칭은 깊은 대화와 경청, 컨설팅과 코칭은 목표와 실행 계획을 함께 다룹니다. 셋 모두 나의 문제를 함께 다룹니다.</desc>
-          <g class="v-fill">
-            <circle cx="300" cy="250" r="225" class="v-c1"/>
-            <circle cx="520" cy="250" r="225" class="v-c2"/>
-            <circle cx="410" cy="445" r="225" class="v-c3"/>
-          </g>
-          <g class="v-ring">
-            <circle cx="300" cy="250" r="225"/>
-            <circle cx="520" cy="250" r="225"/>
-            <circle cx="410" cy="445" r="225"/>
-          </g>
+          <defs><clipPath id="vk1"><circle cx="300" cy="250" r="225"/></clipPath><clipPath id="vk2"><circle cx="520" cy="250" r="225"/></clipPath></defs>
+          <circle cx="300" cy="250" r="225" fill="#E6D5B4"/><circle cx="520" cy="250" r="225" fill="#CBD3E1"/>
+          <g clip-path="url(#vk1)"><circle cx="520" cy="250" r="225" fill="#D2C6B2"/></g>
+          <circle cx="410" cy="445" r="225" fill="#24365C"/>
+          <g clip-path="url(#vk1)"><circle cx="410" cy="445" r="225" fill="#2C406A"/></g>
+          <g clip-path="url(#vk2)"><circle cx="410" cy="445" r="225" fill="#2A3D67"/></g>
+          <g clip-path="url(#vk1)"><g clip-path="url(#vk2)"><circle cx="410" cy="445" r="225" fill="#34497A"/></g></g>
+          <g class="v-gap"><circle cx="300" cy="250" r="225"/><circle cx="520" cy="250" r="225"/><circle cx="410" cy="445" r="225"/></g>
           <g class="v-t">
             <text x="190" y="196" class="v-name">상담</text>
             <text x="190" y="232">마음의 어려움과</text>
@@ -115,7 +113,7 @@
           </g>
           <g class="v-t v-on">
             <text x="410" y="572" class="v-name">코칭</text>
-            <text x="410" y="608">스스로 답을 찾고 실행</text>
+            <text x="410" y="608" class="v-desc">스스로 답을 찾고 실행</text>
             <text x="286" y="410" class="v-sub">깊은 대화와</text>
             <text x="286" y="435" class="v-sub">경청</text>
             <text x="534" y="410" class="v-sub">목표와</text>
@@ -128,17 +126,14 @@
       </figure>
       <style>
         .wc-venn { margin: clamp(24px, 4vw, 48px) auto 0; max-width: 900px; }
-        .wc-venn svg { display: block; width: 100%; height: auto; font-family: var(--sans); overflow: visible; }
-                .wc-venn .v-c1 { fill: #DFC79C; fill-opacity: .5; }
-        .wc-venn .v-c2 { fill: #AEBBD3; fill-opacity: .42; }
-        .wc-venn .v-c3 { fill: #24365C; fill-opacity: .9; }
-        .wc-venn .v-ring circle { fill: none; stroke: #24365C; stroke-opacity: .28; stroke-width: 1.2; }
+        .wc-venn svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+        .wc-venn .v-gap circle { fill: none; stroke: var(--bg); stroke-width: 7; }
         .wc-venn .v-t text { text-anchor: middle; font-size: 18px; letter-spacing: -0.01em; fill: #4A4F63; }
         .wc-venn .v-t .v-name { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; fill: #1E2236; }
         .wc-venn .v-t .v-sub { font-size: 18px; font-weight: 600; fill: #1E2236; }
         .wc-venn .v-on text, .wc-venn .v-on .v-name, .wc-venn .v-on .v-sub { fill: #F5EFE4; }
-        .wc-venn .v-on text:not(.v-name):not(.v-sub) { fill: #C9CEDA; }
-        .wc-venn .v-on .v-mid { fill: #E3B566; }
+        .wc-venn .v-on .v-desc { fill: #C9CEDA; }
+        .wc-venn .v-on .v-mid { fill: #E3B566; font-weight: 700; }
         .wc-venn .v-star { fill: #E3B566; }
         @media (max-width: 640px) {
           .wc-venn { margin-left: calc(var(--gutter) * -0.6); margin-right: calc(var(--gutter) * -0.6); }
