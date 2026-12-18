@@ -21,6 +21,7 @@ draft: false              # true면 사이트에 올리지 않음
 프로그램 카드는 아래 PROGRAMS에서 고칩니다.
 """
 import html
+import json
 import re
 import shutil
 from pathlib import Path
@@ -47,6 +48,37 @@ CATS = {"essay": "에세이", "record": "오늘의 기록"}
 SITE = "https://about-freedom.com"   # 대표 주소. canonical·공유 미리보기·사이트맵에 씁니다
 DEFAULT_OG = "/images/vision-dock.jpg"
 SITEMAP = []  # (주소, 수정일) — 빌드하면서 모읍니다. noindex 페이지는 넣지 않습니다
+
+# 검색엔진·AI 검색이 읽는 구조화 데이터(JSON-LD). 모든 페이지에 사이트·사람·브랜드를 넣고,
+# 글에는 BlogPosting, 프로그램 페이지에는 Service를 더합니다.
+PERSON = {"@type": "Person", "@id": SITE + "/#person", "name": "박규진", "url": SITE + "/about/",
+          "jobTitle": "라이프 코치, 교육 기획자", "image": SITE + "/images/profile.jpg",
+          "worksFor": {"@id": SITE + "/#org"}}
+ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": "About Freedom 어바웃 프리덤",
+       "alternateName": ["어바웃 프리덤", "어바웃프리덤", "About Freedom"], "url": SITE + "/",
+       "logo": SITE + "/images/logo.svg", "founder": {"@id": SITE + "/#person"}}
+WEBSITE = {"@type": "WebSite", "@id": SITE + "/#website", "name": "About Freedom 어바웃 프리덤",
+           "url": SITE + "/", "inLanguage": "ko-KR", "publisher": {"@id": SITE + "/#org"}}
+SERVICES = {  # 주소 → (서비스 이름, 설명, 1회 가격). 가격이 바뀌면 여기도 고칩니다
+    "/programs/coaching/": ("1:1 라이프 코칭", "나의 선택과 방향에 확신을 갖고 자유롭게 살아가도록 돕는 1:1 라이프 코칭", 55000),
+    "/programs/bookclub/": ("독서모임", "고전 한 권을 읽고 나를 함께 들여다보는 소규모 독서모임", 30000),
+}
+
+
+def json_ld(url, title, desc, og_type, lastmod, img):
+    graph = [WEBSITE, ORG, PERSON]
+    if og_type == "article":
+        graph.append({"@type": "BlogPosting", "headline": title.split(" | ")[0], "description": desc,
+                      "datePublished": lastmod, "dateModified": lastmod, "inLanguage": "ko-KR",
+                      "url": SITE + url, "mainEntityOfPage": SITE + url, "image": SITE + img,
+                      "author": {"@id": SITE + "/#person"}, "publisher": {"@id": SITE + "/#org"}})
+    if url in SERVICES:
+        name, sdesc, price = SERVICES[url]
+        graph.append({"@type": "Service", "name": name, "description": sdesc, "url": SITE + url,
+                      "provider": {"@id": SITE + "/#org"}, "areaServed": "KR", "inLanguage": "ko-KR",
+                      "offers": {"@type": "Offer", "price": price, "priceCurrency": "KRW"}})
+    data = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
+    return '\n<script type="application/ld+json">' + data.replace("</", "<\\/") + "</script>"
 
 PROGRAMS = [
     {
@@ -131,6 +163,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
     if not noindex_always:
         SITEMAP.append((url, lastmod))
     img = og_image or DEFAULT_OG
+    ld = "" if noindex_always else json_ld(url, title, desc, og_type, lastmod, img)
     og = (f'\n<meta property="og:image" content="{SITE}{img}">'
           '\n<meta name="twitter:card" content="summary_large_image">')
     # 사색의 숲: 휴대폰 홈 화면에 추가하면 앱처럼 전체화면으로 열림
@@ -156,7 +189,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
 <meta property="og:locale" content="ko_KR">
 <meta property="og:url" content="{SITE}{url}">
 <meta property="og:title" content="{html.escape(title)}">
-<meta property="og:description" content="{html.escape(desc)}">{og}{app_head}
+<meta property="og:description" content="{html.escape(desc)}">{og}{ld}{app_head}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{asset('/styles.css')}">{css}
@@ -515,7 +548,39 @@ def build_sitemap():
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + rows + "\n</urlset>\n", encoding="utf-8")
     (ROOT / "robots.txt").write_text(
-        "User-agent: *\nAllow: /\n\nSitemap: " + SITE + "/sitemap.xml\n", encoding="utf-8")
+        "User-agent: *\nAllow: /\nDisallow: /review/\n\nSitemap: " + SITE + "/sitemap.xml\n", encoding="utf-8")
+
+
+def build_llms(posts):
+    """llms.txt: AI 검색·챗봇이 사이트를 한눈에 읽도록 정리한 안내문(llmstxt.org 형식)."""
+    def line(url, title, desc=""):
+        return f"- [{title}]({SITE}{url})" + (f": {desc}" if desc else "")
+    progs = [line(u, n, d) + f" (1회 {p:,}원)" for u, (n, d, p) in SERVICES.items()]
+    essays = [line(f"/writing/{p['slug']}/", p["title"], p.get("summary", "")) for p in posts]
+    text = "\n".join([
+        "# About Freedom 어바웃 프리덤",
+        "",
+        "> 박규진이 운영하는 1인 브랜드. 자유롭게 살아가는 것에 대해 묻고, 쓰고, 나눕니다. "
+        "1:1 라이프 코칭과 독서모임을 진행하고, 에세이와 기록을 씁니다. 서울에서 오프라인·온라인으로 진행합니다.",
+        "",
+        "## 소개",
+        line("/about/", "소개", "어바웃 프리덤과 박규진 소개, 경험과 이력"),
+        "",
+        "## 프로그램",
+        line("/programs/", "프로그램", "진행 중인 프로그램 목록"),
+        *progs,
+        "",
+        "## 글",
+        *essays,
+        "",
+        "## Optional",
+        line("/library/", "아카이빙", "박규진이 읽고 보며 인상 깊었던 책·영상·글 모음"),
+        line("/forest/", "사색의 숲", "가치에 대한 생각을 남기는 3D 참여 공간"),
+        line("/terms.html", "이용약관"),
+        line("/privacy.html", "개인정보처리방침"),
+        "",
+    ])
+    (ROOT / "llms.txt").write_text(text, encoding="utf-8")
 
 
 def main():
@@ -528,6 +593,7 @@ def main():
     build_writing(posts)
     build_pages(posts)
     build_sitemap()
+    build_llms(posts)
     print(f"글 {len(posts)}편, 페이지 {len(list(PAGES.glob('*.html')))}개 빌드 완료")
 
 
