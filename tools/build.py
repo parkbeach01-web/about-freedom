@@ -149,8 +149,6 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
 <meta name="viewport" content="{viewport}">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">{robots}
-<!-- 오픈 전까지 검색 노출 막기. 공개할 때 tools/build.py의 이 줄을 지우고 다시 빌드합니다 -->
-<meta name="robots" content="noindex">
 <link rel="canonical" href="{SITE}{url}">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="About Freedom 어바웃 프리덤">
