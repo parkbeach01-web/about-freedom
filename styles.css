@@ -750,5 +750,8 @@ h3, .toc-title, .flow strong, .feature-cards strong, .outcome-list li, .faq-list
 .letter-path li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.7; color: var(--body); }
 .letter-path li span { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 @media (max-width: 760px) { .letter-path li { grid-template-columns: 52px 1fr; gap: 12px; font-size: 15px; } }
-.letter-body .signature img { display: block; width: 160px; height: auto; margin-top: 4px; }
-@media (max-width: 760px) { .letter-body .signature img { width: 136px; } }
+.letter-body .signature img { display: block; width: 72px; height: auto; margin-top: 4px; }
+@media (max-width: 760px) { .letter-body .signature img { width: 64px; } }
+.letter-path li strong { display: block; font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.letter-path li p { margin: 0; font-size: 15.5px; line-height: 1.75; color: var(--body); }
+@media (max-width: 760px) { .letter-path li strong { font-size: 15px; } .letter-path li p { font-size: 14.5px; } }
