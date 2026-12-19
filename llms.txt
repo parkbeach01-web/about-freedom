@@ -1,9 +1,9 @@
-# About Freedom 어바웃 프리덤
+# About Freedom 어바웃프리덤
 
 > 박규진이 운영하는 1인 브랜드. 자유롭게 살아가는 것에 대해 묻고, 쓰고, 나눕니다. 1:1 라이프 코칭과 독서모임을 진행하고, 에세이와 기록을 씁니다. 서울에서 오프라인·온라인으로 진행합니다.
 
 ## 소개
-- [소개](https://about-freedom.com/about/): 어바웃 프리덤과 박규진 소개, 교육 경험과 이력
+- [소개](https://about-freedom.com/about/): 어바웃프리덤과 박규진 소개, 교육 경험과 이력
 
 ## 프로그램
 - [프로그램](https://about-freedom.com/programs/): 진행 중인 프로그램 목록

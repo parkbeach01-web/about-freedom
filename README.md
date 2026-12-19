@@ -1,4 +1,4 @@
-# 어바웃 프리덤 — 박규진 라이프 코칭 페이지
+# 어바웃프리덤 — 박규진 라이프 코칭 페이지
 
 - `index.html` 홈, `about/` 소개, `programs/` 프로그램 목록, `programs/coaching/` 1:1 코칭 (모두 `src/pages/`에서 생성)
 - `styles.css`, `app.js` (신청서 전송)

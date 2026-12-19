@@ -55,7 +55,7 @@ PERSON = {"@type": "Person", "@id": SITE + "/#person", "name": "박규진", "url
           "jobTitle": "라이프 코치, 교육 기획자", "image": SITE + "/images/profile.jpg",
           "worksFor": {"@id": SITE + "/#org"}}
 ORG = {"@type": "Organization", "@id": SITE + "/#org", "name": "어바웃프리덤",
-       "alternateName": ["About Freedom", "어바웃 프리덤", "About Freedom 어바웃 프리덤"], "url": SITE + "/",
+       "alternateName": ["About Freedom", "어바웃 프리덤", "About Freedom 어바웃프리덤"], "url": SITE + "/",
        "logo": SITE + "/images/icons/logo-512.png", "founder": {"@id": SITE + "/#person"}}
 # 구글 검색 결과 맨 위 사이트 이름은 이 name을 씁니다(2026-12-18 규진 지정)
 WEBSITE = {"@type": "WebSite", "@id": SITE + "/#website", "name": "어바웃프리덤",
@@ -208,7 +208,7 @@ def page(title, desc, body, nav, extra_css=(), og_image=None, noindex_always=Fal
   <div class="wrap header-inner">
     <a class="brand" href="/">
       {BRAND_SVG}<span class="brand-name">About Freedom</span>
-      <span class="brand-sub">어바웃 프리덤</span>
+      <span class="brand-sub">어바웃프리덤</span>
     </a>
     <div class="header-right">
       <nav class="header-nav" id="site-nav" aria-label="주요 메뉴">
@@ -550,13 +550,13 @@ def build_llms(posts):
     progs = [line(u, n, d) + f" (1회 {p:,}원)" for u, (n, d, p) in SERVICES.items()]
     essays = [line(f"/writing/{p['slug']}/", p["title"], p.get("summary", "")) for p in posts]
     text = "\n".join([
-        "# About Freedom 어바웃 프리덤",
+        "# About Freedom 어바웃프리덤",
         "",
         "> 박규진이 운영하는 1인 브랜드. 자유롭게 살아가는 것에 대해 묻고, 쓰고, 나눕니다. "
         "1:1 라이프 코칭과 독서모임을 진행하고, 에세이와 기록을 씁니다. 서울에서 오프라인·온라인으로 진행합니다.",
         "",
         "## 소개",
-        line("/about/", "소개", "어바웃 프리덤과 박규진 소개, 교육 경험과 이력"),
+        line("/about/", "소개", "어바웃프리덤과 박규진 소개, 교육 경험과 이력"),
         "",
         "## 프로그램",
         line("/programs/", "프로그램", "진행 중인 프로그램 목록"),
