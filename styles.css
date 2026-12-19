@@ -1065,3 +1065,5 @@ html.af-dark-head .site-header:not(.is-open) .nav-cta:hover { color: var(--paper
 .nav-cta:hover { background-size: 100% 1px; color: var(--ink); }
 html.af-dark-head .site-header:not(.is-open) .nav-cta { background-image: linear-gradient(var(--lamp), var(--lamp)); color: rgba(245, 239, 228, .72); }
 html.af-dark-head .site-header:not(.is-open) .nav-cta:hover { color: var(--paper); }
+/* 메뉴의 '신청하기'는 '프로그램'과 같은 곳이라 숨김(12-19 규진) */
+.nav-cta { display: none !important; }
