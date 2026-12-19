@@ -1073,3 +1073,25 @@ html.af-dark-head .site-header:not(.is-open) .nav-cta:hover { color: var(--paper
   .vision-body { padding-top: 0; }
   .vision-grid h1, .vision-body p:last-child { margin-bottom: 0; }
 }
+/* '이런 분께/이런 고민이라면': G5 수평선 그리드
+   제목은 화면 폭 전체 위에, 그 아래 가는 선 하나, 선 아래 왼쪽 2칸=설명, 오른쪽 4칸=목록 */
+.concern-list li, .concern-list li:nth-child(even) { font-weight: 400; font-size: var(--fs-lead, 19px); letter-spacing: -0.025em; line-height: 1.6; padding: 14px 0; }
+@media (min-width: 761px) {
+  .concerns-grid { grid-template-columns: 2fr 4fr; column-gap: 32px; row-gap: 0; align-items: start; }
+  .concerns-head { display: contents; }
+  .concerns-head .eyebrow, .concerns-head h2 { grid-column: 1 / -1; }
+  .concerns-head h2 { margin-bottom: 0; }
+  .concerns-head p { grid-column: 1; grid-row: 3; margin-top: 24px; font-size: 16px; line-height: 1.8; }
+  .concerns-head p br { display: none; }
+  .concerns-grid > div:last-child { grid-column: 2; grid-row: 3; margin-top: 10px; }
+  .concern-list li:first-child { border-top: 0; }
+  .concern-list li:last-child { border-bottom: 0; }
+}
+@media (min-width: 761px) {
+  .concerns-head .eyebrow { grid-row: 1; }
+  .concerns-head h2 { grid-row: 2; }
+}
+/* 인용: 줄 길이를 고르게 나눠 마지막 줄만 툭 떨어지지 않게 */
+.bc-quote blockquote, .letter-body blockquote { text-wrap: balance; word-break: keep-all; }
+/* 이 모임은: 제목 아래 선이 있으니 세 칸 위 선은 빼서 선이 두 번 겹치지 않게 */
+.bc-features .feature-cards li { border-top: 0; padding-top: 0; }
