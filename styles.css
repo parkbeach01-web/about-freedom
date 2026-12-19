@@ -1085,3 +1085,9 @@ html.has-sky .af-mark::after { height: 240px; background: linear-gradient(rgba(2
 }
 /* 로고 의미 구역: 글자가 아래쪽 호박빛 번짐 위에 오지 않게 */
 html.has-sky .af-mark { padding-bottom: calc(var(--section) + 240px); }
+/* 비전 구역: 예전 첫 화면 부두 사진을 저녁 톤(보라 뺌)으로 보정해 아래쪽에 옅게 (12-19 규진 2안) */
+html.has-sky .vision { position: relative; overflow: hidden; }
+html.has-sky .vision::before { display: block !important; content: ""; position: absolute; top: auto; left: 0; right: 0; bottom: 0; height: min(100%, 110vh); background: url("images/vision-dock-evening.jpg") center 72% / cover no-repeat; opacity: .45; -webkit-mask: linear-gradient(transparent 5%, #000 45%, #000 85%, transparent); mask: linear-gradient(transparent 5%, #000 45%, #000 85%, transparent); transform: none; z-index: 0; pointer-events: none; }
+html.has-sky .vision > * { position: relative; z-index: 1; }
+html.has-sky .vision > .vision-credit { display: block; position: absolute; right: 24px; bottom: 20px; left: auto; width: auto; max-width: none; margin: 0; padding: 0; font-size: 11px; color: rgba(245, 239, 228, .4); text-align: right; }
+@media (max-width: 760px) { html.has-sky .vision::before { height: min(100%, 82vh); } }
