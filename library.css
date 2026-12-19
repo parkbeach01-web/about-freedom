@@ -138,3 +138,6 @@
 #lib-q, .rec-field input, .rec-field select, .rec-field textarea { background: transparent; border: 0; border-bottom: 1px solid rgba(36, 54, 92, .4); border-radius: 0; padding: 8px 0; box-shadow: none; }
 #lib-q:focus, .rec-field input:focus, .rec-field select:focus, .rec-field textarea:focus { outline: 0; border-bottom-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
 .lib-recs { box-shadow: 0 0 0 100vmax var(--surface); clip-path: inset(0 -100vmax); }
+
+/* 재점검(12-19): 작은 제목을 다른 페이지와 같게 */
+.lib-kicker { font-size: 13px; font-weight: 400; letter-spacing: .14em; color: var(--ink); }
