@@ -96,16 +96,6 @@
 - 링크: https://www.youtube.com/@ActualizedOrg
 - 이미지: https://yt3.googleusercontent.com/ytc/AIdro_mhdbh9HwrRvJOObXQ4PGMpEfrOh7Z3sH7FecEgoR-fVT4=s240-c-k-c0x00ffffff-no-rj
 
-## 더 복서
-- 종류: 웹툰
-- 만든 이: 정지훈
-- 주제: 선과 악, 성장
-- 이럴 때: 몰입할 이야기가 필요할 때
-- 한 줄:
-- 추천:
-- 링크: https://comic.naver.com/webtoon/list?titleId=736989
-- 이미지: https://upload.wikimedia.org/wikipedia/en/1/1e/The_Boxer_Vol_1.jpeg
-
 ## 다크 나이트
 - 종류: 영화
 - 만든 이: Christopher Nolan
