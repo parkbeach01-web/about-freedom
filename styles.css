@@ -1060,3 +1060,8 @@ html.has-sky .af-mark::after { height: 240px; background: linear-gradient(rgba(2
 .nav-cta, .nav-cta:hover { background-repeat: no-repeat; }
 .nav-cta:hover { color: var(--ink); }
 html.af-dark-head .site-header:not(.is-open) .nav-cta:hover { color: var(--paper); }
+/* 신청하기도 다른 메뉴처럼: 평소엔 흐린 글자, 마우스를 올리면 등불 선이 그어짐 */
+.nav-cta, .nav-cta:hover { background-image: linear-gradient(var(--lamp), var(--lamp)); background-position: left bottom; background-repeat: no-repeat; background-size: 0 1px; color: var(--muted); font-weight: 400; }
+.nav-cta:hover { background-size: 100% 1px; color: var(--ink); }
+html.af-dark-head .site-header:not(.is-open) .nav-cta { background-image: linear-gradient(var(--lamp), var(--lamp)); color: rgba(245, 239, 228, .72); }
+html.af-dark-head .site-header:not(.is-open) .nav-cta:hover { color: var(--paper); }
