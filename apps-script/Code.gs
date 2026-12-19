@@ -1,5 +1,5 @@
 /**
- * 어바웃 프리덤 코칭 신청서·후기 → 구글 시트 기록
+ * 어바웃프리덤 코칭 신청서·후기 → 구글 시트 기록
  * 이 코드는 구글 시트의 [확장 프로그램 > Apps Script]에 붙여넣어 사용합니다.
  *
  * 후기: /review/ 작성 화면에서 보낸 후기는 '후기' 시트에 쌓입니다.
@@ -36,7 +36,7 @@ function doPost(e) {
     if (NOTIFY) {
       const to = Session.getEffectiveUser().getEmail();
       const body = HEADERS.slice(1, 11).map((h, i) => h + ": " + row[i + 1]).join("\n");
-      MailApp.sendEmail(to, "[어바웃 프리덤] 새 코칭 신청: " + row[1], body + "\n\n시트: " + SpreadsheetApp.getActive().getUrl());
+      MailApp.sendEmail(to, "[어바웃프리덤] 새 코칭 신청: " + row[1], body + "\n\n시트: " + SpreadsheetApp.getActive().getUrl());
     }
     return ok_();
   } finally {
@@ -71,7 +71,7 @@ function tooMany_() {
   cache.put(key, String(n), 900);
   if (n === FLOOD_LIMIT + 1) {
     try {
-      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃 프리덤] 제출이 몰려 잠시 막았습니다",
+      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃프리덤] 제출이 몰려 잠시 막았습니다",
         "10분 안에 제출이 " + FLOOD_LIMIT + "건을 넘어 그 뒤 제출은 저장하지 않았습니다. 시트를 확인해 보세요.\n" + SpreadsheetApp.getActive().getUrl());
     } catch (err) {}
   }
@@ -101,7 +101,7 @@ function saveReview_(p) {
   if (NOTIFY) {
     const to = Session.getEffectiveUser().getEmail();
     const body = REVIEW_HEADERS.slice(1, 9).map((h, i) => h + ": " + row[i + 1]).join("\n");
-    MailApp.sendEmail(to, "[어바웃 프리덤] 새 코칭 후기: " + row[1],
+    MailApp.sendEmail(to, "[어바웃프리덤] 새 코칭 후기: " + row[1],
       body + "\n\n사이트에 올리려면 시트에서 '게재'를 체크하세요.\n" + SpreadsheetApp.getActive().getUrl());
   }
   return ok_();
@@ -202,7 +202,7 @@ function reportNote_(p) {
   if (NOTIFY && (count === 1 || count === REPORT_LIMIT)) {
     const to = Session.getEffectiveUser().getEmail();
     const v = sheet.getRange(r, 1, 1, 5).getValues()[0];
-    MailApp.sendEmail(to, "[어바웃 프리덤] 포스트잇 신고 " + count + "회" + (count >= REPORT_LIMIT ? " (자동 숨김)" : ""),
+    MailApp.sendEmail(to, "[어바웃프리덤] 포스트잇 신고 " + count + "회" + (count >= REPORT_LIMIT ? " (자동 숨김)" : ""),
       "개념: " + v[2] + "\n내용: " + unclean_(v[3]) + "\n이름: " + unclean_(v[4]) +
       "\n\n내리려면 '포스트잇' 시트 " + r + "행의 '숨김'을 체크하세요. 문제없으면 체크를 풀고 신고 수를 0으로 고치면 됩니다.\n" +
       SpreadsheetApp.getActive().getUrl());
@@ -215,7 +215,7 @@ function saveSuggest_(p) {
   if (!word) return ok_();
   getSuggestSheet_().appendRow([new Date(), clean_(word), clean_(String(p.why || "").slice(0, 120)), ""]);
   if (NOTIFY) {
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃 프리덤] 생각의 방 단어 제안: " + word,
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃프리덤] 생각의 방 단어 제안: " + word,
       "이유: " + (p.why || "(없음)") + "\n\n벽에 붙이려면 src/pages/room.html 목록에 한 줄 추가하면 됩니다.");
   }
   return ok_();
@@ -276,7 +276,7 @@ function saveRecommend_(p) {
   sheet.getRange(sheet.getLastRow(), REC_HIDE_COL).insertCheckboxes();
   CacheService.getScriptCache().remove("recs");
   if (NOTIFY) {
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃 프리덤] 서재 추천: " + f.title,
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "[어바웃프리덤] 서재 추천: " + f.title,
       REC_HEADERS.slice(1, 7).map((h, i) => h + ": " + row[i + 1]).join("\n") +
       "\n\n사이트에 바로 올라갔습니다. 내리려면 '서재 추천' 시트 " + sheet.getLastRow() + "행의 '숨김'을 체크하세요.\n" + SpreadsheetApp.getActive().getUrl());
   }
