@@ -1024,8 +1024,6 @@ html.af-dark-head .site-header:not(.is-open) .nav-toggle { color: var(--paper); 
 .af-hero { position: relative; height: 100vh; height: 100svh; min-height: 520px; margin-top: -65px; overflow: hidden; color: var(--paper); }
 .af-hero-word, .af-hero-refl { position: absolute; left: 0; right: 0; top: var(--hz, 74%); margin: 0; text-align: center; font-family: var(--serif); font-weight: 400; font-size: 11.5vw; line-height: 1; letter-spacing: -.03em; white-space: nowrap; pointer-events: none; }
 .af-hero-word { color: rgba(245, 239, 228, .92); transform: translateY(-82%); }
-/* 큰 글자: 위는 종이, 수평선 쪽으로 호박빛 (12-19 규진 선택) */
-.af-hero-word { background: linear-gradient(180deg, #F5EFE4 20%, #EBC08A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .af-hero-refl { color: rgba(235, 192, 138, .16); transform: translateY(-14%) scaleY(-.42) translateY(-100%); transform-origin: top; -webkit-mask: linear-gradient(0deg, #000 15%, transparent 60%); mask: linear-gradient(0deg, #000 15%, transparent 60%); }
 @media (prefers-reduced-motion: no-preference) {
   .af-hero-word { animation: af-rise 2s var(--ease) both; }
