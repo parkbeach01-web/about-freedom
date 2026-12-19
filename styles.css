@@ -758,3 +758,27 @@ h3, .toc-title, .flow strong, .feature-cards strong, .outcome-list li, .faq-list
 .letter-path li > span { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .letter-path .path-logo { display: block; width: auto; height: 13px; opacity: .9; }
 .letter-path .path-logo[src*="newteamz"] { height: 26px; }
+
+/* 독서모임 모임 순서: 시간 비율 막대 + 3단 (진행 절차의 번호 흐름과 구분) */
+.tl-bar { display: grid; grid-template-columns: 15fr 120fr 15fr; gap: 4px; margin: 48px 0 28px; height: 10px; }
+.tl-bar span { border-radius: 999px; background: var(--line); }
+.tl-bar .tl-b { background: var(--accent); }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 32px; }
+.timeline li { display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line); }
+.timeline .tl-b { border-top: 2px solid var(--accent); }
+.tl-time { font-size: 32px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; color: var(--accent); }
+.timeline .tl-a .tl-time, .timeline .tl-c .tl-time { color: var(--muted); }
+.timeline strong { font-size: 18px; font-weight: 700; letter-spacing: -0.04em; }
+.tl-desc { color: var(--muted); font-size: 15px; line-height: 1.7; }
+@media (max-width: 760px) {
+  .tl-bar { margin: 32px 0 20px; }
+  .timeline { grid-template-columns: 1fr; gap: 24px; }
+  .tl-time { font-size: 26px; }
+}
+
+.hero-figure img[src*="bookclub-hero"] { object-position: center; }
+
+.apply-note { margin-top: 12px; font-weight: 600; color: var(--accent); }
+
+/* 사진 없는 히어로는 한 단으로 */
+.hero-grid:not(:has(.hero-figure)) { grid-template-columns: 1fr; }

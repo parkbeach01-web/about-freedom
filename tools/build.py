@@ -5,7 +5,7 @@
 1) src/pages/*.html (머리말 + 본문 조각)  → 공통 머리글·바닥글을 붙여 각 주소에 index.html 생성
    home → /, about → /about/, programs → /programs/, coaching → /programs/coaching/
    library → /library/ (서재 목록은 src/library.md 한 파일만 고치면 됩니다)
-2) posts/*.md (머리말 + 마크다운)          → /writing/ 목록, /writing/essay/, /writing/record/, /writing/<slug>/
+2) posts/*.md (머리말 + 마크다운)          → /writing/ 목록(에세이·오늘의 기록 한 목록), /writing/<slug>/
 
 posts/ 머리말 예시:
 ---
@@ -285,7 +285,7 @@ def post_items(posts):
     items = "\n".join(
         f"""      <li class="post-item">
         <a href="/writing/{p['slug']}/">
-          <span class="post-meta"><time datetime="{p['date']}">{fmt_date(p['date'])}</time> · {CATS[p['category']]}</span>
+          <span class="post-meta"><time datetime="{p['date']}">{fmt_date(p['date'])}</time></span>
           <h3>{html.escape(p['title'])}</h3>
           {f'<p>{html.escape(p["summary"])}</p>' if p.get("summary") else ''}
         </a>
@@ -309,7 +309,7 @@ def build_writing(posts):
     for p in posts:
         body = f"""  <article class="post wrap-narrow">
     <header class="post-head">
-      <p class="post-kicker"><a href="/writing/">글</a> · <a href="/writing/{p['category']}/">{CATS[p['category']]}</a></p>
+      <p class="post-kicker"><a href="/writing/">글</a></p>
       <h1>{html.escape(p['title'])}</h1>
       <p class="post-date"><time datetime="{p['date']}">{fmt_date(p['date'])}</time> · 박규진</p>
     </header>
@@ -326,30 +326,19 @@ def build_writing(posts):
                  og_image=p.get("og_image"), url=f"/writing/{p['slug']}/", og_type="article", lastmod=p["date"]),
             encoding="utf-8")
 
-    leads = {
-        None: "나를 알아가는 일, 선택과 방향, 일과 삶에 대해 생각하고 쓴 글을 모읍니다.",
-        "essay": "",
-        "record": "그날 든 생각을 말로 털어놓고 받아 적은 기록입니다.",
-    }
-    for sel in [None, *CATS]:
-        # '전체' 탭 없음(12-09 사용자 요청): /writing/ 첫 화면은 에세이 목록
-        cur = sel or "essay"
-        shown = [p for p in posts if p["category"] == cur]
-        tabs = [("essay", "에세이", "/writing/essay/"), ("record", "오늘의 기록", "/writing/record/")]
-        tab_html = "".join(
-            f'<a href="{href}"{" aria-current=\"page\"" if key == cur else ""}>{label}</a>' for key, label, href in tabs)
-        # 목록은 다른 페이지처럼 왼쪽 정렬 넓은 틀(wrap) 안에, 읽기 좋은 폭으로 둡니다. 글 본문만 가운데 좁은 단
-        body = f"""  <section class="wrap writing-hero">
-    <h1>글</h1>
-    <p class="writing-lead">{leads[cur]}</p>
-    <nav class="writing-tabs" aria-label="글 분류">{tab_html}</nav>
-  </section>
-  <section class="wrap writing-list">
+    # 12-18 사용자 요청: 에세이·오늘의 기록 탭을 나누지 않고 한 목록(날짜순)으로 보여 줌.
+    # 옛 /writing/essay/·/writing/record/ 주소는 _redirects로 /writing/에 보냄
+    # 목록은 다른 페이지처럼 왼쪽 정렬 넓은 틀(wrap) 안에, 읽기 좋은 폭으로 둡니다. 글 본문만 가운데 좁은 단
+    for sel in [None]:
+        shown = posts
+        # 12-18 사용자 요청: 제목·소개 문장 없이 목록이 바로 보이게. h1은 화면에선 숨기고 검색·낭독기용으로만 둠
+        body = f"""  <section class="wrap writing-list">
+    <h1 class="sr-only">글</h1>
 {post_items(shown)}
   </section>"""
-        out = OUT if sel is None else OUT / sel
+        out = OUT
         out.mkdir(exist_ok=True)
-        title = "글" if sel is None else CATS[sel]
+        title = "글"
         latest = shown[0]["date"] if shown else None
         (out / "index.html").write_text(
             page(f"{title} | 박규진, About Freedom", "박규진이 자유롭게 살아가는 것에 대해 쓴 에세이와 기록", body, "writing", css,
@@ -492,7 +481,6 @@ def library_html():
     for it in items:
         tags = "".join(f'<button type="button" class="lib-tag is-topic" data-tag="{html.escape(t)}">#{html.escape(t)}</button>' for t in it["topics"])
         tags += "".join(f'<button type="button" class="lib-tag is-moment" data-tag="{html.escape(t)}">{html.escape(t)}</button>' for t in it["moments"])
-        rel = "".join(f'<a href="#{by_title[t]["id"]}" data-goto="{by_title[t]["id"]}">{html.escape(t)}</a>' for t in it["related"])
         img = it.get("img", "")
         if img and not img.startswith(("http://", "https://", "/")):
             if not (ROOT / "images" / "library" / img).exists():
@@ -512,7 +500,6 @@ def library_html():
         {f'<p class="lib-for"><span>이런 분께</span>{html.escape(it["for"])}</p>' if it.get('for') else ''}
         {f'<div class="lib-tags">{tags}</div>' if tags else ''}
         {link_btn(it.get("url", ""))}
-        {f'<p class="lib-rel"><span>관련 콘텐츠</span>{rel}</p>' if rel else ''}
       </li>""")
     data = json.dumps([{k: it[k] for k in ("id", "title", "kind", "topics", "moments", "links")} for it in items], ensure_ascii=False).replace("</", "<\\/")
     return f"""{filt}
@@ -569,7 +556,7 @@ def build_llms(posts):
         "1:1 라이프 코칭과 독서모임을 진행하고, 에세이와 기록을 씁니다. 서울에서 오프라인·온라인으로 진행합니다.",
         "",
         "## 소개",
-        line("/about/", "소개", "어바웃 프리덤과 박규진 소개, 경험과 이력"),
+        line("/about/", "소개", "어바웃 프리덤과 박규진 소개, 교육 경험과 이력"),
         "",
         "## 프로그램",
         line("/programs/", "프로그램", "진행 중인 프로그램 목록"),

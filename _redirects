@@ -1,3 +1,8 @@
 # Cloudflare Pages 주소 이동
 # 2026-12-17: 홈(/)을 없애고 소개 페이지를 첫 페이지로 씀. 홈을 다시 쓰려면 아래 줄만 지우면 됨.
 /  /about/  302
+# 2026-12-18: 글 페이지 탭(에세이·오늘의 기록)을 한 목록으로 합침. 옛 탭 주소는 글 목록으로 보냄.
+/writing/essay/  /writing/  301
+/writing/essay  /writing/  301
+/writing/record/  /writing/  301
+/writing/record  /writing/  301
