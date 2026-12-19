@@ -955,7 +955,7 @@ strong, b { font-weight: 600; }
 .hero-facts li { font-weight: 350; }
 .bc-quote { border-left: 0; border-radius: 0; background: none; padding: 0; margin-top: clamp(64px, 8vw, 104px); max-width: 40em; }
 .bc-quote blockquote { font-size: var(--fs-h3); font-weight: 300; letter-spacing: -0.03em; line-height: 1.6; }
-.bc-season .season-list { border-top: 1px solid var(--line); }
+.bc-season .season-list { border-top: 0; }
 .bc-season .season-list li { border-bottom: 1px solid var(--line); }
 .bc-season .season-num { color: var(--muted); font-weight: 400; letter-spacing: .14em; font-size: 13px; }
 .bc-season .season-list strong { font-weight: 600; color: var(--ink); }
@@ -1068,3 +1068,20 @@ html.has-sky .af-mark::after { height: 240px; background: linear-gradient(rgba(2
 .bc-features .feature-cards li { border-top: 0; padding-top: 0; }
 /* 인용: 줄 길이를 고르게(뜻 단위 줄바꿈은 HTML의 <br>) */
 .bc-quote blockquote, .letter-body blockquote { text-wrap: balance; word-break: keep-all; }
+
+/* 가격은 정보로만: 크기를 한 단계 낮춤 (12-19 규진) */
+.price-main { font-size: var(--fs-h3, 22px); }
+.price-main strong { font-size: clamp(34px, 3vw, 42px); margin-left: 6px; }
+
+/* 재점검(12-19): 구역 작은 제목 크기 통일, 등불색 세로선은 쓰지 않음, 신청 제목 두 줄 유지 */
+.concerns .eyebrow, .coach-brief .eyebrow { font-size: 13px; letter-spacing: .14em; color: #5A6378; }
+.policy { border-left-color: rgba(36, 54, 92, .3); }
+@media (min-width: 901px) { .apply-grid { grid-template-columns: 5fr 7fr; } }
+/* 제목 밑줄 바로 아래 목록 첫 줄 선이 겹치지 않게 */
+.outcome-list li:first-child { border-top: 0; }
+@media (max-width: 900px) {
+  .faq-list details:first-child { border-top: 0; }
+  .flow li:first-child { border-top: 0; }
+}
+/* 로고 의미 구역: 글자가 아래쪽 호박빛 번짐 위에 오지 않게 */
+html.has-sky .af-mark { padding-bottom: calc(var(--section) + 240px); }
