@@ -96,3 +96,6 @@
 .post-cta { border-radius: 0; background: var(--blue); }
 .post-back a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--lamp); }
 @media (max-width: 760px) { .post-item a { grid-template-columns: 1fr; } .post-item a > :not(.post-meta) { grid-column: 1; } .post-item .post-meta { padding: 0 0 4px; } }
+/* 보정 2: 글 끝 안내 버튼은 남색 바탕 위 종이색 띠(호박색 칠 없음) */
+.post-cta .btn, .post-cta .btn:hover { background: var(--paper); color: var(--blue); }
+.post-cta-kicker { color: var(--glow); }

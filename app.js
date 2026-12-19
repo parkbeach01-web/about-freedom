@@ -285,6 +285,7 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
   function size() {
     const d = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
+    document.documentElement.style.setProperty("--hz", Math.round(H * 0.74) + "px");
     c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
     seed = 11; stars = [];
     const n = Math.round(W * H / 5200);
@@ -298,7 +299,7 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
   function draw(now) {
     p += (tp - p) * (reduce ? 1 : 0.06);
     const cs = col(p), top = cs[0], mid = cs[1], hor = cs[2];
-    const base = W < 760 ? 0.9 : 0.74;
+    const base = 0.74;
     const hy = H * (base + (1.06 - base) * Math.min(1, p / 0.22));
     const g = x.createLinearGradient(0, 0, 0, hy);
     g.addColorStop(0, rgb(top)); g.addColorStop(0.55, rgb(mid)); g.addColorStop(1, rgb(hor));
@@ -336,11 +337,32 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
     if (!reduce || Math.abs(tp - p) > 0.001) requestAnimationFrame(draw);
   }
   function onScroll() {
-    const end = mark.offsetTop + mark.offsetHeight - window.innerHeight;
+    const end = mark.offsetTop + mark.offsetHeight - window.innerHeight * 0.25;
     tp = end > 0 ? Math.min(1, Math.max(0, window.scrollY / end)) * 0.82 : 0;
     if (reduce) requestAnimationFrame(draw);
   }
   window.addEventListener("resize", function () { size(); onScroll(); });
   window.addEventListener("scroll", onScroll, { passive: true });
   size(); onScroll(); requestAnimationFrame(draw);
+})();
+
+// 헤더: 어두운 하늘(소개)·새벽 띠(프로그램·아카이빙) 위에서는 투명, 종이 구역에 닿으면 종이색 (12-19)
+(function () {
+  const root = document.documentElement;
+  const header = document.querySelector(".site-header");
+  const first = document.querySelector("main > section, main > article");
+  if (!header || !first) return;
+  const sky = root.classList.contains("has-sky");
+  const band = first.matches(".hero, .page-hero, .lib-hero");
+  if (!sky && !band) return;
+  const mark = document.querySelector(".af-mark");
+  function update() {
+    const y = window.scrollY, hh = header.offsetHeight;
+    const darkEnd = sky && mark ? mark.offsetTop + mark.offsetHeight - hh - 160 : 40;
+    root.classList.toggle("af-dark-head", y < darkEnd);
+    root.classList.toggle("af-scrolled", y > 8);
+  }
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  update();
 })();
