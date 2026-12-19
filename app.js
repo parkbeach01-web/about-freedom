@@ -212,7 +212,7 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
 
 // 홈 첫 화면·비전 섹션: 하늘의 별이 천천히 반짝임 (장식, 움직임 줄이기 설정이면 멈춤)
 (function () {
-  const skies = document.querySelectorAll(".home-hero, .vision");
+  const skies = document.querySelectorAll(".home-hero, .vision, .af-hero");
   if (!skies.length) return;
   // 하늘 쪽(위 55%)에 흩어진 별 42개. 매번 같은 자리에 오도록 고정 난수 사용.
   // [가로%, 세로%, 크기px, 주기s, 시작 지연s]
