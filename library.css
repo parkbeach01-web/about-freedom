@@ -105,3 +105,36 @@
 .rec-submit { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .rec-note { font-size: 13px; color: var(--muted); }
 @media (max-width: 760px) { .rec-row, .rec-row:has(.rec-name) { grid-template-columns: 1fr; } .lib-rec-form { padding: 20px; } }
+
+/* 아트 디렉션 2026-12-19: 필터는 글자 + 고른 것만 등불 점·밑줄, 카드는 위쪽 선만 */
+.lib-chip, .lib-chip.is-on, .lib-chip.is-topic.is-on, .lib-view button, .lib-view button.is-on { background: none; border: 0; border-radius: 0; padding: 2px 0 3px; color: var(--muted); }
+.lib-chips { gap: 6px 24px; }
+.lib-chip.is-on, .lib-view button.is-on { color: var(--ink); border-bottom: 1px solid var(--lamp); }
+.lib-chip.is-on::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lamp); margin-left: 8px; vertical-align: 2px; }
+.lib-view { border: 0; padding: 0; gap: 20px; background: none; }
+.lib-row-label { font-weight: 400; letter-spacing: .14em; font-size: 13px; }
+.lib-card { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 20px 0 0; }
+.lib-card.is-flash { border-color: var(--lamp); box-shadow: none; }
+.lib-kind { color: var(--muted); font-weight: 400; letter-spacing: .14em; font-size: 12px; }
+.lib-card h3 { font-size: 18px; }
+.lib-thumb { border-radius: 0; box-shadow: none; }
+.lib-card[data-kind="유튜브"] .lib-thumb { border-radius: 50%; }
+.lib-tag, .lib-tag.is-topic { background: none; border-radius: 0; padding: 0; color: var(--muted); }
+.lib-tag:not(:last-child)::after { content: " ·"; }
+.lib-link { border: 0; border-radius: 0; padding: 0 0 2px; border-bottom: 1px solid var(--lamp); color: var(--ink); font-weight: 400; }
+.lib-criteria { display: block; background: none; padding: 0; margin-top: 40px; max-width: 28em; }
+.lib-criteria-title { color: var(--muted); font-weight: 400; letter-spacing: .14em; font-size: 13px; margin-bottom: 8px; }
+.lib-criteria ul { display: block; }
+.lib-criteria li { border-top: 1px solid var(--line); padding: 8px 0; }
+.lib-criteria li:last-child { border-bottom: 1px solid var(--line); }
+.lib-criteria li::before { display: none; }
+.lib-map { border-radius: 0; border: 0; background: var(--night); }
+.lib-rel { border-top-style: solid; }
+.lib-rel a::before { color: var(--lamp); }
+.lib-recs { background: var(--surface); padding-top: 0; }
+.lib-recs-head { border-top: 0; padding-top: var(--section); }
+.lib-rec-form { background: none; border: 0; border-radius: 0; padding: 0; }
+/* 보정 2: 찾기·추천 칸은 밑줄 하나, 추천 구역은 화면 폭 가득 */
+#lib-q, .rec-field input, .rec-field select, .rec-field textarea { background: transparent; border: 0; border-bottom: 1px solid rgba(36, 54, 92, .4); border-radius: 0; padding: 8px 0; box-shadow: none; }
+#lib-q:focus, .rec-field input:focus, .rec-field select:focus, .rec-field textarea:focus { outline: 0; border-bottom-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
+.lib-recs { box-shadow: 0 0 0 100vmax var(--surface); clip-path: inset(0 -100vmax); }

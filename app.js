@@ -212,7 +212,7 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
 
 // 홈 첫 화면·비전 섹션: 하늘의 별이 천천히 반짝임 (장식, 움직임 줄이기 설정이면 멈춤)
 (function () {
-  const skies = document.querySelectorAll(".home-hero, .vision");
+  const skies = document.querySelectorAll(".home-hero, .vision, .af-hero");
   if (!skies.length) return;
   // 하늘 쪽(위 55%)에 흩어진 별 42개. 매번 같은 자리에 오도록 고정 난수 사용.
   // [가로%, 세로%, 크기px, 주기s, 시작 지연s]
@@ -239,4 +239,130 @@ document.querySelectorAll(".qcard-inner").forEach((b) => {
     sky.classList.add("has-stars");
     sky.insertBefore(layer, sky.firstChild);
   });
+})();
+
+// 아트 디렉션(2026-12-19) 모션 '숨': 구역 제목이 처음 화면에 들어올 때 한 번만 흐림→선명
+(function () {
+  if (!("IntersectionObserver" in window)) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const els = document.querySelectorAll("main section h2, .post-head h1");
+  const io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add("is-on"); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.3 });
+  els.forEach(function (el) {
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight) return; // 첫 화면에 보이는 제목은 바로 보여 줌
+    el.classList.add("js-rv");
+    io.observe(el);
+  });
+})();
+
+// 소개 페이지: 스크롤하면 밤에서 새벽으로 밝아지는 하늘 (아트 디렉션 A '밤에서 새벽으로', 12-19)
+(function () {
+  const vision = document.querySelector(".vision");
+  const mark = document.querySelector(".af-mark");
+  if (!vision || !mark || !window.requestAnimationFrame) return;
+  const K = [ // [진행, 위, 가운데, 수평선 쪽]
+    [0.00, "#0E1526", "#1A2744", "#24365C"],
+    [0.35, "#1A2744", "#24365C", "#3A4A72"],
+    [0.60, "#24365C", "#4A4F73", "#A98376"],
+    [0.80, "#4A5A86", "#A98376", "#EBC08A"],
+    [1.00, "#9FB0C8", "#E7C9A8", "#F5E3C2"]];
+  const hx = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); };
+  const mix = function (a, b, t) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }); };
+  const rgb = function (a) { return "rgb(" + a[0] + "," + a[1] + "," + a[2] + ")"; };
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const c = document.createElement("canvas");
+  c.className = "af-sky"; c.setAttribute("aria-hidden", "true");
+  document.body.insertBefore(c, document.body.firstChild);
+  document.documentElement.classList.add("has-sky");
+  const x = c.getContext("2d");
+  let W, H, stars = [], p = 0, tp = 0, t0 = performance.now();
+  let seed = 11;
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  function size() {
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    document.documentElement.style.setProperty("--hz", Math.round(H * 0.74) + "px");
+    c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
+    seed = 11; stars = [];
+    const n = Math.round(W * H / 5200);
+    for (let i = 0; i < n; i++) stars.push({ x: rnd() * W, y: Math.pow(rnd(), 1.4) * H * 0.7, r: rnd() * 1.1 + 0.3, s: rnd() * 6.28, f: 0.4 + rnd() * 1.2 });
+  }
+  function col(q) {
+    let i = 0; while (i < K.length - 2 && q > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], t = Math.min(1, Math.max(0, (q - a[0]) / (b[0] - a[0])));
+    return [1, 2, 3].map(function (j) { return mix(hx(a[j]), hx(b[j]), t); });
+  }
+  function draw(now) {
+    p += (tp - p) * (reduce ? 1 : 0.06);
+    const cs = col(p), top = cs[0], mid = cs[1], hor = cs[2];
+    const base = 0.74;
+    const hy = H * (base + (1.06 - base) * Math.min(1, p / 0.22));
+    const g = x.createLinearGradient(0, 0, 0, hy);
+    g.addColorStop(0, rgb(top)); g.addColorStop(0.55, rgb(mid)); g.addColorStop(1, rgb(hor));
+    x.fillStyle = g; x.fillRect(0, 0, W, hy);
+    const sp = Math.max(0.18, (p - 0.5) / 0.5);
+    const sy = hy + 40 - sp * 120, r = Math.max(W, H) * (0.25 + sp * 0.5);
+    const s = x.createRadialGradient(W * 0.5, sy, 0, W * 0.5, sy, r);
+    s.addColorStop(0, "rgba(238,167,58," + (0.55 * sp) + ")"); s.addColorStop(0.35, "rgba(235,192,138," + (0.28 * sp) + ")"); s.addColorStop(1, "rgba(235,192,138,0)");
+    x.fillStyle = s; x.fillRect(0, 0, W, hy);
+    const sa = Math.max(0, 1 - p / 0.62), tm = (now - t0) / 1000;
+    if (sa > 0) {
+      x.fillStyle = "#F5EFE4";
+      for (let i = 0; i < stars.length; i++) {
+        const st = stars[i], tw = reduce ? 1 : 0.55 + 0.45 * Math.sin(tm * st.f + st.s);
+        x.globalAlpha = sa * tw * (1 - st.y / (H * 0.8));
+        x.beginPath(); x.arc(st.x, st.y, st.r, 0, 6.283); x.fill();
+      }
+      x.globalAlpha = 1;
+    }
+    if (hy < H) {
+      const k = Math.max(0, (p - 0.55) / 0.45);
+      const sea = x.createLinearGradient(0, hy, 0, H);
+      sea.addColorStop(0, rgb(mix(mix(hor, top, 0.55), mix(hor, [245, 239, 228], 0.45), k)));
+      sea.addColorStop(1, rgb(mix(mix(top, [10, 14, 26], 0.35), mix(hor, [245, 239, 228], 0.3), k)));
+      x.fillStyle = sea; x.fillRect(0, hy, W, H - hy);
+      x.strokeStyle = "rgba(245,239,228," + (0.10 + 0.12 * p) + ")"; x.lineWidth = 1;
+      for (let j = 0; j < 3; j++) {
+        const yy = hy + 18 + j * ((H - hy) / 3.4);
+        x.beginPath();
+        for (let xx = 0; xx <= W; xx += 8) { const yv = yy + Math.sin(xx / 38 + tm * (reduce ? 0 : 0.6) + j) * 2.2; if (xx) x.lineTo(xx, yv); else x.moveTo(xx, yv); }
+        x.stroke();
+      }
+      x.fillStyle = "rgba(245,239,228," + (0.35 + 0.35 * p) + ")"; x.fillRect(0, hy, W, 1);
+    }
+    if (!reduce || Math.abs(tp - p) > 0.001) requestAnimationFrame(draw);
+  }
+  function onScroll() {
+    const end = mark.offsetTop + mark.offsetHeight - window.innerHeight * 0.25;
+    tp = end > 0 ? Math.min(1, Math.max(0, window.scrollY / end)) * 0.82 : 0;
+    if (reduce) requestAnimationFrame(draw);
+  }
+  window.addEventListener("resize", function () { size(); onScroll(); });
+  window.addEventListener("scroll", onScroll, { passive: true });
+  size(); onScroll(); requestAnimationFrame(draw);
+})();
+
+// 헤더: 어두운 하늘(소개)·새벽 띠(프로그램·아카이빙) 위에서는 투명, 종이 구역에 닿으면 종이색 (12-19)
+(function () {
+  const root = document.documentElement;
+  const header = document.querySelector(".site-header");
+  const first = document.querySelector("main > section, main > article");
+  if (!header || !first) return;
+  const sky = root.classList.contains("has-sky");
+  const band = first.matches(".hero, .page-hero, .lib-hero");
+  if (!sky && !band) return;
+  const mark = document.querySelector(".af-mark");
+  function update() {
+    const y = window.scrollY, hh = header.offsetHeight;
+    const darkEnd = sky && mark ? mark.offsetTop + mark.offsetHeight - hh - 160 : 40;
+    root.classList.toggle("af-dark-head", y < darkEnd);
+    root.classList.toggle("af-scrolled", y > 8);
+  }
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  update();
 })();
