@@ -818,8 +818,8 @@ strong, b { font-weight: 600; }
 .header-nav a, .nav-cta { background: linear-gradient(var(--lamp), var(--lamp)) left bottom / 0 1px no-repeat; padding-bottom: 3px; transition: background-size .6s var(--ease), color .2s; }
 .header-nav a { color: var(--muted); font-weight: 400; }
 .header-nav a:hover, .header-nav a[aria-current="page"] { color: var(--ink); background-size: 100% 1px; }
-.nav-cta, .nav-cta:hover { background-color: transparent; color: var(--ink); border-radius: 0; padding: 0 0 3px; font-weight: 500; background-image: linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--lamp), var(--lamp)); background-size: 0 1px, 100% 1px; background-position: left bottom, left bottom; }
-.nav-cta:hover { background-size: 100% 1px, 100% 1px; }
+.nav-cta, .nav-cta:hover { background-color: transparent; color: var(--muted); border-radius: 0; padding: 0 0 3px; font-weight: 400; background-image: linear-gradient(var(--lamp), var(--lamp)); background-size: 0 1px; background-position: left bottom; background-repeat: no-repeat; }
+.nav-cta:hover { background-size: 100% 1px; color: var(--ink); }
 
 /* 버튼: 모서리 없는 남색 띠 + 오른쪽 화살표. 남색 바탕은 신청에만 */
 .btn { border-radius: 0; background: var(--blue); color: var(--paper); font-weight: 500; letter-spacing: -0.02em; display: inline-flex; justify-content: space-between; align-items: center; gap: 48px; padding: 16px 20px; min-width: min(100%, 320px); box-shadow: none; }
@@ -993,7 +993,7 @@ html.has-sky body { background: transparent; }
 html.has-sky main > section:not(.vision):not(.af-mark):not(.af-hero), html.has-sky .site-footer { background-color: var(--paper); position: relative; }
 html.has-sky { background: #0E1526; }
 
-/* ── 아트 디렉션 보정 2 (2026-12-19 검토) ── */
+/* ── 아트 디렉션 보정 2 (2026-12-19 검토·규진 피드백) ── */
 :root { --section: clamp(72px, 8vw, 120px); }
 
 /* 새벽 띠: 헤더 뒤 맨 위에서 시작, 글자는 띠가 종이로 풀린 뒤에 */
@@ -1001,7 +1001,7 @@ body:has(main > .hero:first-child, main > .page-hero:first-child, main > .lib-he
   background: linear-gradient(180deg, #24365C 0, #2E3D66 70px, #4A4F73 150px, #A98376 240px, #EBC08A 310px, #F5EFE4 440px) top / 100% 440px no-repeat, var(--paper);
 }
 main > .hero:first-child, main > .page-hero:first-child, main > .lib-hero { background: none; margin-top: -65px; padding-top: clamp(300px, 26vw, 340px); }
-.lib-hero { background-size: auto; margin-left: auto; }
+.lib-hero { margin-left: auto; }
 @media (max-width: 760px) {
   body:has(main > .hero:first-child, main > .page-hero:first-child, main > .lib-hero) {
     background: linear-gradient(180deg, #24365C 0, #2E3D66 50px, #4A4F73 110px, #A98376 180px, #EBC08A 235px, #F5EFE4 330px) top / 100% 330px no-repeat, var(--paper);
@@ -1009,89 +1009,62 @@ main > .hero:first-child, main > .page-hero:first-child, main > .lib-hero { back
   main > .hero:first-child, main > .page-hero:first-child, main > .lib-hero { padding-top: 260px; }
 }
 
-/* 헤더: 어두운 하늘 위에서는 투명 + 종이색 글자, 내려가면 종이 */
+/* 헤더: 어두운 하늘·새벽 띠 위에서는 투명 + 종이색 글자(app.js가 html.af-dark-head), 내려가면 종이 */
 .site-header { transition: background-color .4s var(--ease), border-color .4s var(--ease); }
 html.af-dark-head .site-header:not(.is-open) { background: transparent; border-bottom-color: transparent; backdrop-filter: none; }
 html.af-dark-head.af-scrolled .site-header:not(.is-open) { background: rgba(14, 21, 38, .6); backdrop-filter: blur(10px); }
 html.af-dark-head .site-header:not(.is-open) .brand { background-image: url(/images/logo-lockup-on-dark.svg); }
 html.af-dark-head .site-header:not(.is-open) .header-nav a { color: rgba(245, 239, 228, .72); }
 html.af-dark-head .site-header:not(.is-open) .header-nav a:hover, html.af-dark-head .site-header:not(.is-open) .header-nav a[aria-current="page"] { color: var(--paper); }
-html.af-dark-head .site-header:not(.is-open) .nav-cta { color: var(--paper); background-image: linear-gradient(var(--paper), var(--paper)), linear-gradient(var(--lamp), var(--lamp)); }
 html.af-dark-head .site-header:not(.is-open) .nav-toggle { color: var(--paper); }
+/* 메뉴의 '신청하기'는 '프로그램'과 같은 곳이라 숨김(12-19 규진). 다시 쓰려면 이 줄만 지움 */
+.nav-cta { display: none !important; }
 
-/* 소개 첫 화면: 밤하늘 수평선 위 Freedom (시안 A) */
+/* 소개 첫 화면(시안 A): 밤하늘·반짝이는 별·수평선 위 About Freedom과 물에 비친 글자만 */
 .af-hero { position: relative; height: 100vh; height: 100svh; min-height: 520px; margin-top: -65px; overflow: hidden; color: var(--paper); }
-.af-hero-k { position: absolute; left: 0; right: 0; top: 22%; }
-.af-hero-kicker { font-size: 13px; letter-spacing: .14em; color: rgba(245, 239, 228, .7); margin: 0; }
-.af-hero-num { font-family: var(--serif); font-style: italic; font-size: 25px; line-height: 1.2; color: var(--glow); margin: 10px 0 0; }
-.af-hero-word, .af-hero-refl { position: absolute; left: 0; right: 0; top: var(--hz, 74%); margin: 0; text-align: center; font-family: var(--serif); font-weight: 400; font-size: 21.5vw; line-height: 1; letter-spacing: -.035em; white-space: nowrap; pointer-events: none; }
+.af-hero-word, .af-hero-refl { position: absolute; left: 0; right: 0; top: var(--hz, 74%); margin: 0; text-align: center; font-family: var(--serif); font-weight: 400; font-size: 11.5vw; line-height: 1; letter-spacing: -.03em; white-space: nowrap; pointer-events: none; }
 .af-hero-word { color: rgba(245, 239, 228, .92); transform: translateY(-82%); }
 .af-hero-refl { color: rgba(235, 192, 138, .16); transform: translateY(-14%) scaleY(-.42) translateY(-100%); transform-origin: top; -webkit-mask: linear-gradient(0deg, #000 15%, transparent 60%); mask: linear-gradient(0deg, #000 15%, transparent 60%); }
-.af-hero-hint { position: absolute; right: max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter))); bottom: 40px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: rgba(245, 239, 228, .6); text-decoration: none; }
-.af-hero-hint:hover { color: var(--paper); }
 @media (prefers-reduced-motion: no-preference) {
   .af-hero-word { animation: af-rise 2s var(--ease) both; }
   .af-hero-refl { animation: af-fade 3s 1s both; }
 }
 @keyframes af-rise { from { opacity: 0; filter: blur(10px); transform: translateY(-72%); } to { opacity: 1; filter: none; transform: translateY(-82%); } }
 @keyframes af-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (max-width: 760px) { .af-hero-hint { bottom: 28px; } .af-hero-k { top: 20%; } }
-html:not(.has-sky) .af-hero { background: linear-gradient(180deg, #0B1222 0%, #1A2744 62%, #2B3A63 73%, #0F182D 74%, #0F182D 100%); }
-/* 첫 화면이 i., 비전이 ii. */
-
-/* 마크 구역이 바로 뒤에 있으니 비전 속 작은 마크는 뺌 */
-html.has-sky .vision-mark { display: none; }
-
-/* 상태 표시: 호박색 칠 없이 등불 점 하나 */
-.prog-card.is-open .prog-status, .prog-card .prog-status { background: none; color: var(--ink); padding: 0; font-weight: 400; }
-/* 프로그램 카드 링크: 글자 길이만큼만 밑줄 */
-.prog-card { display: flex; flex-direction: column; align-items: flex-start; }
-.prog-card .btn { width: auto; align-self: flex-start; }
-
-/* 구역 머리: 위쪽 맞춤 */
-.concerns-grid { align-items: start; }
-/* 마크 구역 끝: 회색으로 탁해지지 않게 호박빛을 거쳐 종이로 */
-html.has-sky .af-mark::after { height: 240px; background: linear-gradient(rgba(235, 192, 138, 0), rgba(235, 192, 138, .45) 45%, var(--paper) 100%); }
-.prog-card.is-open { border-color: var(--line); box-shadow: none; }
-/* 첫 화면 About Freedom: 두 단어가 한 줄에 들어가게 */
-.af-hero-word, .af-hero-refl { font-size: 11.5vw; letter-spacing: -.03em; }
 @media (max-width: 760px) { .af-hero-word, .af-hero-refl { font-size: 12.4vw; } }
-/* 신청하기 호버: 예전 둥근 버튼의 배경 규칙이 남아 밑줄이 면으로 번지던 문제 */
-.nav-cta, .nav-cta:hover { background-repeat: no-repeat; }
-.nav-cta:hover { color: var(--ink); }
-html.af-dark-head .site-header:not(.is-open) .nav-cta:hover { color: var(--paper); }
-/* 신청하기도 다른 메뉴처럼: 평소엔 흐린 글자, 마우스를 올리면 등불 선이 그어짐 */
-.nav-cta, .nav-cta:hover { background-image: linear-gradient(var(--lamp), var(--lamp)); background-position: left bottom; background-repeat: no-repeat; background-size: 0 1px; color: var(--muted); font-weight: 400; }
-.nav-cta:hover { background-size: 100% 1px; color: var(--ink); }
-html.af-dark-head .site-header:not(.is-open) .nav-cta { background-image: linear-gradient(var(--lamp), var(--lamp)); color: rgba(245, 239, 228, .72); }
-html.af-dark-head .site-header:not(.is-open) .nav-cta:hover { color: var(--paper); }
-/* 메뉴의 '신청하기'는 '프로그램'과 같은 곳이라 숨김(12-19 규진) */
-.nav-cta { display: none !important; }
-/* 비전: 오른쪽 글을 왼쪽 제목 마지막 줄에 아래 맞춤 */
+html:not(.has-sky) .af-hero { background: linear-gradient(180deg, #0B1222 0%, #1A2744 62%, #2B3A63 73%, #0F182D 74%, #0F182D 100%); }
+
+/* 비전: 로고 구역이 바로 뒤라 작은 마크는 빼고, 오른쪽 글은 제목 마지막 줄에 아래 맞춤 */
+html.has-sky .vision-mark { display: none; }
 @media (min-width: 761px) {
   .vision-grid { align-items: end; }
   .vision-body { padding-top: 0; }
   .vision-grid h1, .vision-body p:last-child { margin-bottom: 0; }
 }
-/* '이런 분께/이런 고민이라면': G5 수평선 그리드
-   제목은 화면 폭 전체 위에, 그 아래 가는 선 하나, 선 아래 왼쪽 2칸=설명, 오른쪽 4칸=목록 */
+/* 로고 구역 끝: 회색으로 탁해지지 않게 호박빛을 거쳐 종이로 */
+html.has-sky .af-mark::after { height: 240px; background: linear-gradient(rgba(235, 192, 138, 0), rgba(235, 192, 138, .45) 45%, var(--paper) 100%); }
+
+/* 프로그램 카드: 호박색 칠·선 없이 등불 점 하나, 링크는 글자 길이만큼만 밑줄 */
+.prog-card, .prog-card.is-open { display: flex; flex-direction: column; align-items: flex-start; border-color: var(--line); box-shadow: none; }
+.prog-card .prog-status, .prog-card.is-open .prog-status { background: none; color: var(--ink); padding: 0; font-weight: 400; }
+.prog-card .btn { width: auto; align-self: flex-start; }
+
+/* 이런 분께 / 이런 고민이라면: G5 수평선 그리드
+   번호·작은 제목·큰 제목은 폭 전체 위, 그 아래 가는 선 하나, 선 아래 왼쪽 2칸=설명 / 오른쪽 4칸=목록 */
 .concern-list li, .concern-list li:nth-child(even) { font-weight: 400; font-size: var(--fs-lead, 19px); letter-spacing: -0.025em; line-height: 1.6; padding: 14px 0; }
 @media (min-width: 761px) {
   .concerns-grid { grid-template-columns: 2fr 4fr; column-gap: 32px; row-gap: 0; align-items: start; }
   .concerns-head { display: contents; }
-  .concerns-head .eyebrow, .concerns-head h2 { grid-column: 1 / -1; }
-  .concerns-head h2 { margin-bottom: 0; }
+  .concerns-head .eyebrow { grid-column: 1 / -1; grid-row: 1; }
+  .concerns-head h2 { grid-column: 1 / -1; grid-row: 2; margin-bottom: 0; }
   .concerns-head p { grid-column: 1; grid-row: 3; margin-top: 24px; font-size: 16px; line-height: 1.8; }
   .concerns-head p br { display: none; }
   .concerns-grid > div:last-child { grid-column: 2; grid-row: 3; margin-top: 10px; }
   .concern-list li:first-child { border-top: 0; }
   .concern-list li:last-child { border-bottom: 0; }
 }
-@media (min-width: 761px) {
-  .concerns-head .eyebrow { grid-row: 1; }
-  .concerns-head h2 { grid-row: 2; }
-}
-/* 인용: 줄 길이를 고르게 나눠 마지막 줄만 툭 떨어지지 않게 */
-.bc-quote blockquote, .letter-body blockquote { text-wrap: balance; word-break: keep-all; }
-/* 이 모임은: 제목 아래 선이 있으니 세 칸 위 선은 빼서 선이 두 번 겹치지 않게 */
+
+/* 이 모임은: 제목 아래 선이 있으니 세 칸 위 선은 뺌(선이 두 번 겹치지 않게) */
 .bc-features .feature-cards li { border-top: 0; padding-top: 0; }
+/* 인용: 줄 길이를 고르게(뜻 단위 줄바꿈은 HTML의 <br>) */
+.bc-quote blockquote, .letter-body blockquote { text-wrap: balance; word-break: keep-all; }
