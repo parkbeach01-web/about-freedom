@@ -1038,7 +1038,7 @@ html.af-dark-head .site-header:not(.is-open) .nav-toggle { color: var(--paper); 
 @media (max-width: 760px) { .af-hero-hint { bottom: 28px; } .af-hero-k { top: 20%; } }
 html:not(.has-sky) .af-hero { background: linear-gradient(180deg, #0B1222 0%, #1A2744 62%, #2B3A63 73%, #0F182D 74%, #0F182D 100%); }
 /* 첫 화면이 i., 비전이 ii. */
-.af-hero { counter-increment: eyebrow; }
+
 /* 마크 구역이 바로 뒤에 있으니 비전 속 작은 마크는 뺌 */
 html.has-sky .vision-mark { display: none; }
 
