@@ -1067,3 +1067,9 @@ html.af-dark-head .site-header:not(.is-open) .nav-cta { background-image: linear
 html.af-dark-head .site-header:not(.is-open) .nav-cta:hover { color: var(--paper); }
 /* 메뉴의 '신청하기'는 '프로그램'과 같은 곳이라 숨김(12-19 규진) */
 .nav-cta { display: none !important; }
+/* 비전: 오른쪽 글을 왼쪽 제목 마지막 줄에 아래 맞춤 */
+@media (min-width: 761px) {
+  .vision-grid { align-items: end; }
+  .vision-body { padding-top: 0; }
+  .vision-grid h1, .vision-body p:last-child { margin-bottom: 0; }
+}
