@@ -1056,3 +1056,7 @@ html.has-sky .af-mark::after { height: 240px; background: linear-gradient(rgba(2
 /* 첫 화면 About Freedom: 두 단어가 한 줄에 들어가게 */
 .af-hero-word, .af-hero-refl { font-size: 11.5vw; letter-spacing: -.03em; }
 @media (max-width: 760px) { .af-hero-word, .af-hero-refl { font-size: 12.4vw; } }
+/* 신청하기 호버: 예전 둥근 버튼의 배경 규칙이 남아 밑줄이 면으로 번지던 문제 */
+.nav-cta, .nav-cta:hover { background-repeat: no-repeat; }
+.nav-cta:hover { color: var(--ink); }
+html.af-dark-head .site-header:not(.is-open) .nav-cta:hover { color: var(--paper); }
