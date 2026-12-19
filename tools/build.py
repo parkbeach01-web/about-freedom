@@ -382,6 +382,8 @@ def room_words():
 LIB_FIELDS = {"종류": "kind", "만든 이": "by", "주제": "topics", "이럴 때": "moments",
               "함께": "links", "한 줄": "line", "추천": "for", "이미지": "img", "링크": "url"}
 LIB_KINDS = ["책", "영화", "드라마", "웹툰", "유튜브", "영상", "강연", "음악"]
+# 종류 탭에서 빼는 종류. 카드는 '전체'에 그대로 나옴 (12-19 웹툰 탭 제외)
+LIB_HIDDEN_TABS = {"웹툰"}
 
 
 def parse_library():
@@ -462,7 +464,7 @@ def library_html():
                     seen.append(v)
         return seen
 
-    kinds = [k for k in LIB_KINDS if any(i["kind"] == k for i in items)]
+    kinds = [k for k in LIB_KINDS if k not in LIB_HIDDEN_TABS and any(i["kind"] == k for i in items)]
     topics, moments = ordered("topics"), ordered("moments")
     filt = f"""    <div class="lib-filters" id="lib-filters">
       <div class="lib-row"><span class="lib-row-label">종류</span><div class="lib-chips">
